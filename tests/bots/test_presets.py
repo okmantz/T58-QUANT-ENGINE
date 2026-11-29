@@ -25,7 +25,7 @@ def test_exactly_one_bot_per_objective():
     by = _by_id()
     assert set(by) == {"bot-pass", "bot-payout", "bot-profit"}
     assert [by[i].objective for i in ("bot-pass", "bot-payout", "bot-profit")] == ["A", "B", "NET"]
-    assert all(c.preset_rev == PRESET_REV == 6 for c in by.values())
+    assert all(c.preset_rev == PRESET_REV == 7 for c in by.values())
 
 
 def test_a_and_b_legs_are_the_frozen_round_picks():

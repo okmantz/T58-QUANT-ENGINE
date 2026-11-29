@@ -68,7 +68,7 @@
     document.addEventListener('click', function (e) { if (pop && !bar.contains(e.target)) close(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
     var hdr = main.querySelector('.t58-page-header');
-    main.insertBefore(bar, hdr || main.firstChild);
+    if (hdr && hdr.parentNode) hdr.parentNode.insertBefore(bar, hdr); else main.insertBefore(bar, main.firstChild);   // the header is not always a direct child of main
     // Keep it clean at any width: drop the stage names (then the link) only when the track would overflow.
     function fit() {
       bar.classList.remove('compact', 'tight');

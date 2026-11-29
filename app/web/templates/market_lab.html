@@ -24,6 +24,7 @@
 {% set active_page = active_page|default('market_lab') %}
 <div class="t58-shell">{% include '_sidebar.html' %}
 <div class="t58-main"><div class="ml">
+{% set cr_tab = 'market' %}{% include '_create_tabs.html' %}
 <h1>Market Lab</h1>
 <p class="sub">Start from the market, not a strategy. Eight research departments look for repeatable behaviour in your data, correct for how many things they tried, and judge every result on a holdout they never saw. Rejected ideas are saved too, so nothing is rediscovered.</p>
 <div class="ml-panel">

@@ -1,4 +1,4 @@
-/* Playground / Quantum: Gravity Well, Particle Storm, Orbit Challenge, Signal Path, Light Tunnel. Canvas physics toys, all local. */
+/* Playground / Quantum: Gravity Well, Orbit Challenge, Signal Path, Light Tunnel. Canvas physics toys, all local. */
 (function () {
   var PG = window.PG;
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -43,57 +43,37 @@
     }
   });
 
-  /* ------------------------------------------------------------------ Particle Storm */
-  PG.register('quantum', 'storm', {
-    title: 'Particle Storm', sub: 'A glowing storm on a swirling flow. Move to carve a vortex, hold to make it a tornado, click to fire a burst.',
-    mount: function (host) {
-      var cv = PG.canvas(host, 1.7), ctx = cv.ctx, N = 900, P = [], ptr = null, held = false, mode = 'lightning', i;
-      function sp(p, burst) { p.x = burst ? burst.x : Math.random() * cv.w; p.y = burst ? burst.y : Math.random() * cv.h; var a = Math.random() * TAU, s = burst ? 120 + Math.random() * 420 : 0; p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s; p.life = 2 + Math.random() * 5; p.h = Math.random(); return p; }
-      for (i = 0; i < N; i++) P.push(sp({}));
-      cv.onresize = function () { ctx.fillStyle = '#05080d'; ctx.fillRect(0, 0, cv.w, cv.h); }; ctx.fillStyle = '#05080d'; ctx.fillRect(0, 0, cv.w, cv.h);
-      PG.drag(cv.cv, { hover: true, down: function (e) { held = true; ptr = cv.pos(e); for (var k = 0; k < 90; k++) { var q = P[Math.floor(Math.random() * P.length)]; sp(q, ptr); } }, move: function (e) { ptr = cv.pos(e); }, up: function () { held = false; } });
-      cv.cv.addEventListener('pointerleave', function () { if (!held) ptr = null; });
-      var bar = PG.el('div', 'pg-bar'); host.appendChild(bar);
-      PG.seg(bar, [['lightning', 'Lightning'], ['embers', 'Embers'], ['aurora', 'Aurora']], 'lightning', function (m) { mode = m; });
-      var lp = PG.loop(function (dt, t) {
-        var g = ctx, w = cv.w, h = cv.h; g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(5,8,13,' + (PG.reducedMotion() ? .55 : .14) + ')'; g.fillRect(0, 0, w, h);
-        g.globalCompositeOperation = 'lighter'; g.lineWidth = 1.7; g.lineCap = 'round';
-        for (i = 0; i < N; i++) {
-          var p = P[i], x = p.x / w * 6, y = p.y / h * 4, a = Math.sin(x + t * .5) * Math.cos(y * 1.3 - t * .3) * 2 + Math.sin(y * 2.1 + x * .7 + t * .2) * 1.2, ax = Math.cos(a) * 260, ay = Math.sin(a) * 260;
-          if (mode === 'embers') ay -= 150;
-          if (ptr) { var dx = ptr.x - p.x, dy = ptr.y - p.y, d = Math.sqrt(dx * dx + dy * dy) + 12, k = Math.min(2.5, 240 / d) * (held ? 2.4 : 1); ax += (-dy / d * 900 + dx / d * (held ? 700 : 200)) * k; ay += (dx / d * 900 + dy / d * (held ? 700 : 200)) * k; }
-          p.vx = (p.vx + ax * dt) * .96; p.vy = (p.vy + ay * dt) * .96; var ox = p.x, oy = p.y; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
-          if (p.life <= 0 || p.x < 0 || p.x > w || p.y < 0 || p.y > h) { sp(p); continue; }
-          var s = Math.min(1, Math.hypot(p.vx, p.vy) / 380), hue = mode === 'lightning' ? 205 + s * 40 + p.h * 20 : mode === 'embers' ? 8 + s * 40 + p.h * 14 : 130 + s * 130 + p.h * 40;
-          g.strokeStyle = 'hsla(' + hue + ',95%,' + (50 + s * 28) + '%,' + (.35 + s * .55) + ')'; g.beginPath(); g.moveTo(ox, oy); g.lineTo(p.x, p.y); g.stroke();
-        }
-        g.globalCompositeOperation = 'source-over';
-      });
-      return { destroy: function () { lp.stop(); cv.destroy(); } };
-    }
-  });
-
   /* ------------------------------------------------------------------ Orbit Challenge */
+  /* Orbit physics lives outside the toy so it can be tested: a kick-drift-kick (leapfrog) step conserves energy, so a circular launch stays circular. */
+  var OGM = 0.135, OLV = [null, { rc: .55, hw: .16, ang: -90 }, { rc: .62, hw: .13, ang: 90 }, { rc: .5, hw: .11, ang: 200 }, { rc: .7, hw: .10, ang: -40 }, { rc: .58, hw: .08, ang: 140 }, { rc: .74, hw: .07, ang: -150 }, { rc: .48, hw: .06, ang: 20 }];
+  function orbitStep(o, dt) {
+    var r2 = o.x * o.x + o.y * o.y, r = Math.sqrt(r2), a = -OGM / (r2 * r + 1e-9); o.vx += o.x * a * dt / 2; o.vy += o.y * a * dt / 2;
+    o.x += o.vx * dt; o.y += o.vy * dt;
+    r2 = o.x * o.x + o.y * o.y; r = Math.sqrt(r2); a = -OGM / (r2 * r + 1e-9); o.vx += o.x * a * dt / 2; o.vy += o.y * a * dt / 2;
+  }
+  PG._test = PG._test || {}; PG._test.orbit = { GM: OGM, LV: OLV, step: orbitStep };
   PG.register('quantum', 'orbit', {
     title: 'Orbit Challenge', sub: 'Drag back from the probe like a slingshot, then release. Settle into the glowing band and complete one full lap without leaving it. Gravity is real: faster means higher.',
     mount: function (host) {
-      var cv = PG.canvas(host, 1.7), ctx = cv.ctx, GM = 0.135, level = 1, best = PG.store.get('orbit-best', 1), S;
-      var LV = [null, { rc: .55, hw: .16, rs: .38, ang: -90 }, { rc: .62, hw: .13, rs: .30, ang: 90 }, { rc: .5, hw: .11, rs: .42, ang: 200 }, { rc: .7, hw: .10, rs: .28, ang: -40 }, { rc: .58, hw: .08, rs: .22, ang: 140 }, { rc: .74, hw: .07, rs: .46, ang: -150 }, { rc: .48, hw: .06, rs: .3, ang: 20 }];
+      var cv = PG.canvas(host, 1.7), ctx = cv.ctx, GM = OGM, level = 1, best = PG.store.get('orbit-best', 1), S, LV = OLV;
       function lv() { return LV[Math.min(level, LV.length - 1)]; }
-      function reset() { S = { phase: 'aim', x: 0, y: 0, vx: 0, vy: 0, acc: 0, last: 0, trail: [], aim: null, t: 0 }; var L = lv(), a = L.ang * Math.PI / 180; S.x = Math.cos(a) * L.rs; S.y = Math.sin(a) * L.rs; msg.textContent = level > LV.length - 1 ? 'Endless mode: the band keeps its tightest width.' : 'Level ' + level + ': get into the band. A pull about ' + Math.round(Math.sqrt(GM / L.rs) / 1.1 / 0.9 * 100) + '% of the way out gives a circular orbit at your height; pull harder to climb.'; stats(); }
+      function reset() { S = { phase: 'aim', x: 0, y: 0, vx: 0, vy: 0, acc: 0, last: 0, trail: [], aim: null, t: 0 }; var L = lv(), a = L.ang * Math.PI / 180; S.x = Math.cos(a) * L.rc; S.y = Math.sin(a) * L.rc; msg.textContent = 'Level ' + level + ': you start inside the green band. Pull back sideways to the white tick (the speed for a circular orbit) and release, or press Hint. Lap the planet once without leaving the band.'; stats(); }
       var bar = PG.el('div', 'pg-bar'), st = PG.el('span', 'pg-stat'), msg = PG.el('div', 'pg-msg');
       function stats() { st.innerHTML = 'Level <b>' + level + '</b> · best <b>' + best + '</b>'; }
       var nxt = PG.button(bar, 'Next level', function () { level++; if (level > best) { best = level; PG.store.set('orbit-best', best); } reset(); nxt.hidden = true; }, true); nxt.hidden = true;
-      PG.button(bar, 'Retry', function () { reset(); nxt.hidden = true; }); bar.appendChild(st); host.appendChild(bar); host.appendChild(msg);
+      PG.button(bar, 'Retry', function () { reset(); nxt.hidden = true; }); PG.button(bar, 'Hint', function () { if (S.phase !== 'aim') { reset(); nxt.hidden = true; } var r = Math.hypot(S.x, S.y), v = Math.sqrt(GM / r); S.aim = { dx: (S.y / r) * v / 1.1, dy: (-S.x / r) * v / 1.1 }; msg.textContent = 'That is the perfect launch. Release by pressing Fire.'; });
+      PG.button(bar, 'Fire', function () { fire(); }); bar.appendChild(st); host.appendChild(bar); host.appendChild(msg);
       function U() { return Math.min(cv.w, cv.h) / 2 * 0.96; }
       function toWorld(p) { return { x: (p.x - cv.w / 2) / U(), y: (p.y - cv.h / 2) / U() }; }
       function launchVel(a) { return { vx: -a.dx * 1.1, vy: -a.dy * 1.1 }; }
       PG.drag(cv.cv, {
         down: function (e) { if (S.phase !== 'aim') return; var w = toWorld(cv.pos(e)); S.aim = { dx: w.x - S.x, dy: w.y - S.y, on: true }; },
         move: function (e, down) { if (down && S.aim && S.phase === 'aim') { var w = toWorld(cv.pos(e)), dx = w.x - S.x, dy = w.y - S.y, m = Math.hypot(dx, dy), cap = 0.9; if (m > cap) { dx *= cap / m; dy *= cap / m; } S.aim.dx = dx; S.aim.dy = dy; } },
-        up: function () { if (S.aim && S.phase === 'aim' && Math.hypot(S.aim.dx, S.aim.dy) > 0.02) { var v = launchVel(S.aim); S.vx = v.vx; S.vy = v.vy; S.phase = 'fly'; S.acc = 0; S.last = Math.atan2(S.y, S.x); S.trail = []; msg.textContent = 'Flying...'; } S.aim = null; }
+        up: function () { fire(); }
       });
-      function stepSim(o, dt) { var r2 = o.x * o.x + o.y * o.y, r = Math.sqrt(r2), a = -GM / (r2 * r + 1e-9); o.vx += o.x * a * dt; o.vy += o.y * a * dt; o.x += o.vx * dt; o.y += o.vy * dt; }
+      function fire() { if (S.aim && S.phase === 'aim' && Math.hypot(S.aim.dx, S.aim.dy) > 0.02) { var v = launchVel(S.aim); S.vx = v.vx; S.vy = v.vy; S.phase = 'fly'; S.acc = 0; S.last = Math.atan2(S.y, S.x); S.trail = []; msg.textContent = 'Flying...'; } S.aim = null; }
+      function stepSim(o, dt) { orbitStep(o, dt); }
+      function oldStep(o, dt) { var r2 = o.x * o.x + o.y * o.y, r = Math.sqrt(r2), a = -GM / (r2 * r + 1e-9); o.vx += o.x * a * dt; o.vy += o.y * a * dt; o.x += o.vx * dt; o.y += o.vy * dt; }
       reset();
       var lp = PG.loop(function (dt) {
         var g = ctx, w = cv.w, h = cv.h, u = U(), cx = w / 2, cy = h / 2, L = lv(), PR = 0.07;
@@ -117,6 +97,7 @@
           var v = launchVel(S.aim), o = { x: S.x, y: S.y, vx: v.vx, vy: v.vy }; g.strokeStyle = 'rgba(245,184,61,.8)'; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(cx + o.x * u, cy + o.y * u);
           for (var q = 0; q < 260; q++) { stepSim(o, 1 / 120); if (q % 4 === 0) g.lineTo(cx + o.x * u, cy + o.y * u); if (Math.hypot(o.x, o.y) < PR) break; } g.stroke(); g.setLineDash([]);
           g.strokeStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.moveTo(cx + S.x * u, cy + S.y * u); g.lineTo(cx + (S.x + S.aim.dx) * u, cy + (S.y + S.aim.dy) * u); g.stroke();
+          var rr0 = Math.hypot(S.x, S.y), vc = Math.sqrt(GM / rr0) / 1.1, am = Math.hypot(S.aim.dx, S.aim.dy) || 1, tx0 = S.aim.dx / am * vc, ty0 = S.aim.dy / am * vc; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx + (S.x + tx0) * u - ty0 / vc * 6, cy + (S.y + ty0) * u + tx0 / vc * 6); g.lineTo(cx + (S.x + tx0) * u + ty0 / vc * 6, cy + (S.y + ty0) * u - tx0 / vc * 6); g.stroke(); g.lineWidth = 1;
         }
         if (S.trail.length) { g.strokeStyle = S.phase === 'won' ? 'rgba(53,224,176,.9)' : 'rgba(245,184,61,.75)'; g.lineWidth = 2; g.beginPath(); S.trail.forEach(function (p, i) { if (i) g.lineTo(cx + p[0] * u, cy + p[1] * u); else g.moveTo(cx + p[0] * u, cy + p[1] * u); }); g.stroke(); }
         if (S.phase !== 'lost') { g.fillStyle = '#f5b83d'; g.shadowColor = '#f5b83d'; g.shadowBlur = 12; g.beginPath(); g.arc(cx + S.x * u, cy + S.y * u, 5, 0, TAU); g.fill(); g.shadowBlur = 0; }
@@ -204,41 +185,75 @@
     }
   });
 
-  /* ------------------------------------------------------------------ Light Tunnel */
-  function hash(n) { n = Math.imul(n ^ (n >>> 15), 2246822519); n = Math.imul(n ^ (n >>> 13), 3266489917); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+  /* ------------------------------------------------------------------ Light Tunnel
+     Fly down a winding tunnel and thread the hole in every gate. Clean passes build a combo multiplier, hitting a wall costs a shield
+     (relaxed mode: nothing is lost, the combo just resets), and a streak of eight clean gates earns a shield back. */
+  var GATE_GAP = 4;                          // path units between gates
   function pathAt(d) { return [Math.sin(d * .11) * .9 + Math.sin(d * .047 + 2) * .7, Math.cos(d * .083) * .55 + Math.sin(d * .031) * .4]; }
+  /* hole centre and radius of gate k, in the ship's normalised space (the ship lives in the unit circle). Adjacent holes are never more than ~0.65 apart, so every gate is reachable. */
+  function gateAt(k) {
+    var hx = Math.sin(k * .9) * .45 + Math.sin(k * .37 + 2) * .22, hy = Math.cos(k * .71 + 1) * .4 + Math.sin(k * .29) * .18;
+    return { hx: hx, hy: hy, r: Math.max(.24, .36 - k * .0012) };
+  }
+  function passes(px, py, g) { return Math.hypot(px - g.hx, py - g.hy) <= g.r; }
+  PG._test = PG._test || {}; PG._test.tunnel = { gateAt: gateAt, passes: passes, GATE_GAP: GATE_GAP };
   PG.register('quantum', 'tunnel', {
-    title: 'Light Tunnel', sub: 'Drift through a winding tunnel of light. Steer with the pointer or arrow keys and glide through the glowing orbs. No crashes, just flow.',
+    title: 'Light Tunnel', sub: 'Fly through the hole in every gate. Steer with the pointer, touch or arrow keys. Clean passes build a combo, walls cost a shield, eight clean gates in a row earns one back. Relaxed mode just lets you drift.',
     mount: function (host) {
-      var cv = PG.canvas(host, 1.7), ctx = cv.ctx, dist = 0, speed = 3, px = 0, py = 0, tx = 0, ty = 0, orbs = 0, best = PG.store.get('tunnel-best', 0), keys = {}, combo = 0, pulse = 0, got = {};
-      var bar = PG.el('div', 'pg-bar'), st = PG.el('span', 'pg-stat'); host.appendChild(bar); bar.appendChild(st); PG.button(bar, 'Restart', function () { dist = 0; speed = 3; orbs = 0; combo = 0; got = {}; });
-      PG.drag(cv.cv, { hover: true, down: function (e) { var p = cv.pos(e); tx = clamp((p.x - cv.w / 2) / (cv.h * .42), -1, 1); ty = clamp((p.y - cv.h / 2) / (cv.h * .42), -1, 1); }, move: function (e) { var p = cv.pos(e); tx = clamp((p.x - cv.w / 2) / (cv.h * .42), -1, 1); ty = clamp((p.y - cv.h / 2) / (cv.h * .42), -1, 1); } });
-      var off = PG.keyHandler(function (e) { if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'].indexOf(e.key) >= 0) { keys[e.key] = e.type; e.preventDefault(); } });
+      var cv = PG.canvas(host, 1.7), ctx = cv.ctx, G, best = PG.store.get('tunnel-best', 0), relaxed = !!PG.store.get('tunnel-relaxed', false), keys = {}, tx = 0, ty = 0, flash = { t: 0, s: '', c: '#fff' };
+      function reset() { G = { dist: 0, speed: 3.2, px: 0, py: 0, score: 0, gates: 0, combo: 0, streak: 0, shields: 3, over: false, hurt: 0, next: 1, pulse: 0 }; tx = ty = 0; flash.t = 0; }
+      reset();
+      var bar = PG.el('div', 'pg-bar'), st = PG.el('span', 'pg-stat'); host.appendChild(bar);
+      PG.button(bar, 'Restart', reset, true);
+      PG.seg(bar, [[false, 'Arcade'], [true, 'Relaxed']], relaxed, function (v) { relaxed = v; PG.store.set('tunnel-relaxed', v); reset(); });
+      bar.appendChild(st);
+      function aimAt(e) { var p = cv.pos(e); tx = clamp((p.x - cv.w / 2) / (cv.h * .42 * .62), -1, 1); ty = clamp((p.y - cv.h / 2) / (cv.h * .42 * .62), -1, 1); }
+      PG.drag(cv.cv, { hover: true, down: function (e) { aimAt(e); if (G.over) reset(); }, move: function (e) { aimAt(e); } });
+      var off = PG.keyHandler(function (e) { if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'].indexOf(e.key) >= 0) e.preventDefault(); if (e.key === 'Enter' && G.over) reset(); });
       function kd(e) { keys[e.key] = 1; } function ku(e) { keys[e.key] = 0; } window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
-      function stat() { st.innerHTML = 'Distance <b>' + Math.floor(dist) + '</b> · orbs <b>' + orbs + '</b> · best <b>' + Math.floor(best) + '</b>'; }
+      function stat() {
+        var sh = relaxed ? 'relaxed' : '<b>' + '●'.repeat(G.shields) + '<span style="opacity:.3">' + '●'.repeat(3 - G.shields) + '</span></b>';
+        st.innerHTML = 'Score <b>' + G.score + '</b> · gates <b>' + G.gates + '</b> · combo <b>x' + Math.max(1, G.combo) + '</b> · ' + sh + ' · best <b>' + best + '</b>';
+      }
+      function resolve(k) {
+        var gt = gateAt(k);
+        if (passes(G.px, G.py, gt)) { G.gates++; G.combo++; G.streak++; G.score += 10 * Math.min(10, G.combo); G.pulse = 1; flash = { t: 1, s: G.combo >= 3 ? 'x' + Math.min(10, G.combo) + ' combo' : 'Clean', c: '#35e0b0' };
+          if (!relaxed && G.streak >= 8 && G.shields < 3) { G.shields++; G.streak = 0; flash = { t: 1.2, s: 'Shield restored', c: '#4d90ff' }; } }
+        else { G.combo = 0; G.streak = 0; G.hurt = 1; flash = { t: 1, s: relaxed ? 'Almost!' : 'Hit', c: '#ff6b8a' }; if (!relaxed) { G.shields--; if (G.shields <= 0) { G.over = true; if (G.score > best) { best = G.score; PG.store.set('tunnel-best', best); } } } }
+        if (G.score > best) { best = G.score; PG.store.set('tunnel-best', best); }
+      }
+      PG._test.tunnelGame = { get: function () { return G; } };
       var lp = PG.loop(function (dt, t) {
-        var g = ctx, w = cv.w, h = cv.h, cx = w / 2, cy = h / 2, R0 = h * .42, N = 34, hue = (dist * 2.2) % 360;
-        if (keys.ArrowLeft || keys.a) tx -= dt * 1.6; if (keys.ArrowRight || keys.d) tx += dt * 1.6; if (keys.ArrowUp || keys.w) ty -= dt * 1.6; if (keys.ArrowDown || keys.s) ty += dt * 1.6;
-        var m = Math.hypot(tx, ty); if (m > 1) { tx /= m; ty /= m; }
-        px += (tx - px) * Math.min(1, dt * 5); py += (ty - py) * Math.min(1, dt * 5);
-        speed = Math.min(9, 3 + dist / 260); dist += speed * dt; if (dist > best) { best = dist; PG.store.set('tunnel-best', Math.floor(best)); }
-        var base = pathAt(dist), k0 = Math.floor(dist);
+        var g = ctx, w = cv.w, h = cv.h, cx = w / 2, cy = h / 2, R0 = h * .42, N = 30, hue = (G.dist * 2.2) % 360;
+        if (!G.over) {
+          if (keys.ArrowLeft || keys.a) tx -= dt * 1.8; if (keys.ArrowRight || keys.d) tx += dt * 1.8; if (keys.ArrowUp || keys.w) ty -= dt * 1.8; if (keys.ArrowDown || keys.s) ty += dt * 1.8;
+          var m = Math.hypot(tx, ty); if (m > 1) { tx /= m; ty /= m; }
+          G.px += (tx - G.px) * Math.min(1, dt * 7); G.py += (ty - G.py) * Math.min(1, dt * 7);
+          G.speed = relaxed ? 3 : Math.min(8.5, 3.2 + G.dist / 140); G.dist += G.speed * dt;
+          while (G.next * GATE_GAP <= G.dist) { resolve(G.next); G.next++; if (G.over) break; }
+        }
+        G.hurt = Math.max(0, G.hurt - dt * 2.2); G.pulse = Math.max(0, G.pulse - dt * 2.5); flash.t = Math.max(0, flash.t - dt * 1.4);
+        var base = pathAt(G.dist), k0 = Math.floor(G.dist);
         g.fillStyle = '#05080d'; g.fillRect(0, 0, w, h);
         var bg = g.createRadialGradient(cx, cy, 5, cx, cy, h); bg.addColorStop(0, 'hsla(' + hue + ',80%,30%,.35)'); bg.addColorStop(1, 'rgba(5,8,13,0)'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
         var prev = null;
         for (var k = k0 + N; k >= k0; k--) {
-          var d = k - dist, s = 1 / (1 + d * .2), pa = pathAt(k), ccx = cx + (pa[0] - base[0]) * R0 * s * .9 - px * R0 * .25 * (1 - s) * .5, ccy = cy + (pa[1] - base[1]) * R0 * s * .9 - py * R0 * .25 * (1 - s) * .5, r = R0 * s, a = Math.max(0, Math.min(1, s * 1.6));
+          var d = k - G.dist, s = 1 / (1 + d * .2), pa = pathAt(k), ccx = cx + (pa[0] - base[0]) * R0 * s * .9, ccy = cy + (pa[1] - base[1]) * R0 * s * .9, r = R0 * s, a = Math.max(0, Math.min(1, s * 1.6));
           g.strokeStyle = 'hsla(' + ((hue + k * 4) % 360) + ',90%,' + (45 + s * 25) + '%,' + a + ')'; g.lineWidth = 1 + s * 4; g.beginPath(); g.arc(ccx, ccy, r, 0, TAU); g.stroke();
           if (prev) { g.lineWidth = 1; g.strokeStyle = 'hsla(' + hue + ',80%,55%,' + a * .35 + ')'; g.beginPath(); for (var q = 0; q < 8; q++) { var an = q / 8 * TAU + k * .02; g.moveTo(ccx + Math.cos(an) * r, ccy + Math.sin(an) * r); g.lineTo(prev.x + Math.cos(an) * prev.r, prev.y + Math.sin(an) * prev.r); } g.stroke(); }
           prev = { x: ccx, y: ccy, r: r };
-          if (hash(k * 7 + 3) < .3) {
-            var ox = (hash(k * 13 + 1) - .5) * 1.5, oy = (hash(k * 29 + 5) - .5) * 1.3, fx = ccx + ox * r, fy = ccy + oy * r, size = 4 + s * 18;
-            if (d < .12 && !got[k]) { var ddx = ox - px * .62, ddy = oy - py * .62; if (Math.hypot(ddx, ddy) < .36) { got[k] = 1; orbs++; combo++; pulse = 1; dist += .8; } else if (d < .05) got[k] = 1; }
-            if (!got[k] || d > .12) { var og = g.createRadialGradient(fx, fy, 0, fx, fy, size * 2); og.addColorStop(0, 'rgba(255,255,255,' + a + ')'); og.addColorStop(.35, 'hsla(' + ((hue + 150) % 360) + ',95%,65%,' + a * .8 + ')'); og.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = og; g.beginPath(); g.arc(fx, fy, size * 2, 0, TAU); g.fill(); }
+          if (k % GATE_GAP === 0 && k >= GATE_GAP && d > 0) {       // a gate: a glowing wall with a round hole
+            var gt = gateAt(k / GATE_GAP), hxp = ccx + gt.hx * R0 * .62 * s, hyp = ccy + gt.hy * R0 * .62 * s, hr = gt.r * R0 * .62 * s + r * .06;
+            g.beginPath(); g.arc(ccx, ccy, r, 0, TAU); g.arc(hxp, hyp, hr, 0, TAU, true); g.fillStyle = 'hsla(' + ((hue + 200) % 360) + ',70%,38%,' + a * .55 + ')'; g.fill('evenodd');
+            g.beginPath(); g.arc(hxp, hyp, hr, 0, TAU); g.strokeStyle = 'rgba(255,255,255,' + a * .9 + ')'; g.lineWidth = 1.5 + s * 3; g.stroke();
           }
         }
-        pulse = Math.max(0, pulse - dt * 2.5);
-        var rx = cx + px * R0 * .62, ry = cy + py * R0 * .62; g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2; g.beginPath(); g.arc(rx, ry, 16 + pulse * 18, 0, TAU); g.stroke(); g.beginPath(); g.moveTo(rx - 6, ry); g.lineTo(rx + 6, ry); g.moveTo(rx, ry - 6); g.lineTo(rx, ry + 6); g.stroke();
+        var rx = cx + G.px * R0 * .62, ry = cy + G.py * R0 * .62;
+        g.strokeStyle = G.hurt > 0 ? 'rgba(255,107,138,' + (.5 + G.hurt / 2) + ')' : 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.beginPath(); g.arc(rx, ry, 12 + G.pulse * 14, 0, TAU); g.stroke();
+        g.beginPath(); g.moveTo(rx - 5, ry); g.lineTo(rx + 5, ry); g.moveTo(rx, ry - 5); g.lineTo(rx, ry + 5); g.stroke();
+        if (G.hurt > 0) { g.fillStyle = 'rgba(255,60,90,' + G.hurt * .22 + ')'; g.fillRect(0, 0, w, h); }
+        if (flash.t > 0) { g.textAlign = 'center'; g.fillStyle = flash.c; g.globalAlpha = Math.min(1, flash.t * 1.5); g.font = '700 ' + Math.round(h * .06) + 'px system-ui'; g.fillText(flash.s, cx, h * .2 - (1 - flash.t) * 16); g.globalAlpha = 1; g.textAlign = 'left'; }
+        if (G.over) { g.fillStyle = 'rgba(5,8,13,.72)'; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '800 ' + Math.round(h * .08) + 'px system-ui'; g.fillText('Tunnel closed', cx, cy - 6); g.font = '600 ' + Math.round(h * .036) + 'px system-ui'; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText('Score ' + G.score + '. Tap or press Enter to fly again.', cx, cy + h * .07); g.textAlign = 'left'; }
         stat();
       });
       return { destroy: function () { lp.stop(); off(); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); cv.destroy(); } };

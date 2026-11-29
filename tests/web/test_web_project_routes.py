@@ -61,33 +61,29 @@ def test_rename_and_delete_clears_active(client):
     assert client.get("/api/projects/active").get_json()["project"] is None
 
 
-def test_chat_persists_both_turns_and_sends_prior_history(client, monkeypatch):
-    seen = {}
+def test_chat_persists_both_turns_and_answers_from_the_offline_coach(client, monkeypatch):
+    """The chat route answers from the built-in Coach knowledge base (app.coach), never from a model: no network, same answer every time."""
+    def no_model(*a, **k):
+        raise AssertionError("the chat route must not call a language model")
 
-    def fake_chat(self, project_name, user_message, history=None, activity_lines=None):
-        seen.update(name=project_name, history=list(history or []), activity=activity_lines)
-        return f"echo: {user_message}", None
-
-    monkeypatch.setattr(m.ProjectChatClient, "chat", fake_chat)
+    monkeypatch.setattr(m.ProjectChatClient, "chat", no_model)
     p = _create(client, "Chatty")
 
-    first = client.post(f"/api/projects/{p['id']}/chat", json={"message": "one"}).get_json()
-    assert first["reply"] == "echo: one" and first["error"] is None
-    assert seen["history"] == []  # this turn's own message isn't duplicated into history
-
-    client.post(f"/api/projects/{p['id']}/chat", json={"message": "two"})
-    assert [t["content"] for t in seen["history"]] == ["one", "echo: one"]
+    first = client.post(f"/api/projects/{p['id']}/chat", json={"message": "hello"}).get_json()
+    assert first["error"] is None and first["kind"] == "greeting" and first["reply"]
+    second = client.post(f"/api/projects/{p['id']}/chat", json={"message": "hello"}).get_json()
+    assert second["reply"] == first["reply"], "deterministic"
 
     saved = projects.get_project(p["id"])["chat_history"]
-    assert [t["content"] for t in saved] == ["one", "echo: one", "two", "echo: two"]
+    assert [t["role"] for t in saved] == ["user", "assistant", "user", "assistant"]
+    assert [t["content"] for t in saved][::2] == ["hello", "hello"] and saved[1]["content"] == first["reply"]
 
 
-def test_chat_error_keeps_user_message_but_saves_no_assistant_turn(client, monkeypatch):
-    monkeypatch.setattr(m.ProjectChatClient, "chat", lambda self, *a, **k: ("", "Ollama down"))
+def test_chat_unknown_question_still_saves_both_turns_with_a_helpful_fallback(client):
     p = _create(client)
-    data = client.post(f"/api/projects/{p['id']}/chat", json={"message": "hi"}).get_json()
-    assert data["error"] == "Ollama down"
-    assert [t["role"] for t in projects.get_project(p["id"])["chat_history"]] == ["user"]
+    data = client.post(f"/api/projects/{p['id']}/chat", json={"message": "zxqv wplk"}).get_json()
+    assert data["error"] is None and data["kind"] == "fallback" and data["followups"]
+    assert [t["role"] for t in projects.get_project(p["id"])["chat_history"]] == ["user", "assistant"]
 
 
 def test_chat_rejects_empty_message(client):

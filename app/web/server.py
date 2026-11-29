@@ -3248,7 +3248,7 @@ def _diagnosis_for_pick(pick: str):
 @app.route("/optimize-simple")
 def optimize_simple_form():
     return render_template("optimize_simple.html", active_page="optimize_simple", goals=OPTIMIZE_GOALS,
-                           want_goal=(request.args.get("goal") or "eval"), error=request.args.get("error"),
+                           want_goal=(request.args.get("goal") or "eval"), want_goals=_goal_keys(request.args.getlist("goal")) or ["eval"], error=request.args.get("error"),
                            diag=_diagnosis_for_pick(request.args.get("strategy_pick") or ""), **_simple_pickers())
 
 
@@ -3274,23 +3274,49 @@ OPTIMIZE_GOALS = {
 }
 
 
+def _goal_keys(raw) -> list[str]:
+    """The valid goal keys in `raw` (any iterable of strings), de-duplicated and in OPTIMIZE_GOALS order, so the first one is the primary goal."""
+    want = {str(g).strip() for g in (raw or [])}
+    return [k for k in OPTIMIZE_GOALS if k in want]
+
+
+def _merge_goals(keys: list[str]) -> tuple[list[str], str | None]:
+    """Engines to run (union over every ticked goal) and the metric the settings GA scores on: the first ticked goal that tunes settings decides it,
+    otherwise the first ticked goal's metric (a risk-only or time-filter-only choice has nothing else to score)."""
+    engines: list[str] = []
+    for k in keys:
+        for e in OPTIMIZE_GOALS[k]["engines"]:
+            if e not in engines:
+                engines.append(e)
+    metric = None
+    for k in keys:
+        if "quick_optimize" in OPTIMIZE_GOALS[k]["engines"]:
+            metric = OPTIMIZE_GOALS[k]["metric"]
+            break
+    if metric is None and keys:
+        metric = OPTIMIZE_GOALS[keys[0]]["metric"]
+    return engines, metric
+
+
 @app.route("/optimize-simple/start", methods=["POST"])
 def optimize_simple_start():
     form = request.form.copy()
-    _goal = OPTIMIZE_GOALS.get((form.get("goal") or "").strip())
-    if _goal:
+    _goal_list = _goal_keys(form.getlist("goal"))
+    _goal_engines, _goal_metric = _merge_goals(_goal_list)
+    if _goal_list:
         for _k in list(form.keys()):
             if _k.startswith("engine_"):
                 form.pop(_k)
-        for _e in _goal["engines"]:
+        for _e in _goal_engines:
             form[f"engine_{_e}"] = "on"
-        form["fitness_metric"] = fitness_for_objective_mode(form.get("objective_mode"), _goal["metric"]) \
-            if (form.get("objective_mode") or "").strip() else _goal["metric"]
+        form["goal"] = _goal_list[0]
+        form["fitness_metric"] = fitness_for_objective_mode(form.get("objective_mode"), _goal_metric) \
+            if (form.get("objective_mode") or "").strip() else _goal_metric
     engines = [e for e in ("quick_optimize", "refine", "risk_sweep", "time_filter", "search", "evolution", "multi_objective", "deep_search")
                if form.get(f"engine_{e}") == "on"]
-    ctx = lambda **kw: dict(active_page="optimize_simple", goals=OPTIMIZE_GOALS, want_goal=(form.get("goal") or "eval"), **_simple_pickers(), **kw)
+    ctx = lambda **kw: dict(active_page="optimize_simple", goals=OPTIMIZE_GOALS, want_goal=(form.get("goal") or "eval"), want_goals=_goal_list or ["eval"], **_simple_pickers(), **kw)
     if not engines:
-        return render_template("optimize_simple.html", **ctx(error="Tick at least one engine.")), 400
+        return render_template("optimize_simple.html", **ctx(error="Tick at least one thing to improve.")), 400
     try:
         df, active_label, import_note, dataset_error = _resolve_dataset(form, request.files)
         if dataset_error:
@@ -3336,7 +3362,7 @@ def optimize_simple_start():
                                     instrument=active_label, cancel_event=cancel_event, cancelled=False,
                                     opt_ctx={"pick": (form.get("strategy_pick") or "").strip(), "dataset": (form.get("existing_dataset") or "").strip(),
                                              "timeframe": (form.get("timeframe") or "").strip(), "prop": (form.get("prop_preset") or "").strip(),
-                                             "goal": (form.get("goal") or "").strip()},
+                                             "goal": (form.get("goal") or "").strip(), "goals": list(_goal_list)},
                                     progress={"percent": 0.0, "step": None, "step_total": len(engines), "step_label": "",
                                               "label": "Starting", "elapsed_seconds": 0.0, "done": False})
         JOB_MANAGER.prune(max_age_seconds=6 * 3600)

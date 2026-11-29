@@ -172,7 +172,7 @@
     if (m.castle) txt = m.castle === 'K' ? 'O-O' : 'O-O-O';
     else {
       txt = t === 'p' ? (m.cap ? 'abcdefgh'[m.from & 7] + 'x' : '') : t.toUpperCase();
-      if (t !== 'p') { var amb = legal(s).filter(function (o) { return o !== m && s.b[o.from] === p && o.to === m.to; }); if (amb.length) txt += (amb.some(function (o) { return (o.from & 7) === (m.from & 7); }) ? (8 - (m.from >> 3)) : 'abcdefgh'[m.from & 7]); if (m.cap) txt += 'x'; }
+      if (t !== 'p') { var amb = legal(s).filter(function (o) { return o.from !== m.from && s.b[o.from] === p && o.to === m.to; }); if (amb.length) txt += (amb.some(function (o) { return (o.from & 7) === (m.from & 7); }) ? (8 - (m.from >> 3)) : 'abcdefgh'[m.from & 7]); if (m.cap) txt += 'x'; }
       txt += sqName(m.to); if (m.promo) txt += '=' + m.promo.toUpperCase();
     }
     var n = apply(s, m), st = status(n); return txt + (st.over && st.reason === 'checkmate' ? '#' : inCheck(n) ? '+' : '');
@@ -181,38 +181,132 @@
   window.PG.chess = { fromFEN: fromFEN, start: start, legal: legal, apply: apply, inCheck: inCheck, status: status, key: key, best: best, mateIn: mateIn, mateMoves: mateMoves, san: san, sqName: sqName, isW: isW, evaluate: evaluate, kingSq: kingSq };
   var PG = window.PG, CH = window.PG.chess;
   var GLYPH = { k: '♚︎', q: '♛︎', r: '♜︎', b: '♝︎', n: '♞︎', p: '♟︎' };
+  var NAMES = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
+  /* Where the rook goes when the king castles: [king-to square] -> [rook from, rook to] (index 0 = a8 ... 63 = h1). */
+  var ROOK_HOP = { 62: [63, 61], 58: [56, 59], 6: [7, 5], 2: [0, 3] };
+
   window.PG.mountChessBoard = function (host, o) {
-    /* o: {getState, onMove(m), flipped(), lastMove(), selectable(sq)} -> {render(), setPromo} ; shared by Arcade chess and Daily puzzle. */
-    var board = PG.el('div', 'chess-board'); host.appendChild(board);
-    var sel = -1, targets = [], promoBox = PG.el('div', 'pg-promo'); host.appendChild(promoBox);
-    function render() {
-      var s = o.getState(), flip = o.flipped(), last = o.lastMove(), chkSq = CH.inCheck(s) ? CH.kingSq(s.b, s.t === 'w') : -1; board.innerHTML = '';
+    /* o: {getState, onMove(m), flipped(), lastMove(), canMove(), selectable(sq)} -> {render(), clear()}
+       Shared by Arcade chess and the Daily puzzle. Pieces are real elements on their own layer, so they can be dragged with the
+       mouse, a finger or a pen AND slide to their square when a move is played. A plain tap on a piece, then on a target square, works too. */
+    var wrap = PG.el('div', 'chess-wrap'), board = PG.el('div', 'chess-board'), layer = PG.el('div', 'chess-pieces'), promoBox = PG.el('div', 'pg-promo');
+    wrap.appendChild(board); wrap.appendChild(layer); host.appendChild(wrap); host.appendChild(promoBox);
+    var sel = -1, targets = [], els = {}, drag = null, hoverSq = -1, built = false, lastFlip = null;
+
+    function flipped() { return !!o.flipped(); }
+    function cellOf(sq) { var f = flipped(), vi = f ? 63 - sq : sq; return { c: vi & 7, r: vi >> 3 }; }
+    function place(el, sq) { var p = cellOf(sq); el.style.transform = 'translate(' + (p.c * 100) + '%,' + (p.r * 100) + '%)'; el.dataset.sq = sq; }
+    function sqAt(ev) {
+      var r = board.getBoundingClientRect(); if (!r.width) return -1;
+      var c = Math.floor((ev.clientX - r.left) / r.width * 8), rr = Math.floor((ev.clientY - r.top) / r.height * 8); if (c < 0 || c > 7 || rr < 0 || rr > 7) return -1;
+      var vi = rr * 8 + c; return flipped() ? 63 - vi : vi;
+    }
+    function buildSquares() {
+      board.innerHTML = '';
       for (var vi = 0; vi < 64; vi++) {
-        var i = flip ? 63 - vi : vi, r = i >> 3, c = i & 7, p = s.b[i], d = PG.el('div', 'chess-sq ' + (((r + c) & 1) ? 'd' : 'l'));
-        d.dataset.sq = i; if (p) { d.innerHTML = '<span class="' + (CH.isW(p) ? 'chess-w' : 'chess-b') + '">' + GLYPH[p.toLowerCase()] + '</span>'; }
-        if (i === sel) d.classList.add('sel'); if (last && (i === last.from || i === last.to)) d.classList.add('last'); if (i === chkSq) d.classList.add('chk');
-        var tg = targets.filter(function (m) { return m.to === i; })[0]; if (tg) d.classList.add(tg.cap ? 'cap' : 'dot');
-        if (vi % 8 === 0) { var rk = PG.el('span', '', 8 - r); rk.style.cssText = 'position:absolute;left:3px;top:1px;font-size:10px;opacity:.55;color:#000'; d.appendChild(rk); }
-        if (vi >= 56) { var fl = PG.el('span', '', 'abcdefgh'[c]); fl.style.cssText = 'position:absolute;right:3px;bottom:0;font-size:10px;opacity:.55;color:#000'; d.appendChild(fl); }
+        var r = vi >> 3, c = vi & 7, d = PG.el('div', 'chess-sq ' + (((r + c) & 1) ? 'd' : 'l'));
+        if (c === 0) d.appendChild(PG.el('span', 'chess-rk', String(8 - r)));
+        if (r === 7) d.appendChild(PG.el('span', 'chess-fl', 'abcdefgh'[c]));
         board.appendChild(d);
       }
+      built = true;
     }
-    board.addEventListener('click', function (e) {
-      var d = e.target.closest('.chess-sq'); if (!d || !o.canMove()) return; var i = +d.dataset.sq, s = o.getState();
-      var mv = targets.filter(function (m) { return m.to === i; });
-      if (sel >= 0 && mv.length) {
-        if (mv[0].promo) {
-          promoBox.innerHTML = ''; promoBox.classList.add('on');
-          ['q', 'r', 'b', 'n'].forEach(function (pc) { var b = PG.el('button', 'pg-btn', GLYPH[pc]); b.style.fontSize = '24px'; b.onclick = function () { promoBox.classList.remove('on'); var m = mv.filter(function (x) { return x.promo === pc; })[0]; sel = -1; targets = []; o.onMove(m); }; promoBox.appendChild(b); });
-          return;
-        }
-        sel = -1; targets = []; o.onMove(mv[0]); return;
+    function squareEl(sq) { var vi = flipped() ? 63 - sq : sq; return board.children[vi]; }
+    function mkPiece(p, sq) {
+      var el = PG.el('div', 'chess-pc ' + (CH.isW(p) ? 'chess-w' : 'chess-b'), GLYPH[p.toLowerCase()]); el.dataset.p = p; el.setAttribute('aria-label', (CH.isW(p) ? 'white ' : 'black ') + NAMES[p.toLowerCase()]);
+      place(el, sq); layer.appendChild(el); return el;
+    }
+    function dropEl(sq, fade) { var el = els[sq]; if (!el) return; delete els[sq]; if (fade && !PG.reducedMotion()) { el.classList.add('gone'); setTimeout(function () { el.remove(); }, 220); } else el.remove(); }
+    function paintSquares(s) {
+      var last = o.lastMove(), chk = CH.inCheck(s) ? CH.kingSq(s.b, s.t === 'w') : -1;
+      for (var i = 0; i < 64; i++) {
+        var d = squareEl(i), cl = 'chess-sq ' + (d.classList.contains('d') ? 'd' : 'l');
+        if (i === sel) cl += ' sel'; if (last && (i === last.from || i === last.to)) cl += ' last'; if (i === chk) cl += ' chk'; if (i === hoverSq && drag && drag.moved) cl += ' over';
+        var tg = targets.filter(function (m) { return m.to === i; })[0]; if (tg) cl += tg.cap ? ' cap' : ' dot';
+        if (d.className !== cl) d.className = cl;
       }
-      var p = s.b[i];
-      if (p && (CH.isW(p) === (s.t === 'w')) && o.selectable(i)) { sel = i; targets = CH.legal(s).filter(function (m) { return m.from === i; }); } else { sel = -1; targets = []; }
-      promoBox.classList.remove('on'); render();
+    }
+    function render(opts) {
+      var s = o.getState(), f = flipped(); if (!built) buildSquares();
+      var flipChanged = lastFlip !== null && lastFlip !== f; lastFlip = f;
+      var now = {}; for (var i = 0; i < 64; i++) if (s.b[i]) now[i] = s.b[i];
+      var last = o.lastMove(), reset = opts && opts.reset;
+      if (reset || flipChanged) { Object.keys(els).forEach(function (k) { dropEl(+k, false); }); }
+      else if (last && els[last.from] && now[last.to] && !now[last.from] && els[last.from].dataset.p && !drag) {
+        /* slide the mover (and the castling rook); a captured piece fades away */
+        var mover = els[last.from];
+        if (mover.dataset.p === now[last.to] || last.promo) {
+          if (els[last.to]) dropEl(last.to, true);
+          delete els[last.from]; els[last.to] = mover;
+          if (mover.dataset.p !== now[last.to]) { mover.dataset.p = now[last.to]; mover.textContent = GLYPH[now[last.to].toLowerCase()]; mover.className = 'chess-pc ' + (CH.isW(now[last.to]) ? 'chess-w' : 'chess-b'); }
+          place(mover, last.to);
+          if (last.castle && ROOK_HOP[last.to] && els[ROOK_HOP[last.to][0]]) { var hop = ROOK_HOP[last.to], rk = els[hop[0]]; delete els[hop[0]]; els[hop[1]] = rk; place(rk, hop[1]); }
+        }
+      }
+      Object.keys(els).forEach(function (k) { if (!now[k] || els[k].dataset.p !== now[k]) dropEl(+k, !!now[k] === false && !drag); });
+      Object.keys(now).forEach(function (k) { if (!els[k]) els[k] = mkPiece(now[k], +k); else place(els[k], +k); });
+      Object.keys(els).forEach(function (k) { els[k].classList.toggle('mine', o.selectable(+k) && CH.isW(els[k].dataset.p) === (s.t === 'w')); });
+      paintSquares(s);
+    }
+    function clearSel() { sel = -1; targets = []; promoBox.classList.remove('on'); promoBox.innerHTML = ''; }
+    function snapBack() { if (drag && drag.el) { drag.el.classList.remove('drag'); drag.el.style.width = ''; drag.el.style.height = ''; place(drag.el, drag.from); } }
+    function finish(m) { clearSel(); if (drag) { if (drag.el) { drag.el.classList.remove('drag'); drag.el.style.width = ''; drag.el.style.height = ''; } } drag = null; o.onMove(m); }
+    function choosePromo(mv, fromSq) {
+      promoBox.innerHTML = ''; promoBox.classList.add('on');
+      ['q', 'r', 'b', 'n'].forEach(function (pc) {
+        var b = PG.el('button', 'pg-btn', GLYPH[pc]); b.type = 'button'; b.setAttribute('aria-label', 'Promote to ' + NAMES[pc]); b.style.fontSize = '24px';
+        b.onclick = function () { var m = mv.filter(function (x) { return x.promo === pc; })[0]; promoBox.classList.remove('on'); clearSel(); drag = null; o.onMove(m); };
+        promoBox.appendChild(b);
+      });
+    }
+    function tryMoveTo(sq, viaDrag) {
+      var mv = targets.filter(function (m) { return m.to === sq; });
+      if (!mv.length) return false;
+      if (mv[0].promo) { if (viaDrag) snapBack(); drag = null; choosePromo(mv, sel); render(); return true; }
+      finish(mv[0]); return true;
+    }
+    function startDrag(ev, sq, el) {
+      drag = { from: sq, el: el, pid: ev.pointerId, x0: ev.clientX, y0: ev.clientY, moved: false, wasSel: sel === sq };
+      var r = board.getBoundingClientRect(); drag.size = r.width / 8; drag.r = r;
+    }
+    function moveDrag(ev) {
+      if (!drag || !drag.el) return;
+      if (!drag.moved) { if (Math.hypot(ev.clientX - drag.x0, ev.clientY - drag.y0) < 5) return; drag.moved = true; drag.el.classList.add('drag'); drag.el.style.width = drag.size + 'px'; drag.el.style.height = drag.size + 'px'; }
+      var r = board.getBoundingClientRect(); drag.el.style.transform = 'translate(' + (ev.clientX - r.left - drag.size / 2) + 'px,' + (ev.clientY - r.top - drag.size * (ev.pointerType === 'touch' ? 0.9 : 0.5)) + 'px) scale(1.12)';
+      var h = sqAt(ev); if (h !== hoverSq) { hoverSq = h; paintSquares(o.getState()); }
+    }
+    layer.style.pointerEvents = 'none';
+    board.style.touchAction = 'none'; wrap.style.touchAction = 'none';
+    wrap.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== undefined && ev.button > 0) return;
+      if (!o.canMove()) return; var sq = sqAt(ev); if (sq < 0) return; var s = o.getState();
+      if (sel >= 0 && targets.some(function (m) { return m.to === sq; })) { ev.preventDefault(); tryMoveTo(sq, false); return; }       // tap-tap: the second tap is the destination
+      var p = s.b[sq];
+      if (p && (CH.isW(p) === (s.t === 'w')) && o.selectable(sq)) {
+        ev.preventDefault(); var again = sel === sq; sel = sq; targets = CH.legal(s).filter(function (m) { return m.from === sq; }); promoBox.classList.remove('on');
+        startDrag(ev, sq, els[sq]); drag.wasSel = again; try { wrap.setPointerCapture(ev.pointerId); } catch (x) {}
+        render();
+      } else { clearSel(); render(); }
     });
-    return { render: render, clear: function () { sel = -1; targets = []; promoBox.classList.remove('on'); } };
+    wrap.addEventListener('pointermove', function (ev) { if (drag && ev.pointerId === drag.pid) moveDrag(ev); });
+    function up(ev) {
+      if (!drag || ev.pointerId !== drag.pid) return;
+      var d = drag, sq = sqAt(ev); hoverSq = -1;
+      if (ev.type === 'pointercancel') { snapBack(); drag = null; clearSel(); render(); return; }
+      if (d.moved) {
+        if (sq >= 0 && sq !== d.from && targets.some(function (m) { return m.to === sq; })) { tryMoveTo(sq, true); return; }
+        snapBack(); drag = null; if (sq !== d.from) clearSel(); render(); return;      // dropped on an illegal square: the piece glides home
+      }
+      drag = null; if (d.wasSel) { clearSel(); } render();                             // a tap on the selected piece again deselects it
+    }
+    wrap.addEventListener('pointerup', up); wrap.addEventListener('pointercancel', up);
+    wrap.addEventListener('lostpointercapture', function () { if (drag && drag.moved) { snapBack(); drag = null; hoverSq = -1; render(); } });
+    return {
+      render: render,
+      clear: function () { clearSel(); drag = null; hoverSq = -1; Object.keys(els).forEach(function (k) { dropEl(+k, false); }); },
+      /* test hooks: the same code paths a pointer takes */
+      _squareCenter: function (sq) { var r = board.getBoundingClientRect(), c = cellOf(sq); return { x: r.left + (c.c + .5) * r.width / 8, y: r.top + (c.r + .5) * r.height / 8 }; }
+    };
   };
 
 })();

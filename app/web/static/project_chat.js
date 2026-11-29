@@ -188,7 +188,9 @@
       renderBrief(d);
       var dot = document.getElementById("t58-pc-brief-dot");
       if (dot) dot.hidden = !(d.due && els.panel.hidden);
-      if (auto && d.due) {                       // first access of the period: pop it open once, collapsible via the header button
+      // First access of the period: pop it open once on a roomy screen. On a phone or a narrow window the panel would cover the
+      // page the person came to use, so there it stays closed and the dot on the launcher says the update is waiting.
+      if (auto && d.due && window.innerWidth >= 1100) {
         openPanel(); showTab("brief");
         fetch("/api/briefing/seen", {method: "POST"}).catch(function () {});
       }

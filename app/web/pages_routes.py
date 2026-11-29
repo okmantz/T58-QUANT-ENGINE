@@ -235,8 +235,8 @@ PLAYGROUND_SECTIONS = {
                "tag": "Play", "accent": "#f5b83d", "toys": [["Chess vs computer", "chess"], ["2048 Quant Edition", "2048"], ["Block Stacker", "tetris"]]},
     "puzzles": {"title": "Daily Puzzles", "blurb": "A fresh set every day, the same for everyone. Keep a streak going and sharpen your pattern recognition.",
                 "tag": "Think", "accent": "#4d90ff", "toys": [["Infinite Maze", "maze"], ["Daily chess puzzle", "chess"], ["Chart analyzer", "chart"]]},
-    "quantum": {"title": "Quantum Playground", "blurb": "Physics toys and tiny challenges: bend gravity, steer particle storms, fly a relaxed light tunnel.",
-                "tag": "Explore", "accent": "#9b8cff", "toys": [["Gravity Well", "well"], ["Particle Storm", "storm"], ["Orbit Challenge", "orbit"], ["Signal Path", "signal"], ["Light Tunnel", "tunnel"]]},
+    "quantum": {"title": "Quantum Playground", "blurb": "Physics toys and tiny challenges: bend gravity, land a stable orbit, thread the gates of a light tunnel.",
+                "tag": "Explore", "accent": "#9b8cff", "toys": [["Gravity Well", "well"], ["Orbit Challenge", "orbit"], ["Signal Path", "signal"], ["Light Tunnel", "tunnel"]]},
 }
 
 

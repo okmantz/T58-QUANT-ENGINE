@@ -27,50 +27,84 @@ var P1 = ["3rkbnr/p4pp1/2n5/qpp4p/4PPb1/P7/1PP1N1PP/RNK2B1R b - - 0 1", "r3k2r/2
     for (j = 0; j < n * n * 0.04; j++) { var q = Math.floor(R() * n * n), dd = D[Math.floor(R() * 4)], qx = q % n + dd[0], qy = ((q / n) | 0) + dd[1]; if (qx >= 0 && qy >= 0 && qx < n && qy < n) { W[q] &= ~dd[2]; W[qy * n + qx] &= ~dd[3]; } }   // a few loops so it is not a pure tree
     return W;
   }
+  var DIRS = [[0, -1, 1, 4], [1, 0, 2, 8], [0, 1, 4, 1], [-1, 0, 8, 2]];   // dx, dy, wall bit on this side, wall bit on the far side
+  function mazeSolve(W, n) {   // shortest path from the top-left to the bottom-right cell (used to prove every level is solvable)
+    var prev = new Int32Array(n * n).fill(-1), q = [0], h = 0; prev[0] = 0;
+    while (h < q.length) { var c = q[h++], x = c % n, y = (c / n) | 0; if (c === n * n - 1) break; DIRS.forEach(function (d) { if (W[c] & d[2]) return; var nc = (y + d[1]) * n + x + d[0]; if (prev[nc] < 0) { prev[nc] = c; q.push(nc); } }); }
+    if (prev[n * n - 1] < 0) return null; var out = [], c2 = n * n - 1; while (c2 !== 0) { out.push(c2); c2 = prev[c2]; } return out.reverse();
+  }
+  PG._test = PG._test || {}; PG._test.maze = { makeMaze: makeMaze, solve: mazeSolve };
   PG.register('puzzles', 'maze', {
-    title: 'Infinite Maze', sub: 'Reach the glowing exit. Arrow keys or WASD, or tap a spot to walk there. Every level is the same for everyone today and grows bigger.',
+    title: 'Infinite Maze', sub: 'Reach the glowing exit. Arrow keys or WASD (hold to glide), swipe to run down a corridor, or tap a spot to walk there. Every level is the same for everyone today and grows bigger.',
     mount: function (host) {
       var wrapEl = PG.el('div'); wrapEl.style.cssText = 'max-width:620px;margin:0 auto'; host.appendChild(wrapEl);
-      var cv = PG.canvas(wrapEl, 1), ctx = cv.ctx, dead = false;
-      var level = 1, n, W, pos, trail, t0, finished, fog = PG.store.get('maze-fog', false), path = [], moves = 0, walkT = 0, best = PG.store.get('maze-best', { level: 0 });
+      var cv = PG.canvas(wrapEl, 1), ctx = cv.ctx, dead = false, walls = null, wallsFor = '';
+      var level = 1, n, W, pos, vx, vy, queue = [], trail, t0, finished, fog = PG.store.get('maze-fog', false), moves = 0, held = null, holdT = 0, best = PG.store.get('maze-best', { level: 0 });
       var bar = PG.el('div', 'pg-bar'); host.appendChild(bar);
       var info = PG.el('span', 'pg-stat'), strk = PG.el('span', 'pg-stat'); bar.appendChild(info); bar.appendChild(strk);
       PG.seg(bar, [[false, 'Clear view'], [true, 'Fog of war']], fog, function (v) { fog = v; PG.store.set('maze-fog', v); });
       PG.button(bar, 'Restart level', function () { load(level); });
       var next = PG.button(bar, 'Next level', function () { load(level + 1); }, true); next.hidden = true;
       var msg = PG.el('div', 'pg-msg'); host.appendChild(msg);
-      function load(l) { level = l; n = Math.min(7 + l * 2, 31); W = makeMaze(n, PG.dailySeed() * 100 + l); pos = 0; trail = { 0: 1 }; t0 = performance.now(); finished = false; path = []; moves = 0; next.hidden = true; msg.textContent = ''; stats(); }
+      function load(l) { level = l; n = Math.min(7 + l * 2, 31); W = makeMaze(n, PG.dailySeed() * 100 + l); pos = 0; vx = .5; vy = .5; queue = []; trail = { 0: 1 }; t0 = performance.now(); finished = false; moves = 0; next.hidden = true; msg.textContent = ''; walls = null; stats(); }
       function stats() { info.innerHTML = 'Level <b>' + level + '</b> · ' + n + '×' + n + (best.level ? ' · best <b>' + best.level + '</b>' : ''); strk.innerHTML = 'Daily streak <b>' + streakNow('maze-streak') + '</b>'; }
-      function step(dx, dy) {
-        if (finished) return false; var x = pos % n, y = (pos / n) | 0, bit = dx === 1 ? 2 : dx === -1 ? 8 : dy === 1 ? 4 : 1; if (W[pos] & bit) return false;
-        pos = (y + dy) * n + x + dx; trail[pos] = 1; moves++; if (pos === n * n - 1) done(); return true;
+      function open(c, d) { return !(W[c] & d[2]); }
+      function step(d) {      // one cell in direction d, if the wall allows; the picture glides there, so the logic can run ahead of it
+        if (finished) return false; var c = queue.length ? queue[queue.length - 1] : pos, x = c % n, y = (c / n) | 0; if (!open(c, d)) return false;
+        var nc = (y + d[1]) * n + x + d[0]; queue.push(nc); return true;
       }
+      function run(d) {       // swipe: keep going while the corridor has no side turn
+        var k = 0, c = queue.length ? queue[queue.length - 1] : pos; while (k++ < 60 && step(d)) { c = queue[queue.length - 1]; var exits = 0; DIRS.forEach(function (e) { if (open(c, e)) exits++; }); if (exits !== 2 || c === n * n - 1) break; }
+      }
+      function arrive(c) { pos = c; trail[c] = 1; moves++; if (c === n * n - 1) done(); }
       function done() {
-        finished = true; path = []; var secs = (performance.now() - t0) / 1000; if (level > best.level) { best = { level: level }; PG.store.set('maze-best', best); } bumpStreak('maze-streak');
+        finished = true; queue = []; var secs = (performance.now() - t0) / 1000; if (level > best.level) { best = { level: level }; PG.store.set('maze-best', best); } bumpStreak('maze-streak');
         msg.textContent = 'Level ' + level + ' cleared in ' + PG.fmtTime(secs) + ' with ' + moves + ' steps. Next one is ' + Math.min(7 + (level + 1) * 2, 31) + '×' + Math.min(7 + (level + 1) * 2, 31) + '.'; next.hidden = false; stats();
       }
-      function bfs(to) {
-        var prev = new Int32Array(n * n).fill(-1), q = [pos]; prev[pos] = pos;
-        while (q.length) { var c = q.shift(); if (c === to) break; var x = c % n, y = (c / n) | 0;[[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8]].forEach(function (d) { if (W[c] & d[2]) return; var nc = (y + d[1]) * n + x + d[0]; if (prev[nc] < 0) { prev[nc] = c; q.push(nc); } }); }
-        if (prev[to] < 0) return []; var out = [], c2 = to; while (c2 !== pos) { out.push(c2); c2 = prev[c2]; } return out.reverse();
+      function bfs(from, to) {
+        var prev = new Int32Array(n * n).fill(-1), q = [from], h = 0; prev[from] = from;
+        while (h < q.length) { var c = q[h++]; if (c === to) break; var x = c % n, y = (c / n) | 0; DIRS.forEach(function (d) { if (!open(c, d)) return; var nc = (y + d[1]) * n + x + d[0]; if (prev[nc] < 0) { prev[nc] = c; q.push(nc); } }); }
+        if (prev[to] < 0) return []; var out = [], c2 = to; while (c2 !== from) { out.push(c2); c2 = prev[c2]; } return out.reverse();
       }
-      cv.cv.addEventListener('pointerdown', function (e) { if (finished) return; var p = cv.pos(e), cs = cv.w / n, c = clamp(Math.floor(p.x / cs), 0, n - 1), r = clamp(Math.floor(p.y / cs), 0, n - 1); path = bfs(r * n + c); });
-      var off = PG.keyHandler(function (e) { if (e.ctrlKey || e.metaKey || e.altKey) return; var k = e.key, d = { ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0] }[k]; if (d) { e.preventDefault(); path = []; step(d[0], d[1]); } });
+      var down = null;
+      cv.cv.addEventListener('pointerdown', function (e) { var p = cv.pos(e); down = { x: p.x, y: p.y, t: performance.now() }; try { cv.cv.setPointerCapture(e.pointerId); } catch (x) {} });
+      cv.cv.addEventListener('pointerup', function (e) {
+        if (!down || finished) { down = null; return; } var p = cv.pos(e), dx = p.x - down.x, dy = p.y - down.y; down = null;
+        if (Math.hypot(dx, dy) > 22) { var d = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? DIRS[1] : DIRS[3]) : (dy > 0 ? DIRS[2] : DIRS[0]); run(d); return; }
+        var cs = cv.w / n, c = clamp(Math.floor(p.x / cs), 0, n - 1), r = clamp(Math.floor(p.y / cs), 0, n - 1), cur = queue.length ? queue[0] : pos; queue = (queue.length ? [queue[0]] : []).concat(bfs(cur, r * n + c));
+      });
+      cv.cv.addEventListener('pointercancel', function () { down = null; });
+      var KEYS = { ArrowUp: 0, w: 0, ArrowRight: 1, d: 1, ArrowDown: 2, s: 2, ArrowLeft: 3, a: 3 };
+      var off = PG.keyHandler(function (e) { if (e.ctrlKey || e.metaKey || e.altKey) return; var d = KEYS[e.key]; if (d === undefined) return; e.preventDefault(); if (!e.repeat) { held = d; holdT = 0; if (queue.length > 2) queue.length = 2; step(DIRS[d]); } });
+      function ku(e) { if (KEYS[e.key] === held) held = null; } window.addEventListener('keyup', ku);
+      function buildWalls() {
+        var key = n + ':' + cv.w + ':' + level; if (walls && wallsFor === key) return; wallsFor = key; var dpr = cv.dpr, w = cv.w; walls = document.createElement('canvas'); walls.width = Math.round(w * dpr); walls.height = Math.round(cv.h * dpr);
+        var g = walls.getContext('2d'), cs = w / n; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.strokeStyle = '#5b87a8'; g.lineWidth = Math.max(1.5, cs * .08); g.lineCap = 'round'; g.beginPath();
+        for (var i = 0; i < n * n; i++) { var x = i % n, y = (i / n) | 0, X = x * cs, Y = y * cs; if (W[i] & 1) { g.moveTo(X, Y); g.lineTo(X + cs, Y); } if (W[i] & 8) { g.moveTo(X, Y); g.lineTo(X, Y + cs); } if (x === n - 1 && (W[i] & 2)) { g.moveTo(X + cs, Y); g.lineTo(X + cs, Y + cs); } if (y === n - 1 && (W[i] & 4)) { g.moveTo(X, Y + cs); g.lineTo(X + cs, Y + cs); } }
+        g.stroke();
+      }
       load(1);
       var lp = PG.loop(function (dt, t) {
-        walkT += dt; if (path.length && walkT > 0.035) { walkT = 0; var nx = path.shift(), dx = (nx % n) - (pos % n), dy = ((nx / n) | 0) - ((pos / n) | 0); step(dx, dy); }
-        var g = ctx, w = cv.w, cs = w / n, px = (pos % n + .5) * cs, py = (((pos / n) | 0) + .5) * cs;
+        if (dead) return;
+        /* hold a key to keep gliding: refill the buffer as soon as the picture catches up */
+        if (held !== null && !finished) { holdT += dt; if (queue.length < 2 && holdT > 0.12) step(DIRS[held]); }
+        /* glide toward the next queued cell; faster when more cells are waiting so the picture never lags behind your fingers */
+        var speed = (7 + queue.length * 5) * dt;
+        if (queue.length) {
+          var tc = queue[0], tx = (tc % n) + .5, ty = ((tc / n) | 0) + .5, ddx = tx - vx, ddy = ty - vy, dd = Math.hypot(ddx, ddy);
+          if (dd <= speed) { vx = tx; vy = ty; arrive(queue.shift()); } else { vx += ddx / dd * speed; vy += ddy / dd * speed; }
+        }
+        buildWalls();
+        var g = ctx, w = cv.w, cs = w / n, px = vx * cs, py = vy * cs;
         g.fillStyle = '#05080d'; g.fillRect(0, 0, w, cv.h);
         for (var i = 0; i < n * n; i++) if (trail[i]) { g.fillStyle = 'rgba(53,224,176,.10)'; g.fillRect((i % n) * cs, ((i / n) | 0) * cs, cs, cs); }
         var ex = (n - .5) * cs, pulse = 0.5 + 0.5 * Math.sin(t * 3); var gr = g.createRadialGradient(ex, ex, 1, ex, ex, cs * (1.1 + pulse * .4)); gr.addColorStop(0, 'rgba(245,184,61,.95)'); gr.addColorStop(1, 'rgba(245,184,61,0)'); g.fillStyle = gr; g.fillRect(ex - cs * 2, ex - cs * 2, cs * 4, cs * 4);
-        g.strokeStyle = '#5b87a8'; g.lineWidth = Math.max(1.5, cs * .08); g.lineCap = 'round'; g.beginPath();
-        for (i = 0; i < n * n; i++) { var x = i % n, y = (i / n) | 0, X = x * cs, Y = y * cs; if (W[i] & 1) { g.moveTo(X, Y); g.lineTo(X + cs, Y); } if (W[i] & 8) { g.moveTo(X, Y); g.lineTo(X, Y + cs); } if (x === n - 1 && (W[i] & 2)) { g.moveTo(X + cs, Y); g.lineTo(X + cs, Y + cs); } if (y === n - 1 && (W[i] & 4)) { g.moveTo(X, Y + cs); g.lineTo(X + cs, Y + cs); } }
-        g.stroke();
+        g.drawImage(walls, 0, 0, w, cv.h);
         var pg = g.createRadialGradient(px, py, 1, px, py, cs * .9); pg.addColorStop(0, 'rgba(53,224,176,.7)'); pg.addColorStop(1, 'rgba(53,224,176,0)'); g.fillStyle = pg; g.fillRect(px - cs, py - cs, cs * 2, cs * 2);
         g.fillStyle = '#35e0b0'; g.beginPath(); g.arc(px, py, cs * .26, 0, 7); g.fill();
         if (fog && !finished) { var fg = g.createRadialGradient(px, py, cs * 1.6, px, py, cs * 4.2); fg.addColorStop(0, 'rgba(5,8,13,0)'); fg.addColorStop(1, 'rgba(5,8,13,.97)'); g.fillStyle = fg; g.fillRect(0, 0, w, cv.h); }
       });
-      return { destroy: function () { dead = true; lp.stop(); off(); cv.destroy(); } };
+      return { destroy: function () { dead = true; lp.stop(); off(); window.removeEventListener('keyup', ku); cv.destroy(); } };
     }
   });
 
@@ -119,65 +153,136 @@ var P1 = ["3rkbnr/p4pp1/2n5/qpp4p/4PPb1/P7/1PP1N1PP/RNK2B1R b - - 0 1", "r3k2r/2
     }
   });
 
-  /* ------------------------------------------------------------------ Chart analyzer */
-  var REGIMES = [
-    { id: 'up', name: 'a steady uptrend', drift: 0.0016 }, { id: 'down', name: 'a steady downtrend', drift: -0.0016 },
-    { id: 'range', name: 'a sideways range (mean reverting)', drift: 0 }, { id: 'up', name: 'a quiet breakout higher', drift: 0.0024 }, { id: 'down', name: 'a quiet breakdown lower', drift: -0.0024 }
-  ];
-  function genSeries(rng, n, drift, sig, revert) {
-    var c = [100], i; function gauss() { var u = rng() || 1e-9, v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-    for (i = 1; i < n; i++) { var p = c[i - 1], r = drift + sig * gauss() - (revert ? revert * Math.log(p / 100) : 0); c.push(p * Math.exp(r)); }
-    return c;
+  /* ------------------------------------------------------------------ Chart analyzer
+     A practice chart that plays forward one candle at a time (each candle forms tick by tick). Add indicators, draw on it, and paper-trade it.
+     The indicator maths is plain functions (below) so it can be tested; everything uses data up to the current candle only, never the future. */
+  function sma(a, n) { var out = [], s = 0, i; for (i = 0; i < a.length; i++) { s += a[i]; if (i >= n) s -= a[i - n]; out.push(i >= n - 1 ? s / n : null); } return out; }
+  function ema(a, n) { var out = [], k = 2 / (n + 1), p = null, i; for (i = 0; i < a.length; i++) { if (a[i] == null) { out.push(null); continue; } p = p == null ? a[i] : a[i] * k + p * (1 - k); out.push(i >= n - 1 ? p : null); } return out; }
+  function boll(a, n, k) { var m = sma(a, n); return m.map(function (mu, i) { if (mu == null) return null; var v = 0, j; for (j = i - n + 1; j <= i; j++) v += (a[j] - mu) * (a[j] - mu); var sd = Math.sqrt(v / n); return { mid: mu, up: mu + k * sd, lo: mu - k * sd }; }); }
+  function rsi(a, n) {   // Wilder smoothing
+    var out = [null], g = 0, l = 0, i; for (i = 1; i < a.length; i++) { var d = a[i] - a[i - 1], up = Math.max(d, 0), dn = Math.max(-d, 0);
+      if (i <= n) { g += up / n; l += dn / n; out.push(i === n ? (l === 0 ? 100 : 100 - 100 / (1 + g / l)) : null); } else { g = (g * (n - 1) + up) / n; l = (l * (n - 1) + dn) / n; out.push(l === 0 ? 100 : 100 - 100 / (1 + g / l)); } }
+    return out;
   }
-  function candles(cl, rng, sig) { return cl.map(function (c, i) { var o = i ? cl[i - 1] : c * (1 + (rng() - .5) * sig), hi = Math.max(o, c) * (1 + rng() * sig * .7), lo = Math.min(o, c) * (1 - rng() * sig * .7); return { o: o, h: hi, l: lo, c: c }; }); }
+  function macd(a) { var f = ema(a, 12), sl = ema(a, 26), m = a.map(function (_, i) { return f[i] != null && sl[i] != null ? f[i] - sl[i] : null; }), sig = ema(m, 9); return { line: m, sig: sig, hist: m.map(function (v, i) { return v != null && sig[i] != null ? v - sig[i] : null; }) }; }
+  /* a believable series: regimes of trend / chop / spike every 30-90 bars, four intrabar points per candle (the open, two excursions, the close) so wicks are real and the candle can be replayed tick by tick */
+  function genCandles(rng, n) {
+    function gauss() { var u = rng() || 1e-9, v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+    var out = [], p = 100, left = 0, drift = 0, vol = .004, i;
+    for (i = 0; i < n; i++) {
+      if (left <= 0) { left = 30 + Math.floor(rng() * 60); var r = rng(); drift = r < .35 ? .0012 : r < .7 ? -.0012 : (rng() - .5) * .0004; vol = r > .9 ? .009 : .0035 + rng() * .003; }
+      left--; var o = p, path = [o], q = o, k;
+      for (k = 0; k < 3; k++) { q *= Math.exp(drift / 3 + vol * .55 * gauss()); path.push(q); }
+      var c = q, hi = Math.max.apply(null, path), lo = Math.min.apply(null, path); p = c;
+      out.push({ o: o, h: hi, l: lo, c: c, v: Math.round(800 * (1 + Math.abs(Math.log(c / o)) / vol * .9) * Math.exp(.35 * gauss())), path: path.concat([c]) });
+    }
+    return out;
+  }
+  function partial(c, f) {   // the candle after fraction f (0..1) of its life: open, running high/low, and the price right now
+    var seg = c.path.length - 1, x = Math.min(seg - 1e-9, f * seg), k = Math.floor(x), now = c.path[k] + (c.path[k + 1] - c.path[k]) * (x - k), hi = c.o, lo = c.o, j;
+    for (j = 0; j <= k; j++) { hi = Math.max(hi, c.path[j]); lo = Math.min(lo, c.path[j]); } hi = Math.max(hi, now); lo = Math.min(lo, now); return { o: c.o, h: hi, l: lo, c: now };
+  }
+  PG._test = PG._test || {}; PG._test.chart = { sma: sma, ema: ema, boll: boll, rsi: rsi, macd: macd, genCandles: genCandles, partial: partial };
+
   PG.register('puzzles', 'chart', {
-    title: 'Chart analyzer', sub: 'Five charts a day. Read the last 60 bars, call the next 20: higher, lower or flat. Then see how much was signal and how much was luck.',
+    title: 'Chart analyzer', sub: 'A practice chart that plays forward one candle at a time. Press Play or Step, add indicators, draw trend lines, and paper-trade it. Drag on the chart with a tool selected; Space = play/pause, → = step.',
     mount: function (host) {
-      var cv = PG.canvas(host, 2.1), ctx = cv.ctx, round = 0, score = 0, hist = [], cur, revealed = false, dead = false, today = PG.today();
-      var save = PG.store.get('chart-day', { date: '', done: [] }); if (save.date !== today) save = { date: today, done: [] };
-      var bar = PG.el('div', 'pg-bar'); host.appendChild(bar); var btns = {};
-      [['up', 'Higher'], ['flat', 'Flat'], ['down', 'Lower']].forEach(function (b) { btns[b[0]] = PG.button(bar, b[1], function () { answer(b[0]); }, false); });
-      var nextB = PG.button(bar, 'Next chart', function () { go(round + 1); }, true); nextB.hidden = true;
-      var info = PG.el('span', 'pg-stat'); bar.appendChild(info);
-      var msg = PG.el('div', 'pg-msg'); host.appendChild(msg); var why = PG.el('p', 'pg-hint'); host.appendChild(why);
-      function make(i) {
-        var R = PG.rng(PG.dailySeed() * 31 + i * 977), rg = REGIMES[Math.floor(R() * REGIMES.length)], sig = 0.0095 + R() * 0.006, past = genSeries(R, 60, rg.drift * (0.4 + R() * .6), sig, rg.id === 'range' ? 0.06 : 0);
-        var fut = genSeries(R, 21, rg.drift, sig, rg.id === 'range' ? 0.06 : 0).slice(1).map(function (v) { return v * past[59] / 100; });
-        var move = fut[19] / past[59] - 1, thr = sig * Math.sqrt(20) * 0.33, outcome = move > thr ? 'up' : move < -thr ? 'down' : 'flat';
-        return { rg: rg, sig: sig, past: past, fut: fut, out: outcome, move: move, C: candles(past.concat(fut), R, sig) };
+      var cv = PG.canvas(host, 1.9), ctx = cv.ctx, dead = false, N = 420, START = 120, seedMix = PG.dailySeed(), C, idx, frac = 0, playing = false, speed = 2, mx = -1, my = -1, tool = 'cross', draws = [], drag = null;
+      var ind = { sma: true, ema: false, bb: false, vol: true, rsi: false, macd: false }, I = {}, pos = null, real = { n: 0, wins: 0, pct: 0 }, scroll = 0;
+      function build(seed) { C = genCandles(PG.rng(seed), N); var cl = C.map(function (c) { return c.c; }); I = { sma: sma(cl, 20), ema: ema(cl, 50), bb: boll(cl, 20, 2), rsi: rsi(cl, 14), macd: macd(cl) }; idx = START; frac = 0; playing = false; draws = []; pos = null; real = { n: 0, wins: 0, pct: 0 }; refresh(); }
+      var bar1 = PG.el('div', 'pg-bar'), bar2 = PG.el('div', 'pg-bar'), bar3 = PG.el('div', 'pg-bar'); host.appendChild(bar1); host.appendChild(bar2); host.appendChild(bar3);
+      var playB = PG.button(bar1, 'Play', function () { toggle(); }, true);
+      PG.button(bar1, 'Step ›', function () { stepOne(); }); PG.button(bar1, '10 ›', function () { for (var k = 0; k < 10; k++) stepOne(true); });
+      PG.seg(bar1, [[1, '1×'], [3, '3×'], [8, '8×'], [24, 'Max']], 2 === speed ? 1 : speed, function (v) { speed = v; }); speed = 1;
+      PG.button(bar1, 'New chart', function () { seedMix = Math.floor(Math.random() * 1e9); build(seedMix); });
+      PG.button(bar1, "Today's chart", function () { seedMix = PG.dailySeed(); build(seedMix); });
+      var buyB = PG.button(bar2, 'Buy', function () { trade(1); }), sellB = PG.button(bar2, 'Sell', function () { trade(-1); }), closeB = PG.button(bar2, 'Close', function () { trade(0); });
+      var info = PG.el('span', 'pg-stat'); bar2.appendChild(info);
+      var tools = PG.seg(bar3, [['cross', 'Crosshair'], ['trend', 'Trend line'], ['hline', 'Level'], ['measure', 'Measure']], 'cross', function (v) { tool = v; drag = null; });
+      PG.button(bar3, 'Clear drawings', function () { draws = []; });
+      var togs = {}; [['sma', 'SMA 20'], ['ema', 'EMA 50'], ['bb', 'Bollinger'], ['vol', 'Volume'], ['rsi', 'RSI'], ['macd', 'MACD']].forEach(function (d) { var b = PG.button(bar3, d[1], function () { ind[d[0]] = !ind[d[0]]; sync(); }); togs[d[0]] = b; });
+      function sync() { Object.keys(togs).forEach(function (k) { togs[k].classList.toggle('pri', !!ind[k]); }); }
+      sync();
+      var msg = PG.el('div', 'pg-msg'); host.appendChild(msg);
+      function price() { return idx < N ? partial(C[idx], frac).c : C[N - 1].c; }
+      function refresh() { playB.textContent = playing ? 'Pause' : 'Play'; var p = price(), open = pos ? pos.side * (p / pos.e - 1) * 100 : 0;
+        info.innerHTML = (pos ? (pos.side > 0 ? 'Long' : 'Short') + ' @ ' + pos.e.toFixed(2) + ' · open <b style="color:' + (open >= 0 ? '#35e0b0' : '#ff6b8a') + '">' + (open >= 0 ? '+' : '') + open.toFixed(2) + '%</b>' : 'Flat') + ' · trades <b>' + real.n + '</b> · won <b>' + (real.n ? Math.round(real.wins / real.n * 100) : 0) + '%</b> · net <b>' + (real.pct >= 0 ? '+' : '') + real.pct.toFixed(2) + '%</b>';
+        buyB.disabled = sellB.disabled = idx >= N; closeB.disabled = !pos; }
+      function trade(side) {
+        if (idx >= N) return; var p = price();
+        if (pos && (side === 0 || side !== pos.side)) { var pct = pos.side * (p / pos.e - 1) * 100; real.n++; real.pct += pct; if (pct > 0) real.wins++; pos = null; bumpStreak('chart-streak'); msg.textContent = 'Closed at ' + p.toFixed(2) + ': ' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%.'; }
+        if (side !== 0 && !pos) { pos = { side: side, e: p }; msg.textContent = (side > 0 ? 'Bought' : 'Sold short') + ' at ' + p.toFixed(2) + '.'; }
+        refresh();
       }
-      function go(i) {
-        if (i >= 5) return finish(); round = i; cur = make(i); revealed = false; nextB.hidden = true; why.textContent = ''; msg.textContent = 'Chart ' + (i + 1) + ' of 5. What happens over the next 20 bars?';
-        Object.keys(btns).forEach(function (k) { btns[k].disabled = false; }); info.innerHTML = 'Score <b>' + score + ' / ' + i + '</b>';
+      function stepOne(quiet) { if (idx >= N) return; idx++; frac = 0; if (idx >= N) { playing = false; msg.textContent = 'End of the data. Press New chart to practise on another.'; } refresh(); }
+      function toggle() { if (idx >= N) return; playing = !playing; refresh(); }
+      var off = PG.keyHandler(function (e) { if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === ' ') { e.preventDefault(); toggle(); } else if (e.key === 'ArrowRight') { e.preventDefault(); stepOne(); } else if (e.key === 'b' || e.key === 'B') trade(1); else if (e.key === 's' || e.key === 'S') trade(-1); else if (e.key === 'c' || e.key === 'C') trade(0); });
+      /* layout: price pane plus whichever indicator panes are on; the same maths maps pointer <-> bar/price */
+      var L = null;
+      function layout() {
+        var w = cv.w, h = cv.h, padL = 6, padR = 58, padB = 16, panes = [{ id: 'price', wt: 1 }]; if (ind.vol) panes.push({ id: 'vol', wt: .22 }); if (ind.rsi) panes.push({ id: 'rsi', wt: .3 }); if (ind.macd) panes.push({ id: 'macd', wt: .3 });
+        var tot = panes.reduce(function (a, p) { return a + p.wt; }, 0), y = 4, H = h - padB - 4; panes.forEach(function (p) { p.y = y; p.h = H * p.wt / tot - 3; y += H * p.wt / tot; });
+        var nVis = w < 520 ? 55 : 90, step = (w - padL - padR) / nVis, last = Math.min(idx, N - 1), start = Math.max(0, last + 1 - nVis); L = { w: w, h: h, padL: padL, padR: padR, panes: panes, nVis: nVis, step: step, start: start, last: last };
       }
-      function answer(a) {
-        if (revealed) return; revealed = true; Object.keys(btns).forEach(function (k) { btns[k].disabled = true; });
-        var ok = a === cur.out; if (ok) score++; hist.push(ok);
-        msg.textContent = (ok ? 'Right. ' : 'Not this time. ') + 'The next 20 bars went ' + (cur.out === 'flat' ? 'sideways' : cur.out === 'up' ? 'higher' : 'lower') + ' (' + (cur.move * 100 >= 0 ? '+' : '') + (cur.move * 100).toFixed(1) + '%).';
-        why.textContent = 'Behind the scenes this chart was ' + cur.rg.name + ', but each bar’s random noise (about ' + (cur.sig * 100).toFixed(1) + '%) was several times larger than the built-in drift. Real markets look like this too, which is why one chart is never evidence.';
-        nextB.hidden = false; nextB.textContent = round >= 4 ? 'See result' : 'Next chart'; info.innerHTML = 'Score <b>' + score + ' / ' + (round + 1) + '</b>';
-      }
-      function finish() {
-        Object.keys(btns).forEach(function (k) { btns[k].hidden = true; }); nextB.hidden = true; cur = null;
-        if (!save.done.length) { save.done = hist; PG.store.set('chart-day', save); bumpStreak('chart-streak'); }
-        msg.textContent = 'Today: ' + score + ' / 5. Guessing at random averages about 1.7. Even skilled traders only edge past a coin flip, so the lesson is sizing and costs, not clairvoyance.';
-        why.textContent = 'Daily streak: ' + streakNow('chart-streak') + '. Come back tomorrow for a fresh set. To practise on real data, use Test in the Strategy Lab.';
-        var again = PG.button(bar, 'Replay for fun', function () { again.remove(); Object.keys(btns).forEach(function (k) { btns[k].hidden = false; }); score = 0; hist = []; go(0); });
-      }
+      function bx(i) { return L.padL + (i - L.start + .5) * L.step; }
+      function barAt(x) { return Math.round((x - L.padL) / L.step - .5 + L.start); }
+      var PS = null;   // price-pane scale for the current frame
+      function py(v) { var p = L.panes[0]; return p.y + p.h - (v - PS.lo) / (PS.hi - PS.lo) * p.h; }
+      function priceAt(y) { var p = L.panes[0]; return PS.lo + (p.y + p.h - y) / p.h * (PS.hi - PS.lo); }
+      function pt(e) { var r = cv.pos(e); return { x: r.x, y: r.y, i: barAt(r.x), p: PS ? priceAt(r.y) : 0 }; }
+      cv.cv.style.touchAction = 'none';
+      cv.cv.addEventListener('pointermove', function (e) { var q = cv.pos(e); mx = q.x; my = q.y; if (drag) { var p = pt(e); drag.b = { i: p.i, p: p.p }; } });
+      cv.cv.addEventListener('pointerleave', function () { if (!drag) { mx = my = -1; } });
+      cv.cv.addEventListener('pointerdown', function (e) {
+        var p = pt(e); try { cv.cv.setPointerCapture(e.pointerId); } catch (x) {} mx = p.x; my = p.y;
+        if (tool === 'hline') draws.push({ t: 'h', p: p.p }); else if (tool === 'trend' || tool === 'measure') drag = { t: tool === 'trend' ? 't' : 'm', a: { i: p.i, p: p.p }, b: { i: p.i, p: p.p } };
+      });
+      function endDrag() { if (!drag) return; if (drag.t === 't' && (drag.a.i !== drag.b.i || Math.abs(drag.a.p - drag.b.p) > 0)) draws.push(drag); if (drag.t === 'm') { measure = drag; } drag = null; }
+      var measure = null; cv.cv.addEventListener('pointerup', function () { if (drag && drag.t === 'm') { measure = drag; drag = null; } else endDrag(); }); cv.cv.addEventListener('pointercancel', function () { drag = null; });
+      cv.cv.addEventListener('pointerdown', function () { if (tool !== 'measure') measure = null; else measure = null; });
+      function seriesPane(g, pane, vals, color, lw) { g.strokeStyle = color; g.lineWidth = lw || 1.4; g.beginPath(); var on = false; for (var i = Math.max(L.start, 0); i < Math.min(L.last, idx - 1 + 1); i++) { var v = vals[i]; if (v == null || i >= idx) { on = false; continue; } var x = bx(i), y = pane(v); if (!on) { g.moveTo(x, y); on = true; } else g.lineTo(x, y); } g.stroke(); }
       function draw() {
-        var g = ctx, w = cv.w, h = cv.h; g.fillStyle = '#05080d'; g.fillRect(0, 0, w, h); if (!cur) return;
-        var show = revealed ? 80 : 60, C = cur.C.slice(0, show), lo = Infinity, hi = -Infinity;
-        cur.C.slice(0, 80).forEach(function (c) { lo = Math.min(lo, c.l); hi = Math.max(hi, c.h); }); var pad = (hi - lo) * .08; lo -= pad; hi += pad;
-        var padL = 8, padR = 56, X = function (i) { return padL + (i + .5) * (w - padL - padR) / 80; }, Y = function (v) { return h - 12 - (v - lo) / (hi - lo) * (h - 24); }, bw = Math.max(2, (w - padL - padR) / 80 * .66);
-        g.strokeStyle = 'rgba(255,255,255,.06)'; g.fillStyle = 'rgba(255,255,255,.45)'; g.font = '10px system-ui'; g.lineWidth = 1;
-        for (var k = 0; k <= 4; k++) { var v = lo + (hi - lo) * k / 4, y = Y(v); g.beginPath(); g.moveTo(padL, y); g.lineTo(w - padR + 6, y); g.stroke(); g.fillText(v.toFixed(1), w - padR + 10, y + 3); }
-        g.fillStyle = 'rgba(77,144,255,.07)'; g.fillRect(X(59) + bw, 0, w, h); g.strokeStyle = 'rgba(77,144,255,.5)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(59) + bw, 0); g.lineTo(X(59) + bw, h); g.stroke(); g.setLineDash([]);
-        if (!revealed) { g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '600 12px system-ui'; g.fillText('? next 20 bars', X(62), 22); }
-        C.forEach(function (c, i) { var up = c.c >= c.o, col = up ? '#35e0b0' : '#ff6b8a'; g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(X(i), Y(c.h)); g.lineTo(X(i), Y(c.l)); g.stroke(); var y1 = Y(Math.max(c.o, c.c)), y2 = Y(Math.min(c.o, c.c)); g.fillRect(X(i) - bw / 2, y1, bw, Math.max(1, y2 - y1)); });
+        layout(); var g = ctx, w = L.w, h = L.h, i, bw = Math.max(2, L.step * .68), vis = [], cur = idx < N ? partial(C[idx], frac) : null;
+        g.fillStyle = '#05080d'; g.fillRect(0, 0, w, h);
+        for (i = L.start; i <= L.last; i++) vis.push(i === idx && cur ? cur : C[i]);
+        var lo = Infinity, hi = -Infinity; vis.forEach(function (c) { lo = Math.min(lo, c.l); hi = Math.max(hi, c.h); });
+        if (ind.bb) for (i = L.start; i < idx; i++) { var b = I.bb[i]; if (b) { lo = Math.min(lo, b.lo); hi = Math.max(hi, b.up); } }
+        var pad = (hi - lo) * .08 || 1; PS = { lo: lo - pad, hi: hi + pad };
+        var P = L.panes[0]; g.font = '10px system-ui'; g.lineWidth = 1;
+        for (var k = 0; k <= 4; k++) { var v = PS.lo + (PS.hi - PS.lo) * k / 4, y = py(v); g.strokeStyle = 'rgba(255,255,255,.06)'; g.beginPath(); g.moveTo(L.padL, y); g.lineTo(w - L.padR + 6, y); g.stroke(); g.fillStyle = 'rgba(255,255,255,.45)'; g.fillText(v.toFixed(2), w - L.padR + 10, y + 3); }
+        L.panes.forEach(function (p, pi) { if (pi) { g.strokeStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.moveTo(L.padL, p.y - 1.5); g.lineTo(w - L.padR + 6, p.y - 1.5); g.stroke(); } });
+        if (ind.bb) { g.fillStyle = 'rgba(155,140,255,.07)'; g.beginPath(); var started = false; for (i = L.start; i < idx; i++) { var bb = I.bb[i]; if (!bb) continue; if (!started) { g.moveTo(bx(i), py(bb.up)); started = true; } else g.lineTo(bx(i), py(bb.up)); } for (i = idx - 1; i >= L.start; i--) { var b2 = I.bb[i]; if (b2) g.lineTo(bx(i), py(b2.lo)); } g.fill();
+          seriesPane(g, py, I.bb.map(function (q) { return q && q.up; }), 'rgba(155,140,255,.7)', 1); seriesPane(g, py, I.bb.map(function (q) { return q && q.lo; }), 'rgba(155,140,255,.7)', 1); }
+        vis.forEach(function (c, j) { var i2 = L.start + j, up = c.c >= c.o, col = up ? '#35e0b0' : '#ff6b8a', x = bx(i2); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1; g.beginPath(); g.moveTo(x, py(c.h)); g.lineTo(x, py(c.l)); g.stroke(); var y1 = py(Math.max(c.o, c.c)), y2 = py(Math.min(c.o, c.c)); g.fillRect(x - bw / 2, y1, bw, Math.max(1, y2 - y1)); });
+        if (ind.sma) seriesPane(g, py, I.sma, '#f5b83d', 1.5); if (ind.ema) seriesPane(g, py, I.ema, '#4d90ff', 1.5);
+        draws.concat(drag && drag.t === 't' ? [drag] : []).forEach(function (d) {
+          g.strokeStyle = '#ffffff'; g.lineWidth = 1.4; g.beginPath();
+          if (d.t === 'h') { g.moveTo(L.padL, py(d.p)); g.lineTo(w - L.padR + 6, py(d.p)); g.stroke(); g.fillStyle = '#fff'; g.fillText(d.p.toFixed(2), w - L.padR + 10, py(d.p) + 3); }
+          else { var x1 = bx(d.a.i), y1 = py(d.a.p), x2 = bx(d.b.i), y2 = py(d.b.p), sl = x2 === x1 ? 0 : (y2 - y1) / (x2 - x1); g.moveTo(x1, y1); g.lineTo(x2 + (x2 >= x1 ? 1 : -1) * 0, y2); g.stroke(); if (x2 !== x1) { g.globalAlpha = .35; g.beginPath(); g.moveTo(x2, y2); var xe = x2 > x1 ? w - L.padR : L.padL; g.lineTo(xe, y2 + sl * (xe - x2)); g.stroke(); g.globalAlpha = 1; } g.fillStyle = '#fff'; g.beginPath(); g.arc(x1, y1, 3, 0, 7); g.arc(x2, y2, 3, 0, 7); g.fill(); }
+        });
+        if (pos) { var ey = py(pos.e); g.setLineDash([5, 4]); g.strokeStyle = pos.side > 0 ? '#35e0b0' : '#ff6b8a'; g.beginPath(); g.moveTo(L.padL, ey); g.lineTo(w - L.padR + 6, ey); g.stroke(); g.setLineDash([]); g.fillStyle = g.strokeStyle; g.fillText((pos.side > 0 ? 'LONG ' : 'SHORT ') + pos.e.toFixed(2), L.padL + 4, ey - 4); }
+        var nowP = cur ? cur.c : C[N - 1].c, ny = py(nowP); g.fillStyle = cur && cur.c >= cur.o ? '#35e0b0' : '#ff6b8a'; g.fillRect(w - L.padR + 6, ny - 8, L.padR - 6, 16); g.fillStyle = '#05080d'; g.font = '600 10px system-ui'; g.fillText(nowP.toFixed(2), w - L.padR + 10, ny + 3.5);
+        var pi2 = 1;
+        if (ind.vol) { var pv = L.panes[pi2++], vm = 0; vis.forEach(function (c, j) { vm = Math.max(vm, C[L.start + j].v); }); vis.forEach(function (c, j) { var i3 = L.start + j, f = i3 === idx ? frac : 1; g.fillStyle = c.c >= c.o ? 'rgba(53,224,176,.5)' : 'rgba(255,107,138,.5)'; var hh = C[i3].v * f / vm * pv.h; g.fillRect(bx(i3) - bw / 2, pv.y + pv.h - hh, bw, hh); }); g.fillStyle = 'rgba(255,255,255,.4)'; g.font = '10px system-ui'; g.fillText('Volume', L.padL + 4, pv.y + 10); }
+        if (ind.rsi) { var pr = L.panes[pi2++], ry = function (v) { return pr.y + pr.h - v / 100 * pr.h; }; g.strokeStyle = 'rgba(255,255,255,.12)'; [30, 70].forEach(function (lv) { g.beginPath(); g.moveTo(L.padL, ry(lv)); g.lineTo(w - L.padR + 6, ry(lv)); g.stroke(); }); seriesPane(g, ry, I.rsi, '#c7a6ff', 1.4); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillText('RSI 14', L.padL + 4, pr.y + 10); g.fillText('70', w - L.padR + 10, ry(70) + 3); g.fillText('30', w - L.padR + 10, ry(30) + 3); }
+        if (ind.macd) { var pm = L.panes[pi2++], mm2 = 1e-9; for (i = L.start; i < idx; i++) { [I.macd.line[i], I.macd.sig[i], I.macd.hist[i]].forEach(function (v) { if (v != null) mm2 = Math.max(mm2, Math.abs(v)); }); } var my2 = function (v) { return pm.y + pm.h / 2 - v / mm2 * pm.h / 2 * .92; };
+          for (i = L.start; i < idx; i++) { var hv = I.macd.hist[i]; if (hv == null) continue; g.fillStyle = hv >= 0 ? 'rgba(53,224,176,.45)' : 'rgba(255,107,138,.45)'; g.fillRect(bx(i) - bw / 2, Math.min(my2(0), my2(hv)), bw, Math.abs(my2(hv) - my2(0))); } seriesPane(g, my2, I.macd.line, '#4d90ff', 1.2); seriesPane(g, my2, I.macd.sig, '#f5b83d', 1.2); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillText('MACD 12,26,9', L.padL + 4, pm.y + 10); }
+        /* crosshair + readout */
+        if (mx >= L.padL && mx <= w - L.padR && my >= 0 && my <= h && tool !== 'x') {
+          var hb = clamp(barAt(mx), L.start, L.last), c = hb === idx && cur ? cur : C[hb]; g.strokeStyle = 'rgba(255,255,255,.28)'; g.setLineDash([3, 4]); g.lineWidth = 1; g.beginPath(); g.moveTo(bx(hb), 0); g.lineTo(bx(hb), h - 16); g.moveTo(L.padL, my); g.lineTo(w - L.padR, my); g.stroke(); g.setLineDash([]);
+          if (my >= P.y && my <= P.y + P.h) { g.fillStyle = '#243447'; g.fillRect(w - L.padR + 6, my - 8, L.padR - 6, 16); g.fillStyle = '#fff'; g.font = '10px system-ui'; g.fillText(priceAt(my).toFixed(2), w - L.padR + 10, my + 3.5); }
+          var chg = (c.c / c.o - 1) * 100; g.fillStyle = 'rgba(255,255,255,.75)'; g.font = '600 11px ui-monospace, monospace'; g.fillText('O ' + c.o.toFixed(2) + '  H ' + c.h.toFixed(2) + '  L ' + c.l.toFixed(2) + '  C ' + c.c.toFixed(2) + '  ' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%  bar ' + (hb + 1), L.padL + 6, P.y + 12);
+        }
+        var md = drag && drag.t === 'm' ? drag : measure; if (md) { var ax = bx(md.a.i), ay = py(md.a.p), bx2 = bx(md.b.i), by2 = py(md.b.p), dp = (md.b.p / md.a.p - 1) * 100; g.fillStyle = dp >= 0 ? 'rgba(53,224,176,.16)' : 'rgba(255,107,138,.16)'; g.fillRect(Math.min(ax, bx2), Math.min(ay, by2), Math.abs(bx2 - ax), Math.abs(by2 - ay)); g.strokeStyle = dp >= 0 ? '#35e0b0' : '#ff6b8a'; g.strokeRect(Math.min(ax, bx2), Math.min(ay, by2), Math.abs(bx2 - ax), Math.abs(by2 - ay)); g.fillStyle = '#fff'; g.font = '600 11px system-ui'; g.fillText((dp >= 0 ? '+' : '') + dp.toFixed(2) + '%  ·  ' + Math.abs(md.b.i - md.a.i) + ' bars', Math.min(ax, bx2) + 4, Math.min(ay, by2) - 5); }
+        g.fillStyle = 'rgba(255,255,255,.35)'; g.font = '10px system-ui'; g.fillText('bar ' + Math.min(idx + 1, N) + ' / ' + N, L.padL + 4, h - 4);
       }
-      go(save.done.length ? 0 : 0);
-      var lp = PG.loop(function () { if (!dead) draw(); });
-      return { destroy: function () { dead = true; lp.stop(); cv.destroy(); } };
+      build(seedMix);
+      var lp = PG.loop(function (dt) {
+        if (dead) return;
+        if (playing && idx < N) { var bps = [0, 1.2, 3.5, 8, 24][[1, 3, 8, 24].indexOf(speed) + 1] || 1.2; frac += dt * bps; while (frac >= 1 && idx < N) { frac -= 1; idx++; if (idx >= N) { playing = false; frac = 0; msg.textContent = 'End of the data. Press New chart to practise on another.'; } } refresh(); }
+        draw();
+      });
+      return { destroy: function () { dead = true; lp.stop(); off(); cv.destroy(); } };
     }
   });
 })();

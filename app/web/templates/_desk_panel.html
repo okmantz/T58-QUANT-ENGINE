@@ -1,11 +1,19 @@
 {# Agent Desk panel (was the /desk page). Rendered inside Strategy Library > Research. Needs: roles, board, n_artifacts. #}
-  <div class="rs-lead">
-    <p>Nine roles take a strategy idea from lead to decision. The builder, the verifier and the quant are three different agents, and nobody grades their own work. The desk enforces that when it files, not by convention.</p>
-    <div class="ds-row"><span class="ds-badge info">{{ n_artifacts }} artifact{{ '' if n_artifacts == 1 else 's' }} on record</span>
-      <button class="primary t58-btn primary" id="scout-btn" type="button">Ask the scout for leads</button></div>
+  <div class="rl-help card">
+    <h2>What is the Agent Desk?</h2>
+    <p>A team of nine AI roles that takes one strategy idea from <b>lead</b> to <b>decision</b>. The person who builds a strategy is never the one who grades it. You do not have to run anything: ask the scout for ideas, then pick one to test.</p>
+    <ol class="rl-steps">
+      <li><b>Press &ldquo;Ask the scout for ideas&rdquo;.</b> It picks well-evidenced ideas that you have barely tested (instant, no backtest).</li>
+      <li><b>Pick an idea</b> from the list that appears. Use <b>Search this idea</b> to run it in the Discovery Engine, or <b>See it in the Ledger</b> to read its record.</li>
+      <li>Candidates that have been worked through the desk show in the board below, one column per role.</li>
+    </ol>
+    <div class="ds-row" style="gap:10px;margin-top:6px">
+      <button class="primary t58-btn primary" id="scout-btn" type="button">Ask the scout for ideas</button>
+      <span class="ds-badge info">{{ n_artifacts }} artifact{{ '' if n_artifacts == 1 else 's' }} on record</span>
+    </div>
   </div>
 
-  <div id="leads" class="ds-stack" style="margin-bottom:24px"></div>
+  <div id="leads" class="ds-stack" style="margin-bottom:24px" aria-live="polite"></div>
 
   <h2 style="margin:0 0 12px">Candidates</h2>
   {% if board %}
@@ -15,24 +23,25 @@
     {% for r in board %}<tr>
       <td><strong>{{ r.candidate }}</strong></td>
       {% for k in ['lead','spec','analysis','build','verification','quant_review'] %}
-      <td>{% set v = r[k] %}{% if not v %}<span class="ds-badge mute">—</span>{% elif v == 'PASS' %}<span class="ds-badge ok">pass</span>{% elif v == 'MARGINAL' %}<span class="ds-badge warn">marginal</span>{% elif v in ('FAIL',) %}<span class="ds-badge bad">fail</span>{% elif v == 'NOT_MEASURED' %}<span class="ds-badge mute">not measured</span>{% else %}<span class="ds-badge ok">filed</span>{% endif %}</td>
+      <td>{% set v = r[k] %}{% if not v %}<span class="ds-badge mute">&mdash;</span>{% elif v == 'PASS' %}<span class="ds-badge ok">pass</span>{% elif v == 'MARGINAL' %}<span class="ds-badge warn">marginal</span>{% elif v in ('FAIL',) %}<span class="ds-badge bad">fail</span>{% elif v == 'NOT_MEASURED' %}<span class="ds-badge mute">not measured</span>{% else %}<span class="ds-badge ok">filed</span>{% endif %}</td>
       {% endfor %}
       <td>{% set d = r.decision %}{% if not d %}<span class="ds-badge mute">open</span>{% elif d == 'PROMOTE' %}<span class="ds-badge ok">promote</span>{% elif d == 'FORWARD_TEST' %}<span class="ds-badge info">forward test</span>{% elif d == 'REWORK' %}<span class="ds-badge warn">rework</span>{% else %}<span class="ds-badge bad">reject</span>{% endif %}</td>
     </tr>{% endfor %}
     </tbody></table></div>
   {% else %}
-  <div class="ds-empty">No candidates yet. Ask the scout for leads: it proposes open, well-evidenced families that the research ledger shows are under-tested.</div>
+  <div class="ds-empty">No candidates yet. Press <b>Ask the scout for ideas</b> above to get started.</div>
   {% endif %}
 
-  <h2 style="margin:32px 0 12px">The desk</h2>
+  <h2 style="margin:32px 0 6px">The nine roles</h2>
+  <p class="help" style="margin:0 0 12px">Tap a role to see what it does.</p>
   <div class="ds-grid cols-3">
     {% for r in roles %}
-    <div class="card">
-      <div class="ds-row" style="justify-content:space-between"><strong style="font-size:15px">{{ r.title }}</strong><span class="ds-badge mute">{{ r.agent }}</span></div>
+    <details class="card rl-role">
+      <summary><strong style="font-size:15px">{{ r.title }}</strong><span class="ds-badge mute">{{ r.agent }}</span></summary>
       <p class="help" style="margin:8px 0 10px">{{ r.purpose }}</p>
       <div class="ds-row" style="gap:6px"><span class="ds-badge info">files: {{ r.makes }}</span>
         {% if r.reads %}<span class="help">reads {{ r.reads|join(', ') }}</span>{% else %}<span class="help">reads nothing from the desk</span>{% endif %}</div>
-    </div>
+    </details>
     {% endfor %}
   </div>
 

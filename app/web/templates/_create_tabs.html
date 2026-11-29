@@ -1,0 +1,7 @@
+{# Create page tabs. Set cr_tab ('create', 'market' or 'objective') before including. The Market Lab and the Objective Lab used to be their own sidebar entries; they are tabs on Create now, and every tab keeps its own URL. #}
+<link rel="stylesheet" href="/static/page-tabs.css">
+<nav class="t58-ptabs" aria-label="Create pages">
+  <a href="/start-here/create"{% if cr_tab == 'create' %} class="on" aria-current="page"{% endif %}><svg class="lu"><use href="#lu-wand-sparkles"/></svg>Create</a>
+  <a href="/market-lab"{% if cr_tab == 'market' %} class="on" aria-current="page"{% endif %}><svg class="lu"><use href="#lu-microscope"/></svg>Market Lab</a>
+  <a href="/objective-lab"{% if cr_tab == 'objective' %} class="on" aria-current="page"{% endif %}><svg class="lu"><use href="#lu-chart-column"/></svg>Objective Lab</a>
+</nav>

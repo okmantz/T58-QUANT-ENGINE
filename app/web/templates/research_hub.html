@@ -15,6 +15,55 @@
   .rs-lead { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin:0 0 20px; padding-bottom:16px; border-bottom:1px solid var(--border); }
   .rs-lead p { margin:0; max-width:72ch; color:var(--text-muted); font-size:13.5px; line-height:1.55; }
   .rs-panel[hidden] { display:none; }
+
+  .rl-help { margin:0 0 18px; max-width:860px; }
+  .rl-help h2 { margin:0 0 8px; font-size:15px; }
+  .rl-help p { margin:0 0 10px; font-size:14px; line-height:1.6; color:var(--text-muted); }
+  .rl-steps { margin:0 0 6px; padding-left:22px; font-size:13.5px; line-height:1.7; color:var(--text-muted); }
+  .rl-steps b { color:var(--text); }
+  .rl-kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; margin:0 0 20px; }
+  .rl-bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:0 0 10px; }
+  .rl-bar input[type=search] { flex:1 1 240px; min-width:0; min-height:42px; padding:9px 12px; border-radius:10px; border:1px solid var(--border-light); background:var(--panel-3); color:var(--text); font-size:14px; }
+  .rl-chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .rl-chip { display:inline-flex; align-items:center; gap:6px; min-height:40px; padding:8px 14px; border-radius:999px; border:1px solid var(--border-light); background:var(--panel-2); color:var(--text-muted); font:inherit; font-size:13px; font-weight:650; cursor:pointer; }
+  .rl-chip:hover { color:var(--text); border-color:var(--teal); }
+  .rl-chip.on { background:var(--teal); color:var(--on-teal, #04120e); border-color:var(--teal); }
+  .rl-chip .n { font-size:11px; padding:1px 7px; border-radius:99px; background:rgba(0,0,0,.18); }
+  .rl-sort { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); }
+  .rl-sort select { min-height:40px; padding:6px 10px; border-radius:10px; border:1px solid var(--border-light); background:var(--panel-3); color:var(--text); font-size:13px; }
+  .rl-count { font-size:12.5px; color:var(--text-muted); margin:0 0 8px; }
+  .rl-list { display:flex; flex-direction:column; gap:8px; }
+  .rl-item { border:1px solid var(--border); border-radius:12px; background:var(--panel-2); }
+  .rl-item[open] { border-color:var(--teal); }
+  .rl-item > summary { list-style:none; cursor:pointer; display:grid; grid-template-columns:34px minmax(0,1fr) auto auto; gap:10px; align-items:center; padding:11px 14px; min-height:48px; }
+  .rl-item > summary::-webkit-details-marker { display:none; }
+  .rl-item > summary:hover { background:rgba(var(--teal-rgb), .06); border-radius:12px; }
+  .rl-item .num { color:var(--text-muted); font-size:12px; font-variant-numeric:tabular-nums; }
+  .rl-item .nm { font-weight:700; font-size:14px; overflow-wrap:anywhere; }
+  .rl-item .meta { font-size:12px; color:var(--text-muted); }
+  .rl-item .chev { color:var(--text-muted); transition:transform .15s; }
+  .rl-item[open] .chev { transform:rotate(90deg); }
+  .rl-body { padding:2px 14px 14px 58px; font-size:13.5px; line-height:1.6; color:var(--text-muted); }
+  .rl-body p { margin:0 0 8px; }
+  .rl-body b { color:var(--text); }
+  .rl-acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .rl-acts a, .rl-acts button { display:inline-flex; align-items:center; min-height:40px; padding:8px 14px; border-radius:10px; border:1px solid var(--border-light); background:var(--panel-3); color:var(--text); font:inherit; font-size:13px; font-weight:650; text-decoration:none; cursor:pointer; }
+  .rl-acts .go { background:var(--teal); color:var(--on-teal, #04120e); border-color:var(--teal); }
+  .rl-acts a:hover, .rl-acts button:hover { border-color:var(--teal); }
+  .rl-empty { padding:26px 14px; text-align:center; color:var(--text-muted); border:1px dashed var(--border-light); border-radius:12px; }
+  .rl-three { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; margin-top:28px; }
+  .rl-three ul { margin:0; padding-left:18px; } .rl-three li { margin-bottom:6px; overflow-wrap:anywhere; }
+  .rl-role > summary { list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:36px; }
+  .rl-role > summary::-webkit-details-marker { display:none; }
+  .rl-modal { position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; }
+  .rl-modal[hidden] { display:none; }
+  .rl-modal-box { width:min(460px, 100%); background:var(--panel-2); border:1px solid var(--border-light); border-radius:14px; padding:18px; }
+  .rl-modal-box h3 { margin:0 0 6px; }
+  .rl-modal-box textarea { width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; border:1px solid var(--border-light); background:var(--panel-3); color:var(--text); font:inherit; font-size:14px; resize:vertical; }
+  .rl-m-err { color:var(--coral, #e5484d); min-height:18px; font-size:13px; margin:6px 0; }
+  .rl-m-row { display:flex; justify-content:flex-end; gap:8px; }
+  .rl-lead { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  @media (max-width:640px) { .rl-item > summary { grid-template-columns:28px minmax(0,1fr) auto; } .rl-item .meta-col { display:none; } .rl-body { padding-left:14px; } .rs-switch { width:100%; } .rs-switch button { flex:1 1 0; justify-content:center; padding:9px 10px; } }
 </style>
 </head>
 <body>
@@ -45,34 +94,147 @@
 </div>
 <script>
 (function () {
+  var CSRF = function () { return window.__T58_CSRF || ''; };
+  var e = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var tabs = [].slice.call(document.querySelectorAll('.rs-switch button'));
   function show(view, push) {
     tabs.forEach(function (b) { var on = b.getAttribute('data-view') === view; b.setAttribute('aria-selected', on ? 'true' : 'false'); });
     ['desk', 'ledger'].forEach(function (v) { document.getElementById('rs-' + v).hidden = (v !== view); });
-    if (push) { try { history.replaceState(null, '', '/library/research?view=' + view); } catch (e) {} }
+    if (push) { try { history.replaceState(null, '', '/library/research?view=' + view); } catch (x) {} }
   }
   tabs.forEach(function (b) { b.addEventListener('click', function () { show(b.getAttribute('data-view'), true); }); });
+  window.rsShow = show;
+
+  // ---------------------------------------------------------------- Agent Desk: scout
+  var GRADE_WORD = { A: 'strong evidence', B: 'good evidence', C: 'plausible', D: 'speculative' };
   var sb = document.getElementById('scout-btn');
   if (sb) sb.addEventListener('click', function () {
-    var box = document.getElementById('leads'); box.innerHTML = '<div class="help">Looking…</div>';
-    var e = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-    fetch('/api/desk/scout', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.__T58_CSRF || '' }, body: '{"limit":5}' })
+    var box = document.getElementById('leads'); box.innerHTML = '<div class="help">Looking for ideas&hellip;</div>';
+    sb.disabled = true;
+    fetch('/api/desk/scout', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF() }, body: '{"limit":5}' })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        if (!j.ok || !j.leads.length) { box.innerHTML = '<div class="ds-empty">No leads: every graded family is either closed or already covered.</div>'; return; }
-        box.innerHTML = '<h2 style="margin:0">Leads</h2>' + j.leads.map(function (l) {
-          return '<div class="card"><div class="ds-row" style="justify-content:space-between"><strong>' + e(l.family) + '</strong><span class="ds-badge info">evidence ' + e(l.grade) + '</span></div><p class="help" style="margin:6px 0 0">' + e(l.basis) + ' — ' + e(l.why) + '</p></div>';
+        sb.disabled = false;
+        if (!j.ok || !j.leads.length) { box.innerHTML = '<div class="ds-empty">No ideas to suggest: every graded family is either closed or already well covered. Try the Research Ledger tab to reopen one.</div>'; return; }
+        box.innerHTML = '<h2 style="margin:0 0 4px">Ideas worth testing next</h2><p class="help" style="margin:0 0 6px">Tap <b>Search this idea</b> to run it, or read its record first.</p>' + j.leads.map(function (l) {
+          return '<div class="card"><div class="ds-row" style="justify-content:space-between;gap:8px"><strong>' + e(l.family) + '</strong><span class="ds-badge info">' + e(GRADE_WORD[l.grade] || ('evidence ' + l.grade)) + '</span></div>'
+            + '<p class="help" style="margin:6px 0 10px">' + e(l.basis) + ' &mdash; ' + e(l.why) + '</p>'
+            + '<div class="rl-acts"><a class="go" href="/discovery-engine?notice=' + encodeURIComponent('Searching idea: ' + l.family) + '">Search this idea</a>'
+            + '<button type="button" data-fam="' + e(l.family) + '" class="rl-jump">See it in the Ledger</button></div></div>';
         }).join('');
-      }).catch(function () { box.innerHTML = '<div class="ds-empty">Could not reach the desk.</div>'; });
+        [].forEach.call(box.querySelectorAll('.rl-jump'), function (b) { b.addEventListener('click', function () { jumpToFamily(b.getAttribute('data-fam')); }); });
+      }).catch(function () { sb.disabled = false; box.innerHTML = '<div class="ds-empty">Could not reach the desk. Check that T58 is still running, then try again.</div>'; });
   });
+
+  // ---------------------------------------------------------------- Research Ledger
+  var dataEl = document.getElementById('rl-data');
+  var FAM = []; try { FAM = JSON.parse(dataEl ? dataEl.textContent : '[]'); } catch (x) {}
+  var UNTESTED = []; try { UNTESTED = JSON.parse((document.getElementById('rl-untested') || {}).textContent || '[]'); } catch (x) {}
+  var untestedSet = {}; UNTESTED.forEach(function (f) { untestedSet[f] = 1; });
+  var st = { f: 'all', q: '', sort: 'number', openFam: null };
+  var STATE_WORD = { OPEN: ['ok', 'open'], REOPENED: ['info', 'reopened'], WATCH: ['warn', 'watch'], CLOSED: ['bad', 'closed'] };
+  var STATE_WHY = {
+    OPEN: 'Still worth testing. It has not lost often enough, in enough places, to be given up on.',
+    REOPENED: 'Closed earlier, then reopened by you. It gets a small budget of new tests; if they all lose, it closes again.',
+    WATCH: 'Getting close to being closed: it has lost about half as often as the rule needs. Test it on a new market or timeframe before it is shut.',
+    CLOSED: 'T58 has stopped searching this idea. It lost in many markets with no near misses, so more tests would mostly add false positives. You can reopen it if something is different now.'
+  };
+  var GRADE_ORDER = { A: 0, B: 1, C: 2, D: 3 };
+  function matches(r) {
+    if (st.f === 'OPEN') { if (r.state !== 'OPEN' && r.state !== 'REOPENED') return false; }
+    else if (st.f === 'untested') { if (!untestedSet[r.family]) return false; }
+    else if (st.f !== 'all' && r.state !== st.f) return false;
+    if (st.q) { var hay = (r.family + ' ' + (r.group || '') + ' ' + (r.basis || '') + ' ' + (r.hypothesis || '')).toLowerCase(); if (hay.indexOf(st.q) < 0) return false; }
+    return true;
+  }
+  function cmp(a, b) {
+    if (st.sort === 'grade') return (GRADE_ORDER[a.grade] - GRADE_ORDER[b.grade]) || (a.number - b.number);
+    if (st.sort === 'deaths') return (b.deaths - a.deaths) || (a.number - b.number);
+    if (st.sort === 'coverage') return ((a.coverage == null ? -1 : a.coverage) - (b.coverage == null ? -1 : b.coverage)) || (a.number - b.number);
+    return a.number - b.number;
+  }
+  function itemHtml(r) {
+    var sw = STATE_WORD[r.state] || ['mute', String(r.state || '').toLowerCase()];
+    var cov = (r.coverage == null) ? 'not tested yet' : (Math.round(r.coverage) + '% of markets &amp; timeframes tested');
+    var isOpen = st.openFam === r.family ? ' open' : '';
+    var acts = '<a class="go" href="/discovery-engine?notice=' + encodeURIComponent('Searching idea: ' + r.family) + '">Search this idea</a>';
+    if (r.state === 'CLOSED') acts += '<button type="button" data-act="reopen" data-fam="' + e(r.family) + '">Reopen&hellip;</button>';
+    else acts += '<button type="button" data-act="close" data-fam="' + e(r.family) + '">Close this idea&hellip;</button>';
+    return '<details class="rl-item" data-fam="' + e(r.family) + '"' + isOpen + '><summary><span class="num">' + r.number + '</span><span><span class="nm">' + e(r.family) + '</span>'
+      + '<span class="meta" style="display:block">' + e(r.group || '') + '</span></span>'
+      + '<span class="meta-col"><span class="ds-badge ' + (r.grade === 'A' ? 'ok' : r.grade === 'B' ? 'info' : r.grade === 'D' ? 'warn' : 'mute') + '" title="Evidence grade">' + e(r.grade) + '</span> <span class="ds-badge ' + sw[0] + '">' + sw[1] + '</span></span>'
+      + '<span class="chev" aria-hidden="true">&#9656;</span></summary>'
+      + '<div class="rl-body">'
+      + (r.hypothesis ? '<p><b>The idea:</b> ' + e(r.hypothesis) + '</p>' : '')
+      + '<p><b>Evidence (' + e(r.grade) + ', ' + e(GRADE_WORD[r.grade] || '') + '):</b> ' + e(r.basis) + (r.refs && r.refs.length ? ' <i>(' + e(r.refs.join('; ')) + ')</i>' : '') + '</p>'
+      + '<p><b>Status:</b> ' + e(STATE_WHY[r.state] || '') + '</p>'
+      + '<p><b>So far:</b> ' + r.deaths + ' losing tests (T58 closes it at ' + r.required + '), ' + r.near_misses + ' near miss' + (r.near_misses === 1 ? '' : 'es') + ', ' + cov + '.' + (r.reason ? ' ' + e(r.reason) : '') + '</p>'
+      + '<div class="rl-acts">' + acts + '</div></div></details>';
+  }
+  function render() {
+    var list = document.getElementById('rl-list'); if (!list) return;
+    var rows = FAM.filter(matches).sort(cmp);
+    document.getElementById('rl-count').textContent = rows.length + (rows.length === 1 ? ' idea' : ' ideas') + ' shown' + (rows.length === FAM.length ? '' : ' of ' + FAM.length);
+    list.innerHTML = rows.length ? rows.map(itemHtml).join('') : '<div class="rl-empty">No ideas match. Clear the search box or pick <b>All</b>.</div>';
+  }
+  window.rlRender = render;
+  function jumpToFamily(fam) {
+    show('ledger', true); st.f = 'all'; st.q = ''; st.openFam = fam;
+    var q = document.getElementById('rl-q'); if (q) q.value = '';
+    [].forEach.call(document.querySelectorAll('.rl-chip'), function (c) { c.classList.toggle('on', c.getAttribute('data-f') === 'all'); });
+    render();
+    var el = document.querySelector('.rl-item[data-fam="' + (window.CSS && CSS.escape ? CSS.escape(fam) : fam) + '"]');
+    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  [].forEach.call(document.querySelectorAll('.rl-chip'), function (c) {
+    c.addEventListener('click', function () {
+      st.f = c.getAttribute('data-f');
+      [].forEach.call(document.querySelectorAll('.rl-chip'), function (x) { x.classList.toggle('on', x === c); });
+      render();
+    });
+  });
+  var qi = document.getElementById('rl-q'); if (qi) qi.addEventListener('input', function () { st.q = qi.value.trim().toLowerCase(); render(); });
+  var so = document.getElementById('rl-sort'); if (so) so.addEventListener('change', function () { st.sort = so.value; render(); });
+  var lst = document.getElementById('rl-list');
+  if (lst) {
+    lst.addEventListener('toggle', function (ev) { var d = ev.target; if (d && d.open && d.getAttribute) st.openFam = d.getAttribute('data-fam'); }, true);
+    lst.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('button[data-act]') : null; if (!b) return;
+      openModal(b.getAttribute('data-act'), b.getAttribute('data-fam'));
+    });
+  }
+  render();
+
+  // ---------------------------------------------------------------- modal (replaces window.prompt, which phones and some browsers block)
+  var modal = document.getElementById('rl-modal'), mAct = null, mFam = null;
+  function openModal(act, fam) {
+    if (!modal) return; mAct = act; mFam = fam;
+    document.getElementById('rl-m-title').textContent = (act === 'reopen' ? 'Reopen ' : 'Close ') + fam;
+    document.getElementById('rl-m-help').textContent = act === 'reopen'
+      ? 'Say what is DIFFERENT now (a new mechanism, new data, a fixed bug). At least 10 characters.'
+      : 'Why should the search stop trying this idea? At least 10 characters. You can reopen it later.';
+    document.getElementById('rl-m-reason').value = ''; document.getElementById('rl-m-err').textContent = '';
+    modal.hidden = false; setTimeout(function () { document.getElementById('rl-m-reason').focus(); }, 30);
+  }
+  function closeModal() { if (modal) modal.hidden = true; }
+  if (modal) {
+    document.getElementById('rl-m-cancel').addEventListener('click', closeModal);
+    modal.addEventListener('click', function (ev) { if (ev.target === modal) closeModal(); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !modal.hidden) closeModal(); });
+    document.getElementById('rl-m-ok').addEventListener('click', function () {
+      var reason = document.getElementById('rl-m-reason').value.trim(), err = document.getElementById('rl-m-err');
+      if (reason.length < 10) { err.textContent = 'Please write at least 10 characters.'; return; }
+      var url = mAct === 'reopen' ? '/api/research-ledger/reopen' : '/api/research-ledger/close';
+      var body = mAct === 'reopen' ? { family: mFam, reason: reason, what_changed: reason } : { family: mFam, reason: reason };
+      err.textContent = 'Saving...';
+      fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF() }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (j.ok) { try { history.replaceState(null, '', '/library/research?view=ledger'); } catch (x) {} location.reload(); } else err.textContent = j.error || 'Could not save.'; })
+        .catch(function () { err.textContent = 'Could not reach T58. Try again.'; });
+    });
+  }
+  window.reopen = function (family) { openModal('reopen', family); };
 })();
-function reopen(family) {
-  var reason = prompt('Why reopen ' + family + '? Say what is DIFFERENT now (new mechanism, new data, a fixed bug). At least 10 characters.');
-  if (!reason) return;
-  fetch('/api/research-ledger/reopen', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.__T58_CSRF || '' }, body: JSON.stringify({ family: family, reason: reason, what_changed: reason }) })
-    .then(function (r) { return r.json(); })
-    .then(function (j) { if (j.ok) location.reload(); else window.t58Toast ? t58Toast(j.error || 'Could not reopen') : alert(j.error); });
-}
 </script>
 </body>
 </html>

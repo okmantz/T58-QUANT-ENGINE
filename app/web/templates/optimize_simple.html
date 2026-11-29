@@ -114,17 +114,18 @@
       <div class="t58-step-n">4</div>
       <div class="t58-step-b">
         <h3>What do you want to improve?</h3>
-        <p class="sub">Pick a goal. T58 chooses the right engine: one tunes the strategy&rsquo;s own <b>settings</b>, another tunes <b>risk per trade</b>, another cuts the <b>worst days and times</b>.</p>
-        <div class="lc-checkcards" role="radiogroup" aria-label="Optimization goal">
+        <p class="sub">Tick one or more goals &mdash; tick again to untick. T58 chooses the right engines for what you tick: one tunes the strategy&rsquo;s own <b>settings</b>, another tunes <b>risk per trade</b>, another cuts the <b>worst days and times</b>.</p>
+        <div class="lc-checkcards" role="group" aria-label="Optimization goals">
       {% for key, g in goals.items() %}
       <label class="lc-checkcard">
-        <input class="lc-check-input" type="radio" name="goal" value="{{ key }}" {{ 'checked' if want_goal == key else '' }}>
+        <input class="lc-check-input" type="checkbox" name="goal" value="{{ key }}" {{ 'checked' if key in (want_goals or [want_goal]) else '' }}>
         <div class="cname"><span class="cbox"></span>{{ g.title }}</div>
         <div class="cdesc">{{ g.desc }}</div>
         <div class="cdesc" style="margin-top:4px;opacity:.8;">Tunes: {% if 'quick_optimize' in g.engines %}settings{% endif %}{% if 'quick_optimize' in g.engines and 'risk_sweep' in g.engines %} + {% endif %}{% if 'risk_sweep' in g.engines %}risk size{% endif %}{% if 'time_filter' in g.engines %}days &amp; times it may trade{% endif %}</div>
       </label>
       {% endfor %}
     </div>
+    <div class="lc-hint" id="lc-goal-count" aria-live="polite" style="margin-top:8px;"></div>
     <label class="checkbox-row" style="display:block; margin-top:14px;"><input type="checkbox" name="save_as_copy"> Save the result as a <b>separate copy</b> instead of updating the strategy</label>
     <div class="lc-hint" style="margin-top:4px;">Off by default: the strategy you picked is updated in place (its previous version is archived, never deleted). If nothing better is found, it is left untouched.</div>
     </section>
@@ -268,13 +269,22 @@
   (function () {
     if (window.lcBindPropPreset) window.lcBindPropPreset(document.getElementById('lc-prop-preset'));
     if (window.lcSyncCheckCards) window.lcSyncCheckCards(document);
-    var count = document.getElementById('lc-engine-count');
+    var count = document.getElementById('lc-goal-count');
+    var goalBoxes = document.querySelectorAll('.lc-checkcard input.lc-check-input[name="goal"]');
     function updateCount() {
-      var n = document.querySelectorAll('.lc-checkcard input.lc-check-input:checked').length;
-      if (count) count.textContent = n + (n === 1 ? ' engine' : ' engines') + ' selected' + (n === 0 ? ' — tick at least one to run.' : '.');
+      var n = document.querySelectorAll('.lc-checkcard input.lc-check-input[name="goal"]:checked').length;
+      if (count) count.textContent = n === 0 ? 'Tick at least one goal to run.' : n + (n === 1 ? ' goal' : ' goals') + ' selected \u2014 tick again to untick.';
     }
-    document.querySelectorAll('.lc-checkcard input.lc-check-input').forEach(function (i) { i.addEventListener('change', updateCount); });
+    goalBoxes.forEach(function (i) { i.addEventListener('change', updateCount); });
     updateCount();
+    var form = document.querySelector('form[action="/optimize-simple/start"]');
+    if (form) form.addEventListener('submit', function (ev) {
+      if (!document.querySelector('.lc-checkcard input.lc-check-input[name="goal"]:checked')) {
+        ev.preventDefault();
+        updateCount();
+        var h = document.querySelector('.lc-checkcards'); if (h && h.scrollIntoView) h.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
   })();
 </script>
 

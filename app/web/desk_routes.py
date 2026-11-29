@@ -97,8 +97,18 @@ def library_research_page():
         sources, queries = read_rows("sources")[-50:][::-1], read_rows("queries")[-50:][::-1]
     except Exception:  # noqa: BLE001
         sources, queries = [], []
+    grades = grade_table()
+    gmeta = {g["family"]: g for g in grades}
+    cov_pct = {c.get("family"): c.get("pct") for c in (cov.get("families") or []) if isinstance(c, dict)}
+    families = []
+    for r in report.get("rows", []):
+        g = gmeta.get(r["family"], {})
+        families.append({"number": r["number"], "family": r["family"], "grade": r["grade"], "state": r["state"], "deaths": r["deaths"],
+                         "required": r["required"], "near_misses": r["near_misses"], "reason": r.get("reason") or "",
+                         "basis": g.get("basis", ""), "refs": g.get("refs", []), "group": g.get("group", ""),
+                         "hypothesis": g.get("hypothesis", "") or "", "coverage": cov_pct.get(r["family"])})
     return render_template("research_hub.html", view=view, roles=roles, board=d.board(), n_artifacts=len(d.artifacts),
-                           grades=grade_table(), coverage=cov, closure=report, check=check, sources=sources, queries=queries)
+                           grades=grades, coverage=cov, closure=report, check=check, sources=sources, queries=queries, families=families)
 
 
 @desk_bp.route("/api/research-ledger/reopen", methods=["POST"])
@@ -107,6 +117,18 @@ def research_reopen():
     b = request.get_json(silent=True) or {}
     try:
         res = reopen_family(str(b.get("family", "")), reason=str(b.get("reason", "")), what_changed=str(b.get("what_changed", "")))
+    except ValueError as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    return jsonify({"ok": True, "result": res if isinstance(res, dict) else str(res)})
+
+
+@desk_bp.route("/api/research-ledger/close", methods=["POST"])
+def research_close():
+    """Close a family by hand (a written reason of 10+ characters is required)."""
+    from app.research_ledger.closure import close_family
+    b = request.get_json(silent=True) or {}
+    try:
+        res = close_family(str(b.get("family", "")), reason=str(b.get("reason", "")))
     except ValueError as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
     return jsonify({"ok": True, "result": res if isinstance(res, dict) else str(res)})

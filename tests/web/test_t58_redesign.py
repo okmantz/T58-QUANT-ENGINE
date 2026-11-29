@@ -52,7 +52,7 @@ def test_dashboard_shows_top_three_and_the_default_bots(client):
 
 def test_create_tab_has_a_create_a_bot_card(client):
     html = client.get("/start-here/create").get_data(as_text=True)
-    assert "Create a Bot" in html and "/trading-bots?new=1" in html
+    assert "Create a Bot" in html and "/bot-builder" in html
 
 
 def test_options_outlook_lives_in_the_quant_lab(client):

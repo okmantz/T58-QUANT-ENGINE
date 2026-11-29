@@ -48,7 +48,11 @@ def load_history(symbol: str) -> pd.DataFrame:
         if not rel or not (ROOT / rel).exists():
             raise FileNotFoundError(f"no 1-minute history bundled for {symbol}")
         from app.data.importer import import_csv
-        df = import_csv(str(ROOT / rel)).dataframe.reset_index(drop=True)
+        res = import_csv(str(ROOT / rel))
+        if res.dataframe is None:      # e.g. pyarrow is not installed, or the file is damaged: say so instead of failing on None
+            why = "; ".join(str(i) for i in (getattr(res, "issues", None) or [])[:2]) or "unreadable file"
+            raise RuntimeError(f"could not load the {symbol} 1-minute history ({rel}): {why}")
+        df = res.dataframe.reset_index(drop=True)
         ts = pd.to_datetime(df["timestamp"])
         if ts.dt.tz is None:
             df["timestamp"] = ts.dt.tz_localize("UTC")

@@ -8,15 +8,15 @@
                                       docs/T58_THREE_BOTS_2026-11-20.md (the only 2026-11-20 pick that beat its predecessor on the sealed holdout)
 
 Every sizing number and entry filter of A and B is kept in ``T58_PICKS`` exactly as the research engine froze it (research/t58_final_bots/BOT-A|B/params.json).
-The GovernorConfig built from them here is the closest setting of the repo's own governor; it has NOT been validated and will not reproduce the research
-numbers exactly, and the live runtime applies neither ``T58_ENTRY_FILTERS`` (A) nor the crash / regime filters (B). Use research/t58_final_bots/run_bot.py for the
-exact policy. Only strategy files that exist in strategies/ may be used here (tests/bots/test_presets.py checks it)."""
+``research_governor`` turns the sizing policy into the runtime governor term for term (parity-tested); the live runtime still applies neither ``T58_ENTRY_FILTERS`` (A)
+nor the crash / regime filters (B) nor the Pro funded consistency guard, so its trade list is not the research trade list. Use research/t58_final_bots/run_bot.py for the
+exact book. Only strategy files that exist in strategies/ may be used here (tests/bots/test_presets.py checks it)."""
 from __future__ import annotations
 
 from app.bots.models import AccountLink, BotConfig, BotLeg
 from app.bots.risk_governor import GovernorConfig
 
-PRESET_REV = 6     # bump when a shipped bot's legs or governor change: stopped, untouched copies in the bots database are refreshed (store._seed)
+PRESET_REV = 7     # bump when a shipped bot's legs or governor change: stopped, untouched copies in the bots database are refreshed (store._seed)
 
 # ---------------------------------------------------------------------------------------------------- objectives A and B (T58 final bots)
 T58_PICKS = {
@@ -109,12 +109,23 @@ def _acct_live() -> AccountLink:
     return AccountLink(venue="paper", account_id="t58-paper", size=50_000.0, broker_symbol="MNQ", preset_key="")
 
 
+def research_governor(obj: str, policy: dict | None = None) -> GovernorConfig:
+    """The runtime governor set to the research policy of bot ``obj`` ("A" or "B"), term for term (research/t58_final_bots/engine/policy.py).
+    tests/bots/test_governor_parity.py checks decide_risk against an independent transcription of that policy, so a change to either side fails a test.
+    Not ported: the Pro funded consistency guard (cons_k ...), the per-leg regime filter and the crash filter; docs/OBJECTIVES.md lists them."""
+    p = policy if policy is not None else T58_POLICY[obj]
+    funded_cap = p.get("fund_day_cap")
+    return GovernorConfig(
+        objective=obj, base_risk_pct=100.0 * p["r_eval"] / 50_000, cushion_risk_frac=p["f_cush"], need_risk_mult=p.get("k_need"),
+        need_min_risk=p.get("r_min", 150.0), funded_mult=p["r_fund"] / p["r_eval"], fund_cushion_frac=p.get("fund_f_cush"),
+        day_stop_dollars=p["day_stop"], fund_day_stop_dollars=p.get("fund_day_stop"), eval_day_cap_dollars=p.get("eval_day_cap"), fund_day_cap_dollars=funded_cap,
+        day_room=True, cush_exp=p.get("cush_a", 0.0), prog_press=p.get("prog_b", 0.0), pace_exp=p.get("pace_c", 0.0),
+        eq_dd_lvl=p.get("dd_lvl"), eq_dd_mult=p.get("dd_k", 0.5), micro_floor_cush=p.get("floor_cush", 0.35), micro_floor_x=p.get("floor_x"),
+        early_mult=1.0, mid_mult=1.0, late_mult=1.0, low_cushion_mult=1.0, crit_cushion_mult=1.0, min_risk_dollars=1.0)
+
+
 def preset_configs() -> list[BotConfig]:
-    pa, pb = T58_POLICY["A"], T58_POLICY["B"]
-    gov_a = GovernorConfig(objective="A", base_risk_pct=100.0 * pa["r_eval"] / 50_000, cushion_risk_frac=pa["f_cush"], need_risk_mult=pa.get("k_need"),
-                           early_mult=1.0, mid_mult=1.0, late_mult=1.0, low_cushion_mult=1.0, crit_cushion_mult=1.0)
-    gov_b = GovernorConfig(objective="B", base_risk_pct=100.0 * pb["r_eval"] / 50_000, cushion_risk_frac=pb["f_cush"], funded_mult=pb["r_fund"] / pb["r_eval"],
-                           early_mult=1.0, mid_mult=1.0, late_mult=1.0, low_cushion_mult=1.0, win_day_lock_mult=(pb.get("fund_day_cap") or 0) / 150.0 or None)
+    gov_a, gov_b = research_governor("A"), research_governor("B")
     gov_n = GovernorConfig(objective="NET", base_risk_pct=1.0, compounding=True, dd_throttle_tol_pct=10.0, min_risk_dollars=1.0,
                            streak_mult=0.7, streak_after=3, pace_max_mult=1.25)
     g27 = _gate27(1.0, 8, GATE27_TUNED)

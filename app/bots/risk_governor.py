@@ -105,12 +105,14 @@ class AccountState:
     loss_streak: int = 0                    # consecutive losing trades (a win or a flat trade resets it)
     day_high: float = 0.0                   # best realised P&L of the current day (the day-profit giveback guard reads it)
     eval_days: dict = field(default_factory=dict)       # evaluation with a consistency rule: day -> realised P&L (the best-day check reads it)
+    payouts_total: float = 0.0              # dollars withdrawn so far (equity = balance + payouts_total, so a payout is not read as a drawdown)
+    eq_eod_peak: float = 0.0                # best end-of-day equity (balance + payouts) so far; 0 = not yet set (the drawdown throttle reads it)
 
     @classmethod
     def fresh(cls, rules: Optional[AccountRulesLite] = None, *, phase: str = "evaluation") -> "AccountState":
         r = rules or AccountRulesLite()
         return cls(rules=r, phase=phase, balance=r.account_size, start_balance=r.account_size, floor=r.account_size - r.loss_limit,
-                   eod_high=r.account_size, day_start=r.account_size, peak_equity=r.account_size, last_payout_balance=r.account_size)
+                   eod_high=r.account_size, day_start=r.account_size, peak_equity=r.account_size, last_payout_balance=r.account_size, eq_eod_peak=r.account_size)
 
     # derived ---------------------------------------------------------------------------------------------------------------
     @property
@@ -157,6 +159,7 @@ class AccountState:
             self.start_day = day
         if self.day and self.day != day:
             self.eod_high = max(self.eod_high, self.balance)
+            self.eq_eod_peak = max(self.eq_eod_peak or self.start_balance, self.balance + self.payouts_total)
             if self.rules.trailing:
                 trailed = self.eod_high - self.rules.loss_limit
                 self.floor = max(self.floor, min(trailed, self.start_balance + self.rules.lock_floor_offset))
@@ -212,6 +215,7 @@ class AccountState:
         self.peak_equity, self.last_payout_balance, self.trades_today, self.stopped_today = r.account_size, r.account_size, 0, False
         self.cycle_days = {}
         self.eval_days = {}
+        self.payouts_total, self.eq_eod_peak = 0.0, r.account_size
         self.start_day, self.loss_streak, self.day_high = self.day, 0, 0.0
 
     def winning_days_count(self) -> int:
@@ -239,6 +243,7 @@ class AccountState:
         amt = self.payout_due()
         if amt > 0:
             self.balance -= amt
+            self.payouts_total += amt
             self.last_payout_balance = self.balance
             self.cycle_days = {}                                # a payout starts a new winning-day cycle
         return amt
@@ -302,6 +307,21 @@ class GovernorConfig:
     pace_after_days: int = 5                # no pace control before this many days have elapsed (too little data to call a pace)
     win_day_lock_mult: Optional[float] = None   # B: once today's P&L reaches this multiple of the qualifying-day profit, stand down (the day already counts)
     cushion_floor_mult: float = 0.0         # never size below this multiple of base risk because of the adaptive controls (0 = they may shrink size freely)
+    # --- the frozen research policy (research/t58_final_bots/engine/policy.py), term for term. Every one is OFF at its default, so older configs size exactly as before.
+    day_stop_dollars: Optional[float] = None        # stop for the day after a realised loss of this many dollars (None = day_stop_frac x the soft daily limit)
+    fund_day_stop_dollars: Optional[float] = None   # the same, once funded (None = day_stop_dollars)
+    eval_day_cap_dollars: Optional[float] = None    # evaluation: stand down once the day is up this many dollars (LucidFlex 40% rule)
+    fund_day_cap_dollars: Optional[float] = None    # funded: stand down once the day is up this many dollars
+    day_room: bool = False                          # all open risk together never exceeds what is left of today's dollar stop
+    need_min_risk: Optional[float] = None           # evaluation need taper never goes below this many dollars (None = min_risk_dollars)
+    fund_cushion_frac: Optional[float] = None       # funded share of the cushion a trade may risk (None = cushion_risk_frac)
+    cush_exp: float = 0.0                           # evaluation: risk x (cushion / loss limit) ^ this, so size eases off as the floor nears
+    prog_press: float = 0.0                         # evaluation: risk x (1 + this x share of the target made); negative eases off into the target
+    pace_exp: float = 0.0                           # evaluation: risk x clip(share still needed / share of time left, .7, 1.5) ^ this
+    eq_dd_lvl: Optional[float] = None               # equity this many dollars under its end-of-day peak: risk x eq_dd_mult
+    eq_dd_mult: float = 0.5
+    micro_floor_cush: Optional[float] = None        # a budget below one micro still takes one micro while that micro risks at most this share of the cushion
+    micro_floor_x: Optional[float] = None           # ... and at most this multiple of the budget (None = no limit)
 
     def with_(self, **kw) -> "GovernorConfig":
         return replace(self, **kw)
@@ -355,12 +375,13 @@ def _adaptive_mult(state: AccountState, cfg: GovernorConfig, *, pace: bool) -> t
     return max(m, float(cfg.cushion_floor_mult)), why
 
 
-def decide_risk(state: AccountState, cfg: GovernorConfig, open_risk: float = 0.0, weight: float = 1.0) -> RiskDecision:
+def decide_risk(state: AccountState, cfg: GovernorConfig, open_risk: float = 0.0, weight: float = 1.0, micro_risk: Optional[float] = None) -> RiskDecision:
     """Dollars to risk on the next trade (at its stop), or a skip with the reason spelled out.
 
     ``open_risk`` is the dollars already at risk in other open positions (another instrument): it comes off the room the new trade may use.
     ``weight`` is the leg's size multiplier. It scales the risk BEFORE every cap, so a 3x leg can never risk more than the cushion share, the room left today or
-    the need to the target allow (it used to be multiplied on afterwards, which let a 3x leg risk $1,500 with $1,200 of cushion left)."""
+    the need to the target allow (it used to be multiplied on afterwards, which let a 3x leg risk $1,500 with $1,200 of cushion left).
+    ``micro_risk`` is the dollars one micro contract of THIS trade risks at its stop (with slippage and costs); the one-micro floor reads it."""
     r = state.rules
     weight = max(float(weight), 0.0)
     if state.phase in ("passed", "breached"):
@@ -389,8 +410,18 @@ def decide_risk(state: AccountState, cfg: GovernorConfig, open_risk: float = 0.0
             state = replace(state, rules=replace(r, profit_target=eff))
             r = state.rules
     soft = r.soft_daily_limit
-    if state.stopped_today or state.day_pnl <= -cfg.day_stop_frac * soft:
-        return RiskDecision(False, 0.0, 0.0, f"day stop: down ${-state.day_pnl:,.0f} (limit {cfg.day_stop_frac:.0%} of the soft daily limit)")
+    funded = state.phase == "funded"
+    if funded and cfg.fund_day_stop_dollars is not None:
+        ds = float(cfg.fund_day_stop_dollars)
+    elif cfg.day_stop_dollars is not None:
+        ds = float(cfg.day_stop_dollars)
+    else:
+        ds = cfg.day_stop_frac * soft
+    if state.stopped_today or state.day_pnl <= -ds:
+        return RiskDecision(False, 0.0, 0.0, f"day stop: down ${-state.day_pnl:,.0f} (limit ${ds:,.0f})")
+    cap_today = cfg.fund_day_cap_dollars if funded else cfg.eval_day_cap_dollars
+    if cap_today is not None and state.day_pnl >= cap_today:
+        return RiskDecision(False, 0.0, 0.0, f"day cap: up ${state.day_pnl:,.0f} today (stand down at ${cap_today:,.0f})")
     if cfg.day_profit_lock_frac is not None:
         goal = r.payout_goal if state.phase == "funded" else r.profit_target
         if state.day_pnl >= cfg.day_profit_lock_frac * goal:
@@ -410,21 +441,46 @@ def decide_risk(state: AccountState, cfg: GovernorConfig, open_risk: float = 0.0
         why.append("low cushion")
     if state.phase == "funded":
         mult *= cfg.funded_mult
+    if state.phase == "evaluation":                      # the research policy's barrier terms (round 4): ease off near the floor, press or ease into the target, keep the clock
+        if cfg.cush_exp:
+            mult *= max(min(state.cushion / max(r.loss_limit, 1.0), 1.5), 0.0) ** cfg.cush_exp
+            why.append("cushion term")
+        if cfg.prog_press:
+            mult *= max(1.0 + cfg.prog_press * min(max(state.profit / max(r.profit_target, 1.0), 0.0), 1.0), 0.1)
+            why.append("target term")
+        if cfg.pace_exp:
+            left = 1.0 - min(state.elapsed_days / max(float(cfg.pace_target_days), 1.0), 0.95)
+            need_share = min(max((r.profit_target - state.profit) / max(r.profit_target, 1.0), 0.0), 1.0)
+            mult *= min(max(need_share / max(left, 1e-9), 0.7), 1.5) ** cfg.pace_exp
+            why.append("pace term")
+    if cfg.eq_dd_lvl is not None and (state.eq_eod_peak or state.start_balance) - (state.balance + state.payouts_total) >= cfg.eq_dd_lvl:
+        mult *= cfg.eq_dd_mult
+        why.append(f"drawdown throttle x{cfg.eq_dd_mult:g}")
     am, awhy = _adaptive_mult(state, cfg, pace=True)
     mult *= am
     why += awhy
     mult = min(max(mult, 0.0), cfg.max_mult)
     risk = base * mult * weight
-    if cfg.cushion_risk_frac is not None:
-        risk = min(risk, max(state.cushion - open_risk, 0.0) * cfg.cushion_risk_frac)
+    cfrac = cfg.fund_cushion_frac if (funded and cfg.fund_cushion_frac is not None) else cfg.cushion_risk_frac
+    if cfrac is not None:
+        risk = min(risk, max(state.cushion - open_risk, 0.0) * cfrac)
     if cfg.need_risk_mult is not None and state.phase == "evaluation":
         need = max(r.profit_target - state.profit, 0.0)
-        risk = min(risk, max(need * cfg.need_risk_mult, cfg.min_risk_dollars))
+        risk = min(risk, max(need * cfg.need_risk_mult, cfg.need_min_risk if cfg.need_min_risk is not None else cfg.min_risk_dollars))
         why.append("need taper")
-    # never risk more than the cushion left above the floor, or the room left in today's soft limit
-    risk = min(risk, max(state.cushion - open_risk, 0.0) * 0.9, max(soft + state.day_pnl - open_risk, 0.0) * 0.9)
+    # never risk more than the cushion left above the floor, or the room left in today's limit
+    if cfg.day_room:
+        risk = min(risk, ds + state.day_pnl - open_risk, max(state.cushion - open_risk, 0.0) * 0.9)
+    else:
+        risk = min(risk, max(state.cushion - open_risk, 0.0) * 0.9, max(soft + state.day_pnl - open_risk, 0.0) * 0.9)
     if cfg.max_risk_dollars:
         risk = min(risk, cfg.max_risk_dollars)
+    if cfg.micro_floor_cush is not None and micro_risk and 0 < risk < micro_risk:      # one micro is the smallest trade there is: take it while it is a small share of the cushion
+        cush = state.cushion - open_risk
+        if micro_risk <= cfg.micro_floor_cush * cush and (not cfg.day_room or micro_risk <= ds + state.day_pnl - open_risk) \
+                and (cfg.micro_floor_x is None or micro_risk <= cfg.micro_floor_x * risk):
+            risk = micro_risk
+            why.append("one-micro minimum")
     if risk < cfg.min_risk_dollars:
         return RiskDecision(False, 0.0, mult, "room below one micro contract")
     return RiskDecision(True, risk, (risk / base) if base else 0.0, ", ".join(why))

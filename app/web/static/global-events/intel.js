@@ -13,10 +13,13 @@
     var t = el('table', 'gxi-tbl'), th = el('thead'), tr = el('tr');
     head.forEach(function (h) { tr.appendChild(el('th', null, h)); }); th.appendChild(tr); t.appendChild(th);
     var tb = el('tbody');
-    rows.forEach(function (r) { var x = el('tr'); r.forEach(function (c) { var td = el('td'); if (c && typeof c === 'object') { td.textContent = c.t; if (c.c) td.className = c.c; } else td.textContent = c; x.appendChild(td); }); tb.appendChild(x); });
-    t.appendChild(tb); return t;
+    rows.forEach(function (r) { var x = el('tr'); r.forEach(function (c) { var td = el('td'); if (c && typeof c === 'object') { td.textContent = c.t; if (c.c) td.className = c.c; if (c.s) { td.appendChild(el('span', 'gxi-met', c.s)); } } else td.textContent = c; x.appendChild(td); }); tb.appendChild(x); });
+    t.appendChild(tb);
+    var wrap = el('div', 'gxi-scroll'); wrap.appendChild(t); return wrap;   // every table scrolls inside its own card instead of spilling out of it
   }
   function when(iso) { try { return new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return iso || ''; } }
+
+  function whenShort(iso) { try { return new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch (e) { return iso || ''; } }
 
   function regimes(d) {
     var box = $('gxi-regimes'); box.textContent = '';
@@ -35,15 +38,15 @@
     var box = $('gxi-macro-body'); box.textContent = '';
     var now = Date.now(), list = d.macro.filter(function (r) { return Date.parse(r.when) > now - 36 * 3600e3; }).slice(0, 14);
     if (!list.length) return empty(box, 'No CPI / PPI / jobs / GDP / rate events in the loaded calendar window.');
-    box.appendChild(table(['When', 'Release', 'Group', 'Fcst', 'Prev', 'Actual'], list.map(function (r) {
-      return [when(r.when), { t: (r.ccy ? r.ccy + ' ' : '') + r.name, c: r.impact >= 3 ? 'hi' : '' }, r.group, r.forecast || '—', r.previous || '—', r.actual || '—'];
+    box.appendChild(table(['When', 'Release', 'Fcst', 'Prev', 'Act'], list.map(function (r) {
+      return [{ t: whenShort(r.when), c: 'when' }, { t: (r.ccy ? r.ccy + ' ' : '') + r.name, s: r.group, c: (r.impact >= 3 ? 'hi ' : '') + 'wrap' }, r.forecast || '—', r.previous || '—', r.actual || '—'];
     })));
     box.appendChild(el('p', 'gxi-empty', 'Calendar feed covers the current week; the Next events list above shows the nearest high-impact items.'));
   }
   function cb(d) {
     var box = $('gxi-cb-body'); box.textContent = '';
     box.appendChild(table(['Bank', 'Next decision', 'In', 'Moves'], d.central_banks.map(function (b) {
-      return [{ t: b.name + (b.forecast ? ' (fcst ' + b.forecast + ', prev ' + (b.previous || '—') + ')' : '') }, b.next || 'list ended', b.days == null ? '—' : (b.days < 1 ? 'today' : b.days.toFixed(0) + 'd'), (b.moves || []).join(' ')];
+      return [{ t: b.name + (b.forecast ? ' (fcst ' + b.forecast + ', prev ' + (b.previous || '—') + ')' : ''), c: 'wrap' }, b.next || 'list ended', b.days == null ? '—' : (b.days < 1 ? 'today' : b.days.toFixed(0) + 'd'), (b.moves || []).join(' ')];
     })));
     box.appendChild(el('p', 'gxi-empty', d.central_banks.length ? 'Dates are each bank’s published schedule: confirm on the bank’s own page before trading around them.' : ''));
   }

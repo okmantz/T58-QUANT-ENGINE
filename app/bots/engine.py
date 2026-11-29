@@ -362,7 +362,9 @@ class BotEngine:
             return
         if self.venue.supports_sync and not self.detached:
             self.venue.sync_state(self.acct)
-        dec = decide_risk(self.acct, self.gov, open_risk=self._open_risk(exclude=lane), weight=float(lg.weight))
+        cs0 = self.costs[lg.symbol]
+        micro_risk = (ls.stop + 2.0 * cs0.slip) * cs0.pv_micro + cs0.comm_micro          # what ONE micro contract of this trade can lose at its stop
+        dec = decide_risk(self.acct, self.gov, open_risk=self._open_risk(exclude=lane), weight=float(lg.weight), micro_risk=micro_risk)
         if not dec.allow:
             self.rt.next_decision = f"Standing down: {dec.reason}."
             self._event("skip", f"{lg.label} signal skipped: {dec.reason}", bar_end)
