@@ -69,7 +69,7 @@ def test_test_start_here_redirects_to_the_test_page():
     client = app.test_client()
     r = client.get("/start-here/test")
     assert r.status_code == 302
-    assert r.headers["Location"].endswith("/full-pipeline")
+    assert r.headers["Location"].endswith(("/test-engine", "/full-pipeline"))   # the Full Pipeline is now the Test Engine
     body = client.get("/full-pipeline").get_data(as_text=True)
     assert "Test — Start Here" not in body
     assert 'href="/start-here/test"' not in body
