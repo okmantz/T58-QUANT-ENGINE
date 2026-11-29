@@ -16,11 +16,11 @@ from .bootstrap import rng_for
 
 
 def _trade_vectors(trades: Sequence, bars: pd.DataFrame, point_value: float) -> dict:
+    from .adapters import ensure_time_index
+    bars = ensure_time_index(bars)
     idx = bars.index
     cl = bars["close"].to_numpy(dtype=float)
-    ent = np.array([pd.Timestamp(t.entry_time) for t in trades], dtype="datetime64[ns]") if len(trades) else np.array([], dtype="datetime64[ns]")
-    exi = np.array([pd.Timestamp(t.exit_time) for t in trades], dtype="datetime64[ns]") if len(trades) else np.array([], dtype="datetime64[ns]")
-    iv = idx.tz_convert("UTC").tz_localize(None).values if idx.tz is not None else idx.values
+    iv = idx.tz_convert("UTC").tz_localize(None).to_numpy() if idx.tz is not None else idx.to_numpy()
     def to_naive(a):
         out = []
         for t in a:

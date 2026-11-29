@@ -3,20 +3,34 @@
 <head>
 <title>Objective Lab — T58 Quant Engine</title>
 {% include '_head_common.html' %}
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-  .ol{max-width:1100px;margin:0 auto;padding:20px 16px 80px}
-  .ol h1{font-size:26px;margin:0 0 4px}.ol .sub{color:#7b8794;margin:0 0 18px;max-width:70ch}
-  .ol-panel{border:1px solid rgba(127,140,155,.25);border-radius:16px;padding:18px;background:rgba(127,140,155,.06);margin-bottom:18px}
-  .ol-drop{border:2px dashed rgba(127,140,155,.5);border-radius:14px;padding:26px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
-  .ol-drop.on{border-color:#00b894;background:rgba(0,184,148,.08)}.ol-drop b{display:block;font-size:16px;margin-bottom:4px}
+  .ol{max-width:1120px;margin:0 auto;padding:20px 16px 90px;color:var(--text)}
+  .ol h1{font-size:28px;margin:0 0 6px;letter-spacing:-.01em}.ol .sub{color:var(--text-muted);margin:0 0 18px;max-width:72ch;line-height:1.55}
+  .ol-obj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin-bottom:18px}
+  .ol-obj div{border:1px solid var(--border-light);border-radius:14px;padding:12px 14px;background:var(--panel-2)}
+  .ol-obj b{display:block;font-size:13px;color:var(--teal);letter-spacing:.04em;margin-bottom:3px}.ol-obj span{font-size:13px;color:var(--text-muted);line-height:1.45}
+  .ol-panel{border:1px solid var(--border-light);border-radius:16px;padding:18px;background:var(--panel-2);margin-bottom:16px}
+  .ol-step{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-weight:700;font-size:15px}
+  .ol-step i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--teal);color:var(--on-teal,#04130e);display:inline-flex;align-items:center;justify-content:center;font-size:13px}
+  .ol-drop{border:2px dashed var(--border-light);border-radius:14px;padding:24px 14px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+  .ol-drop:hover,.ol-drop.on{border-color:var(--teal);background:rgba(var(--teal-rgb),.07)}.ol-drop b{display:block;font-size:16px;margin-bottom:4px}
+  .ol-drop small{color:var(--text-muted);font-size:12.5px}
+  .ol-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .ol-link{background:none;border:0;color:var(--teal);cursor:pointer;font:inherit;font-size:13px;padding:6px 0;text-decoration:underline}
   .ol-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
-  .ol label{display:block;font-size:12px;color:#7b8794;margin-bottom:3px}.ol input,.ol select{width:100%;padding:9px 10px;border-radius:10px;border:1px solid rgba(127,140,155,.35);background:transparent;color:inherit;font-size:15px}
-  .ol details{margin-top:12px}.ol summary{cursor:pointer;font-weight:600}
-  .ol-go{margin-top:14px;width:100%;padding:14px;border:0;border-radius:12px;background:#00b894;color:#fff;font-size:16px;font-weight:700;cursor:pointer}
-  .ol-go:disabled{opacity:.6;cursor:wait}.ol-err{color:#d64550;margin-top:10px;font-weight:600}
-  .ol-best{font-size:15px;margin:0 0 14px}.ol-tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-  .ol-tabs span{padding:6px 12px;border-radius:999px;background:rgba(127,140,155,.15);font-size:13px}
+  .ol label{display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px}
+  .ol input,.ol select{width:100%;min-height:44px;padding:9px 11px;border-radius:10px;border:1px solid var(--border-light);background:var(--panel-3);color:var(--text);font-size:15px}
+  .ol details{margin-top:12px}.ol summary{cursor:pointer;font-weight:600;font-size:14px;min-height:32px}
+  .ol-firm{margin-top:10px;font-size:13px;color:var(--text-muted);line-height:1.6}.ol-firm b{color:var(--text)}
+  .ol-go{margin-top:6px;width:100%;min-height:52px;padding:14px;border:0;border-radius:14px;background:var(--teal);color:var(--on-teal,#04130e);font-size:16px;font-weight:800;cursor:pointer}
+  .ol-go:disabled{opacity:.6;cursor:wait}.ol-go.alt{background:transparent;border:1px solid var(--teal);color:var(--teal)}
+  .ol-err{color:var(--coral);margin-top:10px;font-weight:600}
+  .ol-tabs{display:flex;gap:6px;margin:4px 0 14px;border-bottom:1px solid var(--border-light);overflow-x:auto}
+  .ol-tab{padding:10px 16px;border:0;background:none;color:var(--text-muted);font:inherit;font-weight:700;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;min-height:44px}
+  .ol-tab.on{color:var(--teal);border-bottom-color:var(--teal)}
+  .ol-best{font-size:15px;margin:0 0 14px}.ol-busy{color:var(--text-muted);padding:18px 0}
+  @media(max-width:560px){.ol h1{font-size:24px}.ol-panel{padding:14px}}
 </style>
 </head>
 <body>
@@ -25,52 +39,113 @@
 {% include '_sidebar.html' %}
 <div class="t58-main"><div class="ol">
 <h1>Objective Lab</h1>
-<p class="sub">Drop in a trade list or daily P&amp;L. The engine scores it three ways — pass an evaluation (A), get funded payouts (B), earn net profit (C) — against the firm rules below, with every gate shown.</p>
-<form id="olf" class="ol-panel" enctype="multipart/form-data">
-  <div class="ol-drop" id="drop"><b id="dropt">Choose a CSV or drop it here</b><span style="color:#7b8794;font-size:13px">Trades: entry_time, exit_time, pnl, commission &nbsp;·&nbsp; Daily: date, pnl</span>
-    <input type="file" name="file" id="file" accept=".csv,text/csv" style="display:none"></div>
-  <div class="ol-grid">
-    <div><label>Accuracy</label><select name="effort"><option value="fast">Quick preview</option><option value="standard">Full standard (10,000 paths)</option></select></div>
-    <div><label>Variants you tried</label><input type="number" name="n_trials" min="1" value="1"></div>
-    <div><label>Capital for Net Profit ($)</label><input type="number" name="capital" value="{{ firm.start_balance|int }}"></div>
-  </div>
-  <details><summary>Firm rules (reference firm preloaded)</summary>
-    <div class="ol-grid">
-      <div><label>Account size</label><input type="number" name="start_balance" value="{{ firm.start_balance|int }}"></div>
-      <div><label>Profit target $</label><input type="number" name="profit_target" value="{{ firm.profit_target|int }}"></div>
-      <div><label>Max drawdown $</label><input type="number" name="drawdown" value="{{ firm.drawdown|int }}"></div>
-      <div><label>Daily loss limit $</label><input type="number" name="daily_loss_limit" value="{{ (firm.daily_loss_limit or 0)|int }}"></div>
-      <div><label>Drawdown type</label><select name="drawdown_type"><option value="static">Static</option><option value="eod_trailing">End-of-day trailing</option><option value="intraday_trailing">Intraday trailing</option></select></div>
-      <div><label>Monthly fee $</label><input type="number" name="monthly_fee" value="{{ firm.monthly_fee|int }}"></div>
-      <div><label>Activation fee $</label><input type="number" name="activation_fee" value="{{ firm.activation_fee|int }}"></div>
-      <div><label>Profit split</label><input type="number" step="0.01" name="profit_split" value="{{ firm.profit_split }}"></div>
+<p class="sub">One strategy, three honest answers. Drop in a trade list and pick a firm: the engine scores it for passing an evaluation, collecting funded payouts and earning plain net profit, and tells you the position size each one wants.</p>
+<div class="ol-obj">
+  <div><b>A &middot; EVALUATION PASS</b><span>Does it hit the profit target before breaking a rule &mdash; fast and cheap?</span></div>
+  <div><b>B &middot; FUNDED PAYOUT</b><span>Does it pull real withdrawals out of a funded account, and keep doing it?</span></div>
+  <div><b>C &middot; NET PROFIT</b><span>Is the edge real after costs, out of sample, with no firm rules at all?</span></div>
+</div>
+
+<form id="olf" enctype="multipart/form-data" autocomplete="off">
+  <div class="ol-panel">
+    <div class="ol-step"><i>1</i> Your strategy's results</div>
+    <div class="ol-drop" id="drop" tabindex="0" role="button" aria-label="Choose a CSV file">
+      <b id="dropt">Drop a CSV here or tap to choose</b>
+      <small>Trade list: entry_time, exit_time, pnl, commission &nbsp;&middot;&nbsp; or daily P&amp;L: date, pnl</small>
+      <input type="file" name="file" id="file" accept=".csv,text/csv" style="display:none">
     </div>
-  </details>
-  <button class="ol-go" id="go" type="submit">Measure against A, B and C</button>
-  <div class="ol-err" id="err"></div>
+    <div class="ol-row"><button type="button" class="ol-link" id="sample">No file handy? Try a synthetic sample (demo data, not a real strategy)</button></div>
+  </div>
+
+  <div class="ol-panel">
+    <div class="ol-step"><i>2</i> Which firm's rules?</div>
+    <select id="preset" name="firm_preset" aria-label="Firm preset"><option value="">Reference firm ($50k, $3,000 target, $2,000 drawdown)</option></select>
+    <div class="ol-firm" id="firmsum"></div>
+    <details><summary>Edit the rules</summary>
+      <div class="ol-grid">
+        <div><label>Account size</label><input type="number" name="start_balance" id="f_start_balance" inputmode="decimal"></div>
+        <div><label>Profit target $</label><input type="number" name="profit_target" id="f_profit_target" inputmode="decimal"></div>
+        <div><label>Max drawdown $</label><input type="number" name="drawdown" id="f_drawdown" inputmode="decimal"></div>
+        <div><label>Daily loss limit $ (0 = none)</label><input type="number" name="daily_loss_limit" id="f_daily_loss_limit" inputmode="decimal"></div>
+        <div><label>Drawdown type</label><select name="drawdown_type" id="f_drawdown_type"><option value="static">Static</option><option value="eod_trailing">End-of-day trailing</option><option value="intraday_trailing">Intraday trailing</option></select></div>
+        <div><label>Evaluation fee $</label><input type="number" name="eval_fee_fixed" id="f_eval_fee_fixed" inputmode="decimal"></div>
+        <div><label>Monthly fee $</label><input type="number" name="monthly_fee" id="f_monthly_fee" inputmode="decimal"></div>
+        <div><label>Activation fee $</label><input type="number" name="activation_fee" id="f_activation_fee" inputmode="decimal"></div>
+        <div><label>Profit split (0.9 = 90%)</label><input type="number" step="0.01" name="profit_split" id="f_profit_split" inputmode="decimal"></div>
+      </div>
+    </details>
+  </div>
+
+  <div class="ol-panel">
+    <div class="ol-step"><i>3</i> How careful should the test be?</div>
+    <div class="ol-grid">
+      <div><label>Accuracy</label><select name="effort"><option value="fast">Quick preview (seconds)</option><option value="standard">Full standard (10,000 paths, can take minutes)</option></select></div>
+      <div><label>Variants you tried before this one</label><input type="number" name="n_trials" min="1" value="1" inputmode="numeric"></div>
+      <div><label>Capital for Net Profit ($)</label><input type="number" name="capital" id="f_capital" inputmode="decimal"></div>
+    </div>
+    <div class="ol-row" style="margin-top:14px;flex-direction:column">
+      <button class="ol-go" id="go" type="submit">Score it for A, B and C</button>
+      <button class="ol-go alt" id="gosize" type="button">Find the best position size for each</button>
+    </div>
+    <div class="ol-err" id="err" role="alert"></div>
+  </div>
 </form>
-<div id="out"></div>
+
+<div id="out" aria-live="polite"></div>
 </div></div></div>
+
 <script>
 (function(){
-  var f=document.getElementById('file'),d=document.getElementById('drop'),t=document.getElementById('dropt');
-  d.onclick=function(){f.click()};
-  f.onchange=function(){if(f.files[0])t.textContent=f.files[0].name};
+  var $=function(i){return document.getElementById(i)}, FIRMS={}, REF=null, F=['start_balance','profit_target','drawdown','daily_loss_limit','drawdown_type','eval_fee_fixed','monthly_fee','activation_fee','profit_split'];
+  var f=$('file'),d=$('drop'),t=$('dropt'),sampleFile=null;
+  function chosen(){return sampleFile||f.files[0]}
+  d.onclick=function(){f.click()};d.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();f.click()}};
+  f.onchange=function(){sampleFile=null;if(f.files[0])t.textContent=f.files[0].name};
   ['dragover','dragenter'].forEach(function(e){d.addEventListener(e,function(ev){ev.preventDefault();d.classList.add('on')})});
   ['dragleave','drop'].forEach(function(e){d.addEventListener(e,function(ev){ev.preventDefault();d.classList.remove('on')})});
-  d.addEventListener('drop',function(ev){if(ev.dataTransfer.files[0]){f.files=ev.dataTransfer.files;t.textContent=f.files[0].name}});
-  document.getElementById('olf').onsubmit=function(ev){
-    ev.preventDefault();var b=document.getElementById('go'),er=document.getElementById('err');er.textContent='';
-    if(!f.files[0]){er.textContent='Choose a CSV first.';return}
-    b.disabled=true;b.textContent='Measuring… this can take up to a minute';
-    fetch('/api/objectives/run',{method:'POST',body:new FormData(ev.target)}).then(function(r){return r.json()}).then(function(j){
-      b.disabled=false;b.textContent='Measure against A, B and C';
-      if(!j.ok){er.textContent=j.error||'Failed';return}
-      var bf=j.best_fit||{},o=document.getElementById('out');
-      o.innerHTML=(bf.objective?'<p class="ol-best">Best fit: <b>Objective '+bf.objective+'</b> — '+bf.verdict+' (T58 '+bf.score+')</p>':'')+j.html;
-      o.scrollIntoView({behavior:'smooth'});
-    }).catch(function(e){b.disabled=false;b.textContent='Measure against A, B and C';er.textContent='Request failed: '+e});
+  d.addEventListener('drop',function(ev){if(ev.dataTransfer.files[0]){f.files=ev.dataTransfer.files;sampleFile=null;t.textContent=f.files[0].name}});
+
+  // ---- synthetic demo file: ~3 years of daily P&L (clearly labelled; never a real strategy)
+  $('sample').onclick=function(){
+    var r=mulberry(58),rows=['date,pnl'],day=new Date(Date.UTC(2021,0,4)),n=0;
+    while(n<780){var w=day.getUTCDay();if(w>0&&w<6){var z=0;for(var i=0;i<12;i++)z+=r();z-=6;rows.push(day.toISOString().slice(0,10)+','+(28+z*150).toFixed(2));n++}day=new Date(day.getTime()+864e5)}
+    sampleFile=new File([rows.join('\n')],'synthetic_sample_daily_pnl.csv',{type:'text/csv'});t.textContent='Synthetic sample: 780 days, demo data only';
   };
+  function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
+  // ---- firm presets
+  function fill(p){F.forEach(function(k){var el=$('f_'+k);if(el)el.value=(p[k]==null?'':p[k])});$('f_capital').value=p.start_balance;summ(p)}
+  function summ(p){
+    var m=function(v){return v==null?'none':'$'+Number(v).toLocaleString()};
+    $('firmsum').innerHTML='Target <b>'+m(p.profit_target)+'</b> &middot; drawdown <b>'+m(p.drawdown)+'</b> ('+String(p.drawdown_type||'').replace('_',' ')+') &middot; daily loss <b>'+m(p.daily_loss_limit||null)+'</b> &middot; split <b>'+Math.round((p.profit_split||0)*100)+'%</b>';
+  }
+  fetch('/api/objectives/firms').then(function(r){return r.json()}).then(function(j){
+    if(!j.ok)return;REF=j.reference;var sel=$('preset'),groups={};
+    j.firms.forEach(function(x){FIRMS[x.key]=x.profile;(groups[x.firm]=groups[x.firm]||[]).push(x)});
+    Object.keys(groups).sort().forEach(function(g){var og=document.createElement('optgroup');og.label=g;groups[g].forEach(function(x){var o=document.createElement('option');o.value=x.key;o.textContent=x.label;og.appendChild(o)});sel.appendChild(og)});
+    fill(REF);
+  }).catch(function(){});
+  $('preset').onchange=function(){fill(FIRMS[this.value]||REF||{})};
+
+  // ---- run
+  function body(){var fd=new FormData($('olf'));fd.delete('file');fd.append('file',chosen());return fd}
+  function busy(msg,btn){$('err').textContent='';$('go').disabled=$('gosize').disabled=true;btn.dataset.l=btn.textContent;btn.textContent=msg}
+  function idle(){[$('go'),$('gosize')].forEach(function(b){b.disabled=false;if(b.dataset.l)b.textContent=b.dataset.l})}
+  function post(url,btn,msg,done){
+    if(!chosen()){$('err').textContent='Choose a CSV first, or try the synthetic sample.';return}
+    busy(msg,btn);$('out').innerHTML='<div class="ol-busy">Working&hellip; the engine is replaying the firm\'s rules on thousands of simulated paths.</div>';
+    fetch(url,{method:'POST',body:body()}).then(function(r){return r.json()}).then(function(j){idle();if(!j.ok){$('out').innerHTML='';$('err').textContent=j.error||'Failed';return}done(j);$('out').scrollIntoView({behavior:'smooth',block:'start'})})
+      .catch(function(e){idle();$('out').innerHTML='';$('err').textContent='Request failed: '+e});
+  }
+  var HTML={verdicts:'',size:''};
+  function show(which){HTML.cur=which;document.querySelectorAll('.ol-tab').forEach(function(b){b.classList.toggle('on',b.dataset.k===which)});$('pane').innerHTML=HTML[which]||'<div class="ol-busy">Not run yet.</div>'}
+  function shell(bf){
+    $('out').innerHTML=(bf&&bf.objective?'<p class="ol-best">Best fit: <b>Objective '+bf.objective+'</b> &mdash; '+bf.verdict+' (T58 '+bf.score+')</p>':'')+
+      '<div class="ol-tabs" role="tablist"><button type="button" class="ol-tab" data-k="verdicts">Verdicts</button><button type="button" class="ol-tab" data-k="size">Best size</button></div><div id="pane"></div>';
+    document.querySelectorAll('.ol-tab').forEach(function(b){b.onclick=function(){show(b.dataset.k)}});
+  }
+  $('olf').onsubmit=function(ev){ev.preventDefault();post('/api/objectives/run',$('go'),'Scoring… quick preview takes seconds, full standard minutes',function(j){HTML.verdicts=j.html;shell(j.best_fit);show('verdicts')})};
+  $('gosize').onclick=function(){post('/api/objectives/size',$('gosize'),'Sweeping sizes…',function(j){HTML.size=j.html;if(!$('pane'))shell(null);show('size')})};
 })();
 </script>
 </body></html>

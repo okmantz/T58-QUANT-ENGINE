@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-29 - Objective Lab redesign, per-objective size sweep, three-verdict strip, real-frame time-index fix, strategy audit harness
+- **Objective Lab** (`/objectives`, `objective_lab.html`): rebuilt as three steps (pick a firm, add trades or bars, read the verdicts). Firm preset dropdown fills every rule field; a sample-CSV generator; "Score it for A, B and C" and "Find the best position size for each" buttons; Verdicts and Best size tabs; mobile friendly. New `GET /api/objectives/firms` and `POST /api/objectives/size`.
+- **Size sweep** (`app/objective_engine/sizing.py`, PDF section 11 step 6): sizes the same strategy separately for A (max ROES), B (ruin <= 25% on the post-payout buffer) and C (20% of K at the MC95 drawdown). Results are labelled screening. Adds a lesson line when the best sizes differ by 1.25x or more.
+- **Three-verdict strip** (`report.py`, PDF section 11 step 8): one row of A / B / C verdicts with reason codes and headline numbers above the gate tables. Objective A's headline also shows P(daily-loss breach) and DLX.
+- **Fixed: the objective engine silently degraded on real app frames.** The app's bars are a RangeIndex plus a `timestamp` column; the engine assumed a DatetimeIndex. Effects were an AttributeError, 1970 market closes and a null permutation p, all swallowed by the pipeline hook. New `ensure_time_index` (adapters), applied in the hook, permutation, sessions and market closes. Pandas 4 deprecations (`.values`, `dayofweek`) removed; the objective tests run clean with warnings as errors.
+- **Audit harness** (`scripts/audit_strategies.py`): runs every shipped strategy through the backtest and the objective suite; reports OK, FEW_TRADES, NO_DATA, SUITE_ERROR, UNSUPPORTED or CRASH; retries at larger fixed risk only when sizing rounded every entry to 0 contracts. Exit 1 on a crash.
+- **Tests**: `tests/objective_engine/test_sizing.py`, `test_time_index.py`, `tests/web/test_objective_lab_routes.py`.
+- **Audit result**: 15 of 16 shipped strategy files score end to end; `T58FinalBotAB_Basket_1m_v1.pine` is a TradingView-only port the in-app parser rejects with a clear message. All 90 bot tests and the fast lane (1016 passed, 7 skipped) pass.
+
 ## 2026-11-26 - hard gates, same-days replay, research ledger, agent desk, lifecycle fix, design layer
 - **Cliff gate** (`app/validation/cliff_gate.py`): every one-step parameter neighbour must stay profitable after costs, or READY is capped at MARGINAL. Uses the optimizer's own neighbourhood probe as a free pre-screen when its fitness is an R edge, then measures the neighbours with the real engine. Demote-only; unmeasurable = no cap.
 - **Independent events** (`app/validation/independent_events.py`): basket and pooled runs also need `min_independent_events_for_ready` (150) independent trading-day events; the pooled promotion step enforces the same floor (`pooled_min_independent_events`). Added as a gate in the gate vector (`events`).

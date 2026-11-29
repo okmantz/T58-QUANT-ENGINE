@@ -10,15 +10,28 @@ from .daypath import DayPaths, from_bars, from_daily_pnl, from_trades
 from .firm import FirmProfile, REFERENCE_FIRM, from_prop_rules
 
 
+def ensure_time_index(bars: Optional[pd.DataFrame]) -> Optional[pd.DataFrame]:
+    """The app's standardized bar frame (app.data.importer) has an integer index and a ``timestamp`` COLUMN; the objective engine reads timestamps
+    from the INDEX. Returns the same frame when it is already time-indexed, otherwise a view indexed by ``timestamp`` (UTC when naive). Before
+    2026-11-29 the engine assumed a DatetimeIndex: with the real frame the session calendar raised, the market-regime closes came out dated 1970
+    and the permutation test returned nothing, and the pipeline hook swallowed all of it."""
+    if bars is None or isinstance(bars.index, pd.DatetimeIndex):
+        return bars
+    if "timestamp" in bars.columns:
+        ts = pd.to_datetime(bars["timestamp"], utc=True)
+        return bars.set_axis(pd.DatetimeIndex(ts), axis=0)          # shallow: a 2-million-row frame is not copied
+    raise ValueError("bar frame has neither a DatetimeIndex nor a 'timestamp' column")
+
+
 def sessions_from_bars(bars: pd.DataFrame, tz: str = "America/Chicago", roll_hour: int = 17) -> np.ndarray:
     """Every futures session date present in a bar frame (shifted so the 17:00 roll opens the next session)."""
-    idx = bars.index
+    idx = ensure_time_index(bars).index
     if idx.tz is None:
         idx = idx.tz_localize("UTC")
     loc = idx.tz_convert(tz)
     shifted = loc + pd.to_timedelta((loc.hour >= roll_hour).astype(int), unit="D")
     days = pd.DatetimeIndex(shifted.normalize().tz_localize(None).unique())
-    days = days[days.dayofweek < 5]
+    days = days[days.day_of_week < 5]
     return days.sort_values().to_numpy().astype("datetime64[D]")
 
 
@@ -53,4 +66,4 @@ def firm_from_rules(rules: Any, **fees) -> FirmProfile:
     return from_prop_rules(rules, **fees)
 
 
-__all__ = ["days_from_trades", "days_from_result", "days_from_daily_pnl", "firm_from_rules", "sessions_from_bars", "REFERENCE_FIRM", "FirmProfile"]
+__all__ = ["ensure_time_index", "days_from_trades", "days_from_result", "days_from_daily_pnl", "firm_from_rules", "sessions_from_bars", "REFERENCE_FIRM", "FirmProfile"]

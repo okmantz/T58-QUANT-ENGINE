@@ -66,3 +66,7 @@ Generated from `app/objectives.py` (`DIRECTIVES`, `ENGINE_DIRECTIVE`). Edit the 
 ## ENGINE DIRECTIVE
 
 Each objective must have its own independent strategy discovery, optimization, portfolio construction, position-sizing logic, risk governor, scoring system, and selection criteria. Never optimize a strategy for one objective using another objective's priorities. A strategy that is excellent at passing an evaluation may be unsuitable for payouts or live compounding. Strategies must be judged exclusively by how effectively they accomplish their assigned mission.
+
+## Sizing per objective (PDF section 11 step 6)
+
+`app/objective_engine/sizing.py` sweeps position size on a grid (0.25x to 4x) separately for each objective: A picks the size with the highest ROES that stays feasible, B the size with the best ENP_H whose ruin stays <= 25% on the post-payout buffer, C the largest size whose MC95 drawdown stays within 20% of capital. A strategy's best size for one objective is not its best for another. Results are screening estimates, not a replacement for the full bounds in the verdict. API: `POST /api/objectives/size`; UI: Objective Lab, "Best size" tab.

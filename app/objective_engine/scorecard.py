@@ -164,7 +164,8 @@ def scorecard_a(a: dict, firm, *, plateau: Optional[dict] = None, stress: Option
     strength = (a["roes"] / 6.0) if math.isfinite(a["roes"]) else 1.0
     return {"objective": "A", "name": "Evaluation Pass", "verdict": verdict, "score": t58_score(gates, strength, verdict), "gates": gates, "disqualifiers": disq,
             "primary": {"name": "ROES", "value": a["roes"]}, "rank_key": [a["roes"], -(a.get("median_days_to_pass") or 1e9)], "notes": notes,
-            "headline": {"P_pass": a["p_pass"], "P_pass_LB": a.get("p_pass_lower"), "ROES": a["roes"], "C_pass": a["c_pass"], "median_days": a.get("median_days_to_pass")}}
+            "headline": {"P_pass": a["p_pass"], "P_pass_LB": a.get("p_pass_lower"), "ROES": a["roes"], "C_pass": a["c_pass"], "median_days": a.get("median_days_to_pass"),
+                         "P_daily_loss_breach": a.get("p_daily_loss_breach"), "DLX": a.get("dlx")}}
 
 
 # =====================================================================================================================

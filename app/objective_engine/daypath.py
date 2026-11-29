@@ -185,6 +185,11 @@ def from_daily_pnl(daily: pd.Series | Sequence[float], dates=None, *, costs: Seq
     return dp
 
 
+def _naive_utc(x: pd.DatetimeIndex) -> np.ndarray:
+    """UTC wall-clock datetime64 values of a (possibly tz-aware) DatetimeIndex, without the deprecated ``DatetimeIndex.values``."""
+    return x.tz_convert("UTC").tz_localize(None).to_numpy() if x.tz is not None else x.to_numpy()
+
+
 def _trade_arrays(trades: Sequence[Any]) -> dict:
     from app.prop.excursions import trade_excursions
     ex = trade_excursions(list(trades))
@@ -229,7 +234,7 @@ def from_trades(trades: Sequence[Any], *, sessions: Sequence | None = None, tz: 
     measured = ta["measured"]
     quality = "trade_excursion" if measured >= 0.95 else "closed_only"
     close = np.zeros(nd); high = np.zeros(nd); low = np.zeros(nd); maxdd = np.zeros(nd); ntr = np.zeros(nd, dtype=int); cday = np.zeros(nd)
-    order = np.argsort(ta["entry"].values, kind="stable")
+    order = np.argsort(_naive_utc(ta["entry"]), kind="stable")
     by_day: dict = {}
     for i in order:
         by_day.setdefault(int(day_idx[i]), []).append(int(i))
@@ -305,8 +310,9 @@ def from_bars(trades: Sequence[Any], bars: pd.DataFrame, *, point_value: float, 
     cost = ta["cost"] + extra_cost_per_trade
     ntr_bar = np.zeros(nb, dtype=int)
     cost_bar = np.zeros(nb)
-    ent_i = np.searchsorted(idx.values, ta["entry"].tz_convert(idx.tz).values if (idx.tz is not None and ta["entry"].tz is not None) else ta["entry"].values)
-    exi_i = np.searchsorted(idx.values, ta["exit"].tz_convert(idx.tz).values if (idx.tz is not None and ta["exit"].tz is not None) else ta["exit"].values)
+    iv = _naive_utc(idx)
+    ent_i = np.searchsorted(iv, _naive_utc(ta["entry"]))
+    exi_i = np.searchsorted(iv, _naive_utc(ta["exit"]))
     for k, t in enumerate(trades):
         e, x = int(ent_i[k]), int(exi_i[k])
         e = min(max(e, 0), nb - 1); x = min(max(x, e), nb - 1)

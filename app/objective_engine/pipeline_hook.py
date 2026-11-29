@@ -11,7 +11,7 @@ from typing import Any, Callable, Optional
 
 import numpy as np
 
-from .adapters import days_from_trades, firm_from_rules
+from .adapters import days_from_trades, ensure_time_index, firm_from_rules
 from .jsonsafe import to_jsonable
 from .suite import run_objective_suite
 from .report import suite_dict, suite_html
@@ -49,6 +49,7 @@ def _market_daily_close(df):
     """One close per session (Chicago 17:00 roll) from the bar frame, for MARKET volatility regimes (document 9.2)."""
     try:
         import pandas as pd
+        df = ensure_time_index(df)
         idx = pd.DatetimeIndex(df.index)
         idx = idx.tz_convert("America/Chicago") if idx.tz is not None else idx.tz_localize("UTC").tz_convert("America/Chicago")
         sess = (idx + pd.Timedelta(hours=7)).normalize()          # 17:00 local -> next session date
@@ -115,18 +116,19 @@ def build_objective_suite(trades, prop_rules, df, *, dev_df=None, unseen_trades=
         holdout = None
         dev_trades = list(trades)
         uses = 0
-        if dev_df is not None and df is not None and unseen_trades is not None and len(unseen_trades) >= 30 and len(dev_df) < len(df):
-            cut = dev_df.index[-1]
+        tdf, tdev = ensure_time_index(df), ensure_time_index(dev_df)     # time-indexed views for the calendar / cut logic; strategies re-run on the raw frames
+        if tdev is not None and tdf is not None and unseen_trades is not None and len(unseen_trades) >= 30 and len(tdev) < len(tdf):
+            cut = tdev.index[-1]
             import pandas as pd
             cut_naive = pd.Timestamp(cut).tz_convert("UTC").tz_localize(None) if pd.Timestamp(cut).tzinfo is not None else pd.Timestamp(cut)
             dev_trades = [t for t in trades if _entry_ts(t) <= cut_naive]
-            dev_days = days_from_trades(dev_trades, bars=dev_df, firm=firm)
-            hold_bars = df.loc[df.index > cut]
+            dev_days = days_from_trades(dev_trades, bars=tdev, firm=firm)
+            hold_bars = tdf.loc[tdf.index > cut]
             holdout = days_from_trades(list(unseen_trades), bars=hold_bars, firm=firm)
             uses = open_holdout(strategy_key, "ABC", holdout.dates)["uses"]
             days = dev_days
         else:
-            days = days_from_trades(dev_trades, bars=df, firm=firm)
+            days = days_from_trades(dev_trades, bars=tdf, firm=firm)
         tc = trial_count(strategy_key)
         perm_bars = dev_df if (dev_df is not None and holdout is not None) else df
         perm_p = _permutation_p(dev_trades, perm_bars, prop_rules, strategy, seed, log)
