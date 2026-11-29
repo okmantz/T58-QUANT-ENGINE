@@ -310,6 +310,13 @@ def _metric_value(stats: dict, metric: str, trades: list | None = None, prop_rul
     if metric == "eval_pass_probability" and prop_rules is not None:
         from app.monte_carlo.engine import eval_pass_probability_for_trades
         return eval_pass_probability_for_trades(trades or [], prop_rules, mc_cfg)
+    if metric in ("objective_a_roes", "objective_b_enp", "objective_c_calmar"):
+        # 2026-11-28: the objective engine's primary metric per fold (it is not a key of the stats dict, so the generic read below would
+        # score every fold 0.0). A and B need the firm's rules; C does not.
+        if prop_rules is not None or metric == "objective_c_calmar":
+            from app.objective_engine.fitness import objective_fitness
+            v = objective_fitness(trades or [], prop_rules, {"objective_a_roes": "A", "objective_b_enp": "B", "objective_c_calmar": "C"}[metric])
+            return float(v) if math.isfinite(v) else 0.0
     if metric == "mean_r":
         # 2026-10-20: the quantity that defines an edge. Mean R per trade from the fold's own trades; falls back to
         # the backtest statistics' average_r when no trade carries a planned risk.
@@ -458,7 +465,7 @@ def run_walk_forward(
     """
     from app.backtest.engine import run_backtest
 
-    if metric == "eval_pass_probability" and prop_rules is None:
+    if metric in ("eval_pass_probability", "objective_a_roes", "objective_b_enp") and prop_rules is None:
         # Can't run a per-fold Monte Carlo without prop rules -- fall
         # back to a reported metric rather than silently scoring every
         # fold 0.0. Callers doing prop-firm work should pass prop_rules.
@@ -729,7 +736,7 @@ def parameter_neighborhood_robustness(
         prop_summary = summarize_single_run(single_run)
         # trades are passed so edge-based metrics (edge_lb_r / mean_r) can be scored; before 2026-10-25 they were not, and an edge
         # metric scored -inf for every neighbour, which made every robustness check read 'unstable'.
-        fitness = compute_fitness(bt.statistics.to_dict(), prop_summary, mc, fitness_metric, trades=bt.trades)
+        fitness = compute_fitness(bt.statistics.to_dict(), prop_summary, mc, fitness_metric, trades=bt.trades, prop_rules=prop_rules)
         return fitness if math.isfinite(fitness) else float("-inf")
 
     baseline_fitness = _fitness_for(build_strategy_from_spec(candidate_spec, tmp_dir))

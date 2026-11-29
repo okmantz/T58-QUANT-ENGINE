@@ -1014,7 +1014,7 @@ def _stage2_task(
         single_run = simulate_account(pnls, dates, prop_rules, reset_on_breach=reset_on_breach)
         mc = run_monte_carlo(bt.trades, prop_rules, mc_cfg)
         prop_summary = summarize_single_run(single_run)
-        fitness = compute_fitness(stats, prop_summary, mc, fitness_metric, trades=bt.trades)
+        fitness = compute_fitness(stats, prop_summary, mc, fitness_metric, trades=bt.trades, prop_rules=prop_rules)
         return {
             **base, "statistics": stats,
             "prop_summary": prop_summary, "fitness": fitness,
@@ -1123,7 +1123,7 @@ def _stage3_task(candidate_id: str, spec: dict, cfg: dict) -> dict:
         "median_drawdown_pct": mc_result.median_drawdown_pct,
         "n_simulations": mc_result.n_simulations,
     }
-    fitness = compute_fitness(stats, prop_summary, mc_result, cfg["fitness_metric"], trades=bt.trades)
+    fitness = compute_fitness(stats, prop_summary, mc_result, cfg["fitness_metric"], trades=bt.trades, prop_rules=prop_rules)
 
     cost_ladder = compute_cost_ladder(bt.trades)
 

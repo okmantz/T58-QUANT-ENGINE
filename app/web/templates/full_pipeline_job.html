@@ -102,6 +102,10 @@
     <div class="stat"><div class="label">Risk of ruin</div><div class="value" id="s-ror">-</div></div>
     <div class="stat"><div class="label">Elapsed</div><div class="value" id="s-elapsed">-</div></div>
   </div>
+  <div class="wf" id="s-objectives" hidden>
+    <div class="wf-head"><b>Objectives A &middot; B &middot; C</b><span id="ob-headline"></span></div>
+    <div id="ob-body"></div>
+  </div>
   <div class="wf" id="s-lifecycle" hidden>
     <div class="wf-head"><b id="lc-title">Account lifecycle</b><span id="lc-headline"></span></div>
     <div id="lc-body" style="font-size:13px;line-height:1.5"></div>
@@ -328,6 +332,14 @@ function STAGE(v){ return ({'FORWARD-TEST CANDIDATE':'FORWARD-TEST CANDIDATE','L
             document.getElementById('s-ror').textContent = fmt(s.risk_of_ruin_pct, 1) + '%';
             document.getElementById('s-elapsed').textContent = fmt(s.elapsed_seconds, 0) + 's';
 
+            (function (s) {
+              const ob = document.getElementById('s-objectives');
+              if (s.objective_suite_html) {
+                ob.hidden = false; document.getElementById('ob-body').innerHTML = s.objective_suite_html;
+                const h = s.objective_headline || {};
+                document.getElementById('ob-headline').textContent = h.objective ? ('Objective ' + h.objective + ': ' + h.verdict + ' \u00b7 T58 ' + h.score) : '';
+              }
+            })(s);
             (function (s) {
               const box = document.getElementById('s-lifecycle'), body = document.getElementById('lc-body');
               const lc = s.lifecycle, np = s.net_profit_test;

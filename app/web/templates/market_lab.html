@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Market Lab — T58 Quant Engine</title>
+{% include '_head_common.html' %}
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  .ml{max-width:1100px;margin:0 auto;padding:20px 16px 80px}.ml h1{font-size:26px;margin:0 0 4px}.ml .sub{color:#7b8794;max-width:72ch;margin:0 0 18px}
+  .ml-panel{border:1px solid rgba(127,140,155,.25);border-radius:16px;padding:18px;background:rgba(127,140,155,.06);margin-bottom:18px}
+  .ml label{display:block;font-size:12px;color:#7b8794;margin-bottom:3px}.ml select,.ml input[type=number]{width:100%;padding:9px 10px;border-radius:10px;border:1px solid rgba(127,140,155,.35);background:transparent;color:inherit;font-size:15px}
+  .ml-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+  .ml-dept{border:1px solid rgba(127,140,155,.25);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+  .ml-dept b{display:block;font-size:14px}.ml-dept span{font-size:12px;color:#7b8794}.ml-dept input{margin-top:3px}
+  .ml-go{margin-top:14px;width:100%;padding:14px;border:0;border-radius:12px;background:#00b894;color:#fff;font-size:16px;font-weight:700;cursor:pointer}.ml-go:disabled{opacity:.6}
+  .ml-log{font:12px/1.5 ui-monospace,monospace;color:#7b8794;margin-top:10px;white-space:pre-wrap}.ml-err{color:#d64550;font-weight:600;margin-top:8px}
+  .ml-f{border:1px solid rgba(127,140,155,.25);border-radius:12px;padding:12px 14px;margin-bottom:10px}.ml-f h4{margin:0 0 4px;font-size:15px}
+  .ml-badge{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;margin-right:6px;color:#fff}
+  .LEAD{background:#1f9d6b}.PROMISING{background:#2f80ed}.WEAK{background:#c28a1a}.UNDERPOWERED{background:#7b8794}.REJECTED{background:#9aa5b1}
+  .ml-m{font-size:13px;color:#52606d}.ml-btn{margin-top:6px;padding:6px 12px;border-radius:8px;border:1px solid rgba(127,140,155,.4);background:transparent;color:inherit;cursor:pointer;font-size:13px}
+  pre.ml-spec{white-space:pre-wrap;font-size:12.5px;background:rgba(127,140,155,.1);padding:10px;border-radius:8px}
+</style>
+</head>
+<body>
+{% set active_page = active_page|default('market_lab') %}
+<div class="t58-shell">{% include '_sidebar.html' %}
+<div class="t58-main"><div class="ml">
+<h1>Market Lab</h1>
+<p class="sub">Start from the market, not a strategy. Eight research departments look for repeatable behaviour in your data, correct for how many things they tried, and judge every result on a holdout they never saw. Rejected ideas are saved too, so nothing is rediscovered.</p>
+<div class="ml-panel">
+  <div class="ml-grid">
+    <div><label>Dataset</label><select id="ds">{% for d in datasets %}<option>{{ d }}</option>{% endfor %}</select></div>
+    <div><label>Second market (for cross-market)</label><select id="peer"><option value="">None</option>{% for d in datasets %}<option>{{ d }}</option>{% endfor %}</select></div>
+    <div><label>Round-trip cost (points)</label><input type="number" id="cost" step="0.05" min="0" value="0.5"></div>
+  </div>
+  <div class="ml-grid" style="margin-top:12px">
+    {% for d in depts %}<label class="ml-dept"><input type="checkbox" class="dp" value="{{ d.key }}" checked><div><b>{{ d.label }}</b><span>{{ d.mechanism }}{% if d.needs %} <i>(needs {{ d.needs }})</i>{% endif %}</span></div></label>{% endfor %}
+  </div>
+  <button class="ml-go" id="go">Investigate</button><div class="ml-err" id="err"></div><div class="ml-log" id="log"></div>
+</div>
+<div id="out"></div>
+<div class="ml-panel"><b>Research knowledge base</b><div class="ml-m" id="kb">Loading…</div></div>
+</div></div></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function f3(x){return x==null?'-':Number(x).toFixed(3)}
+  function kb(){fetch('/api/market-lab/knowledge').then(function(r){return r.json()}).then(function(k){
+    $('kb').innerHTML=k.n_records+' behaviours recorded over '+k.n_runs+' runs · '+k.leads.length+' leads · '+k.promising.length+' promising · '+k.rejected+' rejected · '+k.unexplored.length+' department×market cells unexplored'})}
+  kb();
+  function render(res){
+    var h='<div class="ml-panel"><b>'+esc(res.instrument)+'</b> · '+res.n_sessions+' sessions ('+res.first+' → '+res.last+') · '+Object.keys(res.counts).map(function(k){return res.counts[k]+' '+k.toLowerCase()}).join(' · ');
+    var sk=Object.keys(res.skipped_departments||{});if(sk.length)h+='<div class="ml-m">Skipped: '+sk.map(function(k){return esc(k)+' ('+esc(res.skipped_departments[k])+')'}).join('; ')+'</div>';
+    h+='</div>';
+    res.findings.forEach(function(f,i){
+      h+='<div class="ml-f"><h4><span class="ml-badge '+f.verdict+'">'+f.verdict+'</span>'+esc(f.behavior.replace(/_/g,' '))+'</h4>'
+       +'<div class="ml-m">'+esc(f.dept)+' · best horizon '+f.best_horizon_min+' min · '+f.event_days+' event days · discovery mean '+f3(f.discovery.mean)+' pts (q '+f3(f.q_value)+') · holdout '+f3(f.holdout.mean)+' · net of cost '+f3(f.net_discovery.mean)+'</div>'
+       +(f.reasons.length?'<div class="ml-m">'+esc(f.reasons.join('; '))+'</div>':'')
+       +((f.verdict=='LEAD'||f.verdict=='PROMISING')&&f.kind=='drift'?'<button class="ml-btn" data-i="'+i+'">Turn into a strategy spec</button><div id="sp'+i+'"></div>':'')+'</div>'});
+    $('out').innerHTML=h;window._ml=res;
+    document.querySelectorAll('.ml-btn').forEach(function(b){b.onclick=function(){var i=+b.dataset.i;
+      fetch('/api/market-lab/spec',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({finding:res.findings[i],instrument:res.instrument})}).then(function(r){return r.json()}).then(function(j){
+        $('sp'+i).innerHTML=j.ok?'<pre class="ml-spec">'+esc(j.spec.rule+'\nHold: '+j.spec.hold_minutes+' min\nWhy it might work: '+j.spec.mechanism+'\nNext: '+j.spec.next_steps.join(' → '))+'</pre>':'<div class="ml-err">'+esc(j.error)+'</div>'})}});
+    kb();
+  }
+  $('go').onclick=function(){
+    var d=[].slice.call(document.querySelectorAll('.dp:checked')).map(function(x){return x.value});$('err').textContent='';
+    $('go').disabled=true;$('go').textContent='Investigating…';
+    fetch('/api/market-lab/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dataset:$('ds').value,peer_dataset:$('peer').value,departments:d,cost_points:$('cost').value})})
+    .then(function(r){return r.json()}).then(function(j){
+      if(!j.ok){$('err').textContent=j.error;$('go').disabled=false;$('go').textContent='Investigate';return}
+      (function poll(){fetch('/api/market-lab/job/'+j.job_id).then(function(r){return r.json()}).then(function(s){
+        $('log').textContent=(s.log||[]).join('\n');
+        if(!s.done){setTimeout(poll,1500);return}
+        $('go').disabled=false;$('go').textContent='Investigate';
+        if(s.error){$('err').textContent=s.error;return}render(s.result)})})();
+    }).catch(function(e){$('err').textContent=String(e);$('go').disabled=false;$('go').textContent='Investigate'});
+  };
+})();
+</script></body></html>

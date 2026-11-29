@@ -86,6 +86,8 @@ from app.ai.research_loop import ResearchLoopConfig, ResearchLoopRunner
 from app.backtest.engine import run_backtest, run_holdout_comparison
 from app.backtest.risk import RiskConfig as _BaseRiskConfig, suggest_pip_size, with_prop_safety_defaults
 from app.web.discover_routes import discover_bp
+from app.web.objective_routes import objective_bp
+from app.web.market_lab_routes import market_lab_bp
 from app.web.accuracy_form import (
     accuracy_bp, describe_simulation_text, full_risk_kwargs, harden_risk_config,
     prop_rules_from_form, risk_config_from_request as _risk_from_request,
@@ -1145,6 +1147,8 @@ from app.web.suite_routes import suite_bp  # noqa: E402
 app.register_blueprint(suite_bp)
 app.register_blueprint(accuracy_bp)
 app.register_blueprint(discover_bp)
+app.register_blueprint(objective_bp)
+app.register_blueprint(market_lab_bp)
 # Risk Sweep -- run_risk_sweep (app/optimize/risk_sweep.py) was already
 # fully implemented and tested but had no route calling it; see
 # app/web/risk_sweep_routes.py's module docstring.
@@ -7408,6 +7412,7 @@ def full_pipeline_batch_job_status(job_id):
 
 
 @app.route("/full-pipeline")
+@app.route("/test-engine")   # 2026-11: the Full Pipeline is now called the Test Engine; both URLs serve the same page
 def full_pipeline_form():
     saved_ai = load_ollama_settings()
     # v9.7: Previous runs list in the preview-style shell (same source as
@@ -7662,6 +7667,9 @@ def full_pipeline_job_status(job_id):
             # 2026-11-07: account lifecycle (prop mode, default) or net-profit test (live-account mode) -- see app.prop.lifecycle.
             "objective_mode": ((getattr(result, "audit_evidence", None) or {}).get("objective_mode") or "prop_lifecycle"),
             "lifecycle": (getattr(result, "audit_evidence", None) or {}).get("lifecycle"),
+            "objective_suite_html": ((getattr(result, "audit_evidence", None) or {}).get("objective_suite") or {}).get("html"),
+            "objective_headline": (getattr(result, "audit_evidence", None) or {}).get("objective_headline"),
+            "objective_error": ((getattr(result, "audit_evidence", None) or {}).get("objective_suite") or {}).get("error"),
             "net_profit_test": (getattr(result, "audit_evidence", None) or {}).get("net_profit_test"),
             "refinement_ran": result.refinement_ran,
             "refinement_skip_reason": result.refinement_skip_reason,

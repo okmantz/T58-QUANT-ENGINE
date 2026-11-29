@@ -384,3 +384,9 @@ def api_add_strategy():
     if err:
         return jsonify({"ok": False, "error": err}), 400
     return jsonify({"ok": True, "strategy": row})
+
+
+@bots_bp.route("/bot-builder")
+def bot_builder_page():
+    """The drag-and-drop bot builder (same API as the wizard: /trading-bots/api/builder, /builder/preview, /bots/create)."""
+    return render_template("bot_builder.html", active_page="trading_bots")

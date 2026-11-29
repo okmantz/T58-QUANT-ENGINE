@@ -159,11 +159,16 @@ def champion_rank_key(value: Any, champion: dict) -> tuple:
     """
     o = normalize_objective(value)
     edge = -1e9 if champion.get("edge_lb_r") is None else _f(champion.get("edge_lb_r"), -1e9)
+    # 2026-11-28: when the objective engine measured this champion, its OWN primary metric (A ROES, B ENP_H, C OOS Calmar) ranks it; the legacy
+    # 30-day numbers below remain the fallback for champions the engine could not evaluate.
+    oe = champion.get("objective_eval")
+    if isinstance(oe, dict) and oe.get("primary") is not None and o in (OBJ_A, OBJ_B, OBJ_NET) and oe.get("objective") == {OBJ_A: "A", OBJ_B: "B", OBJ_NET: "C"}[o]:
+        return (2, _f(oe["primary"], -1e18), edge)   # 2 > any legacy leading element (<= 1): measured champions rank first
     td = champion.get("thirty_day")
     td_ok = bool(td) and not td.get("error")
     if o == OBJ_NET:
         net = champion.get("net_objective")
-        return (_f(net, -1e18) if net is not None else -1e18, edge)
+        return (0, _f(net, -1e18) if net is not None else -1e18, edge)   # leading 0 keeps legacy NET keys below measured champions (2, ...) and the same length
     if not td_ok:
         return (-1.0, -1.0, -1.0, edge) if o == OBJ_B else (-1.0, -1.0, edge)
     if o == OBJ_B:
@@ -256,6 +261,9 @@ ENGINE_WIRING: dict[str, str] = {
 
 
 # ================================================================================================================ THE DIRECTIVES
+# 2026-11-28: the primary and secondary METRICS follow "Objective Performance Metrics & Minimum Viable Strategy Requirements" (A: ROES, B: ENP_H, C:
+# OOS net Calmar; hard gates and scorecards live in app/objective_engine). The 30/60/365-day constants below belong to the legacy speed-lens
+# module (app/prop/objective_scorecard.py) and are kept so those reports still work; they are NOT the objective's success metric any more.
 # Standing instructions for every engine. Written once, here; docs/OBJECTIVES.md and the trading-bot pages read them from this file.
 # The wording of ``mission``, ``rules`` and ``goal`` is the owner's own and is kept verbatim.
 A_TARGET_DAYS = 30            # Objective A: the horizon it is optimised for ...
@@ -300,8 +308,8 @@ DIRECTIVES: dict[str, Directive] = {
          "Optimize position sizing, trade frequency, strategy combinations, and risk dynamically as the account approaches its profit target or "
          "drawdown limit.",
          "Maximize the probability of reaching the profit target before violating any account rules."),
-        "Probability of passing within 30/60 days.",
-        ("Median days to pass", "breach probability", "profit-target efficiency", "risk of ruin"),
+        "ROES = P_pass x V_f / C_attempt (return on evaluation spend), subject to P_pass lower 95% bound >= max(35%, 3 x C_attempt / V_f).",
+        ("Median days to pass", "P_pass and its lower bound", "breach probability", "DLX (daily-loss exposure)", "cost per pass", "average win streak"),
         "The goal is to pass—not to preserve the account long-term.",
         A_TARGET_DAYS, A_MAX_DAYS,
         "aggressive: more variance than B, as long as survival to the target stays statistically viable",
@@ -319,8 +327,8 @@ DIRECTIVES: dict[str, Directive] = {
          "Avoid unnecessary risk after achieving payout eligibility or daily profit objectives.",
          "Payout rule: a payout is due after 5 trading days (not necessarily consecutive) of at least $250 each, with the cycle's net P&L positive "
          "(bigger wins than losses). Many ordinary winning days beat a few huge ones."),
-        "Probability of reaching a payout without breaching account rules.",
-        ("Time to first payout", "payout expectancy", "account survival", "drawdown", "consistency compliance", "repeat payout probability"),
+        "ENP_H = expected net payouts within a 120-trading-day horizon, subject to P_FP >= 50% (lower bound >= 40%), S(90) >= 65% and post-payout ruin <= 25%.",
+        ("Time to first payout", "S(90) account survival", "P(2 or more payouts)", "payout expectancy and NWP", "RAR_B", "consistency compliance"),
         "The goal is to get paid and keep the account alive—not to pass aggressively or maximize raw trading profits.",
         None, B_PAYOUT_HORIZON_DAYS,
         "conservative: low variance, small drawdowns, short losing streaks, no single day carrying the profit",
@@ -337,8 +345,8 @@ DIRECTIVES: dict[str, Directive] = {
          "Permit overnight, swing, position, and longer-term trades where statistically advantageous.",
          "Allow flexible leverage, sizing, holding periods, portfolio allocation, and compounding based on validated risk controls.",
          "Prioritize durable out-of-sample edges over short-term performance or artificial trading-frequency constraints."),
-        "Long-term net profit and compounded growth.",
-        ("Risk-adjusted return", "Calmar ratio", "expectancy", "maximum drawdown", "return on capital", "robustness across market regimes"),
+        "Out-of-sample net Calmar ratio (annualised net return / maximum drawdown), subject to DSR >= 0.95, permutation p <= 0.05 and MC 95th-percentile drawdown <= 20% of capital.",
+        ("Calmar ratio", "Deflated Sharpe ratio", "Risk-adjusted return (Sortino)", "expectancy after costs", "maximum drawdown", "return on capital", "robustness across market regimes"),
         "The goal is to grow capital and maximize net wealth—not pass evaluations or satisfy payout rules.",
         None, None,
         "growth: as much volatility as the validated drawdown budget allows, throttled as drawdown deepens",
@@ -386,3 +394,14 @@ def directive_markdown() -> str:
                 f"- Overnight holds: {'allowed' if d.overnight_allowed else 'not allowed'}", ""]
     out += ["## ENGINE DIRECTIVE", "", ENGINE_DIRECTIVE, ""]
     return "\n".join(out)
+
+
+# The document's qualification summary per objective (app.objective_engine.scorecard implements every gate). Used by the UI and the docs.
+PDF_STANDARD = {
+    OBJ_A: {"primary": "ROES", "hard": "P_pass lower 95% bound >= max(35%, 3 x C_attempt/V_f); ROES >= 3; P(daily-loss breach) <= 10%; DLX <= 0.8; P(timeout) <= 20%",
+            "min_sample": "250 days and 250 trades", "holdout": ">= 20% and >= 120 days", "cost_stress": 1.5},
+    OBJ_B: {"primary": "ENP_H (H = 120 days)", "hard": "P_FP >= 50% (LB >= 40%); S(90) >= 65%; ruin <= 25% on post-payout buffer; E[net payouts] >= 2 x account cost",
+            "min_sample": "500 days and 300 trades", "holdout": ">= 25% and >= 150 days", "cost_stress": 1.5},
+    OBJ_NET: {"primary": "OOS net Calmar", "hard": "daily-mean 95% LB > 0; PF_net >= 1.30 and >= 1.05 at 2x costs; DSR >= 0.95; permutation p <= 0.05; MC95 MDD <= 20% of K",
+              "min_sample": "max(750 days, (1.645/SR_d)^2) and 500 trades", "holdout": ">= 30% and >= 1 year", "cost_stress": 2.0},
+}

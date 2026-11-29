@@ -53,7 +53,7 @@ def test_modes_and_fitness_routing():
     assert normalize_objective_mode("objective_a") == "pass" and normalize_objective_mode("Funded") == "payout"
     assert normalize_objective_mode("net") == "net_profit"          # legacy meaning (live account) is preserved
     assert normalize_objective_mode("prop net") == "prop_net" and normalize_objective_mode("") == "prop_lifecycle"
-    assert fitness_for_objective_mode("pass") == "pass_gradient" and fitness_for_objective_mode("payout") == "lifecycle_gradient"
+    assert fitness_for_objective_mode("pass") == "objective_a_roes" and fitness_for_objective_mode("payout") == "objective_b_enp"
     assert fitness_for_objective_mode("pass", "edge_lb_r_dd") == "edge_lb_r_dd"
     lc = _lc()
     assert ob.objective_value(lc, "prop_net") == 520.0 and ob.objective_value(lc, "pass") == 50.0

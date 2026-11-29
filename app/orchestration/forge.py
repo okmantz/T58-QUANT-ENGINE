@@ -326,7 +326,8 @@ def _forge_fitness_metric(config) -> str:
     shrunk by drawdown (no prop rules), blended -> pass odds (the long-standing Forge default). See app.objectives."""
     from app.objectives import OBJ_B, OBJ_NET, normalize_objective
     o = normalize_objective(getattr(config, "objective_mode", None))
-    return {OBJ_NET: "net_profit_adjusted", OBJ_B: "first_payout_probability"}.get(o, "eval_pass_probability")
+    # 2026-11-28: each objective optimises its own PDF primary metric (app.objective_engine.fitness): A ROES, B ENP_H, C OOS net Calmar.
+    return {OBJ_NET: "objective_c_calmar", OBJ_B: "objective_b_enp"}.get(o, "objective_a_roes")
 
 
 def _forge_validation_metric(config) -> str:

@@ -11,8 +11,8 @@ Generated from `app/objectives.py` (`DIRECTIVES`, `ENGINE_DIRECTIVE`). Edit the 
 - Optimize position sizing, trade frequency, strategy combinations, and risk dynamically as the account approaches its profit target or drawdown limit.
 - Maximize the probability of reaching the profit target before violating any account rules.
 
-**Primary metric:** Probability of passing within 30/60 days.
-**Secondary metrics:** Median days to pass, breach probability, profit-target efficiency, risk of ruin.
+**Primary metric:** ROES = P_pass x V_f / C_attempt (return on evaluation spend), subject to P_pass lower 95% bound >= max(35%, 3 x C_attempt / V_f).
+**Secondary metrics:** Median days to pass, P_pass and its lower bound, breach probability, DLX (daily-loss exposure), cost per pass, average win streak.
 
 **The goal is to pass—not to preserve the account long-term.**
 
@@ -32,8 +32,8 @@ Generated from `app/objectives.py` (`DIRECTIVES`, `ENGINE_DIRECTIVE`). Edit the 
 - Avoid unnecessary risk after achieving payout eligibility or daily profit objectives.
 - Payout rule: a payout is due after 5 trading days (not necessarily consecutive) of at least $250 each, with the cycle's net P&L positive (bigger wins than losses). Many ordinary winning days beat a few huge ones.
 
-**Primary metric:** Probability of reaching a payout without breaching account rules.
-**Secondary metrics:** Time to first payout, payout expectancy, account survival, drawdown, consistency compliance, repeat payout probability.
+**Primary metric:** ENP_H = expected net payouts within a 120-trading-day horizon, subject to P_FP >= 50% (lower bound >= 40%), S(90) >= 65% and post-payout ruin <= 25%.
+**Secondary metrics:** Time to first payout, S(90) account survival, P(2 or more payouts), payout expectancy and NWP, RAR_B, consistency compliance.
 
 **The goal is to get paid and keep the account alive—not to pass aggressively or maximize raw trading profits.**
 
@@ -53,8 +53,8 @@ Generated from `app/objectives.py` (`DIRECTIVES`, `ENGINE_DIRECTIVE`). Edit the 
 - Allow flexible leverage, sizing, holding periods, portfolio allocation, and compounding based on validated risk controls.
 - Prioritize durable out-of-sample edges over short-term performance or artificial trading-frequency constraints.
 
-**Primary metric:** Long-term net profit and compounded growth.
-**Secondary metrics:** Risk-adjusted return, Calmar ratio, expectancy, maximum drawdown, return on capital, robustness across market regimes.
+**Primary metric:** Out-of-sample net Calmar ratio (annualised net return / maximum drawdown), subject to DSR >= 0.95, permutation p <= 0.05 and MC 95th-percentile drawdown <= 20% of capital.
+**Secondary metrics:** Calmar ratio, Deflated Sharpe ratio, Risk-adjusted return (Sortino), expectancy after costs, maximum drawdown, return on capital, robustness across market regimes.
 
 **The goal is to grow capital and maximize net wealth—not pass evaluations or satisfy payout rules.**
 
@@ -66,4 +66,3 @@ Generated from `app/objectives.py` (`DIRECTIVES`, `ENGINE_DIRECTIVE`). Edit the 
 ## ENGINE DIRECTIVE
 
 Each objective must have its own independent strategy discovery, optimization, portfolio construction, position-sizing logic, risk governor, scoring system, and selection criteria. Never optimize a strategy for one objective using another objective's priorities. A strategy that is excellent at passing an evaluation may be unsuitable for payouts or live compounding. Strategies must be judged exclusively by how effectively they accomplish their assigned mission.
-

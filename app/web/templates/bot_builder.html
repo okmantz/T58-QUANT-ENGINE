@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Bot Builder — T58 Quant Engine</title>
+{% include '_head_common.html' %}
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  .bb{max-width:1200px;margin:0 auto;padding:18px 14px 90px}.bb h1{font-size:26px;margin:0}.bb .sub{color:#7b8794;margin:2px 0 14px}
+  .bb-steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.bb-steps span{font-size:12px;padding:4px 10px;border-radius:999px;background:rgba(127,140,155,.15)}
+  .bb-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) 300px;gap:14px;align-items:start}
+  @media(max-width:1000px){.bb-cols{grid-template-columns:1fr}}
+  .bb-p{border:1px solid rgba(127,140,155,.28);border-radius:16px;padding:14px;background:rgba(127,140,155,.05)}
+  .bb-p h3{margin:0 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#7b8794}
+  .bb-lib{max-height:520px;overflow:auto;display:grid;gap:8px}
+  .bb-s{border:1px solid rgba(127,140,155,.3);border-radius:12px;padding:9px 11px;cursor:grab;background:rgba(127,140,155,.07);display:flex;gap:8px;align-items:flex-start;justify-content:space-between;user-select:none}
+  .bb-s:active{cursor:grabbing}.bb-s.off{opacity:.45;cursor:not-allowed}.bb-s b{font-size:13.5px}.bb-s small{display:block;color:#7b8794;font-size:11.5px;line-height:1.35}
+  .bb-add{border:1px solid rgba(127,140,155,.4);background:transparent;color:inherit;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;min-width:34px;min-height:34px}
+  .bb-drop{min-height:150px;border:2px dashed rgba(127,140,155,.5);border-radius:14px;padding:10px;display:grid;gap:8px;align-content:start;transition:border-color .15s,background .15s}
+  .bb-drop.over{border-color:#00b894;background:rgba(0,184,148,.07)}.bb-empty{color:#7b8794;text-align:center;padding:30px 10px;font-size:14px}
+  .bb-leg{display:grid;grid-template-columns:24px minmax(0,1fr) 92px 34px;gap:8px;align-items:center;border:1px solid rgba(127,140,155,.35);border-radius:12px;padding:8px 10px;background:rgba(0,184,148,.06)}
+  .bb-leg.dragging{opacity:.4}.bb-grip{cursor:grab;color:#7b8794;text-align:center}.bb-leg small{display:block;color:#7b8794;font-size:11.5px}
+  .bb input[type=text],.bb input[type=number],.bb select{width:100%;padding:8px 10px;border-radius:9px;border:1px solid rgba(127,140,155,.35);background:transparent;color:inherit;font-size:14px}
+  .bb-goals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}@media(max-width:560px){.bb-goals{grid-template-columns:1fr}}
+  .bb-g{border:1px solid rgba(127,140,155,.35);border-radius:12px;padding:10px;cursor:pointer}.bb-g b{display:block;font-size:14px}.bb-g small{color:#7b8794;font-size:11.5px;display:block;margin-top:2px}
+  .bb-g.on{border-color:#00b894;box-shadow:0 0 0 1px #00b894 inset;background:rgba(0,184,148,.08)}
+  .bb-chips{display:flex;gap:8px;flex-wrap:wrap}.bb-chip{padding:7px 14px;border-radius:999px;border:1px solid rgba(127,140,155,.4);cursor:pointer;font-size:13px}.bb-chip.on{background:#00b894;color:#fff;border-color:#00b894}
+  .bb-sum{font-size:13.5px;line-height:1.55}.bb-sum li{margin:4px 0}.bb-err{color:#d64550;font-weight:600;font-size:13px}.bb-warn{color:#b7791f;font-size:12.5px}
+  .bb-go{position:sticky;bottom:10px;width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:#00b894;color:#fff;font-size:16px;font-weight:700;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.25)}.bb-go:disabled{opacity:.5}
+  .bb-lbl{font-size:12px;color:#7b8794;margin:10px 0 4px;display:block}.bb-filter{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+{% set active_page = active_page|default('trading_bots') %}
+<div class="t58-shell">{% include '_sidebar.html' %}
+<div class="t58-main"><div class="bb">
+<h1>Bot Builder</h1>
+<p class="sub">Drag strategies into your bot, pick what it is for, choose how bold it should be. The summary on the right updates as you build.</p>
+<div class="bb-steps"><span>1 · Drag strategies in</span><span>2 · Pick the goal</span><span>3 · Choose the risk style</span><span>4 · Create</span></div>
+<div class="bb-cols">
+  <div class="bb-p"><h3>Strategy library</h3>
+    <input type="text" id="q" placeholder="Search strategies…">
+    <div class="bb-filter" id="flt"></div>
+    <div class="bb-lib" id="lib"><div class="bb-empty">Loading…</div></div>
+  </div>
+  <div class="bb-p"><h3>Your bot</h3>
+    <input type="text" id="nm" maxlength="60" placeholder="Name your bot">
+    <label class="bb-lbl">Strategies (drag to reorder · weight sets each one's share)</label>
+    <div class="bb-drop" id="drop"></div>
+    <label class="bb-lbl">What is this bot for?</label><div class="bb-goals" id="goals"></div>
+    <label class="bb-lbl">Risk style</label><div class="bb-chips" id="styles"></div>
+    <label class="bb-lbl">Where does it trade?</label>
+    <select id="venue"><option value="paper">Bot sandbox (safe, simulated)</option><option value="demo">T58 demo account</option></select>
+    <div class="bb-err" id="err"></div>
+  </div>
+  <div class="bb-p"><h3>What this bot will do</h3><div class="bb-sum" id="sum">Add a strategy to begin.</div><div id="warn" class="bb-warn"></div>
+    <button class="bb-go" id="go" disabled>Create bot</button></div>
+</div></div></div></div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)}, B=null, legs=[], goal='A', style='balanced', inst='';
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function api(p,body){return fetch('/trading-bots/api/'+p,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}).then(function(r){return r.json().then(function(j){j._status=r.status;return j})})}
+  var GOALNAME={A:'Pass the evaluation',B:'Get paid',NET:'Net profit'}, GOALMETRIC={A:'ROES — return on evaluation spend',B:'ENP — expected net payouts',NET:'Out-of-sample Calmar'};
+  function payload(){return{name:$('nm').value.trim(),objective:goal,style:style,strategies:legs.map(function(l,i){return{strategy:l.id,label:l.label,weight:l.weight,priority:i}}),account:{venue:$('venue').value}}}
+  var t=null;function refresh(){clearTimeout(t);t=setTimeout(preview,250)}
+  function preview(){
+    if(!legs.length){$('sum').textContent='Add a strategy to begin.';$('go').disabled=true;$('err').textContent='';return}
+    var p=payload();if(!p.name)p.name='Untitled bot';
+    api('builder/preview',p).then(function(r){
+      var s=r.summary||{}; var items=[];
+      (s.lines||s.bullets||[]).forEach(function(x){items.push('<li>'+esc(x)+'</li>')});
+      if(!items.length&&s.plain)items.push('<li>'+esc(s.plain)+'</li>');
+      $('sum').innerHTML='<b>'+esc(GOALNAME[goal])+'</b> · optimised for '+esc(GOALMETRIC[goal])+'<ul>'+items.join('')+'</ul>';
+      $('warn').textContent=(r.warnings||[]).join(' ');
+      var errs=(r.errors||[]).filter(function(e){return !/name/i.test(e)});$('err').textContent=errs.join(' ');
+      $('go').disabled=!r.ok||!$('nm').value.trim();
+    });
+  }
+  function renderLegs(){
+    var d=$('drop');
+    if(!legs.length){d.innerHTML='<div class="bb-empty">Drag a strategy here<br><small>or tap + on a strategy</small></div>';return}
+    d.innerHTML=legs.map(function(l,i){return'<div class="bb-leg" draggable="true" data-i="'+i+'"><span class="bb-grip">⋮⋮</span><div><b>'+esc(l.label)+'</b><small>'+esc(l.instrument||'')+' · '+esc(l.timeframe||'')+'</small></div>'
+      +'<input type="number" min="0.1" max="3" step="0.1" value="'+l.weight+'" data-w="'+i+'" title="Weight">'
+      +'<button class="bb-add" data-rm="'+i+'" title="Remove">×</button></div>'}).join('');
+    d.querySelectorAll('[data-rm]').forEach(function(b){b.onclick=function(){legs.splice(+b.dataset.rm,1);renderLegs();renderLib();refresh()}});
+    d.querySelectorAll('[data-w]').forEach(function(b){b.onchange=function(){legs[+b.dataset.w].weight=Math.max(.1,Math.min(3,+b.value||1));refresh()}});
+    d.querySelectorAll('.bb-leg').forEach(function(el){
+      el.ondragstart=function(e){e.dataTransfer.setData('text/x-leg',el.dataset.i);el.classList.add('dragging')};
+      el.ondragend=function(){el.classList.remove('dragging')};
+    });
+  }
+  function add(id){
+    if(legs.some(function(l){return l.id===id}))return;
+    if(legs.length>=B.max_legs){$('err').textContent='A bot can follow at most '+B.max_legs+' strategies.';return}
+    var s=B.strategies.filter(function(x){return x.id===id})[0];if(!s||!s.supported)return;
+    legs.push({id:s.id,label:s.label,weight:1,instrument:s.instrument,timeframe:s.timeframe});renderLegs();renderLib();refresh();
+  }
+  var Q='',F='';
+  function renderLib(){
+    var rows=B.strategies.filter(function(s){return(!F||s.instrument===F)&&(!Q||(s.label+' '+s.name+' '+s.idea).toLowerCase().indexOf(Q)>=0)});
+    $('lib').innerHTML=rows.length?rows.slice(0,150).map(function(s){var used=legs.some(function(l){return l.id===s.id});
+      return'<div class="bb-s'+(s.supported?'':' off')+'" draggable="'+(s.supported&&!used)+'" data-id="'+esc(s.id)+'"><div><b>'+esc(s.label)+'</b><small>'+esc(s.instrument||'?')+' · '+esc(s.timeframe||'')+' · '+esc((s.idea||'').slice(0,90))+'</small>'+(s.supported?'':'<small>'+esc(s.reason)+'</small>')+'</div>'
+       +'<button class="bb-add" data-add="'+esc(s.id)+'"'+(used||!s.supported?' disabled':'')+'>'+(used?'✓':'+')+'</button></div>'}).join(''):'<div class="bb-empty">No strategies match.</div>';
+    $('lib').querySelectorAll('[data-add]').forEach(function(b){b.onclick=function(){add(b.dataset.add)}});
+    $('lib').querySelectorAll('.bb-s[draggable=true]').forEach(function(el){el.ondragstart=function(e){e.dataTransfer.setData('text/x-strat',el.dataset.id)}});
+  }
+  var dr=$('drop');
+  dr.ondragover=function(e){e.preventDefault();dr.classList.add('over')};dr.ondragleave=function(){dr.classList.remove('over')};
+  dr.ondrop=function(e){e.preventDefault();dr.classList.remove('over');
+    var sid=e.dataTransfer.getData('text/x-strat');if(sid){add(sid);return}
+    var from=e.dataTransfer.getData('text/x-leg');if(from===''||from==null)return;
+    var tgt=e.target.closest('.bb-leg'),to=tgt?+tgt.dataset.i:legs.length-1,fr=+from;
+    if(fr===to)return;var it=legs.splice(fr,1)[0];legs.splice(to,0,it);renderLegs();refresh()};
+  function renderGoals(){
+    $('goals').innerHTML=B.goals.map(function(g){return'<div class="bb-g'+(g.key===goal?' on':'')+'" data-g="'+g.key+'"><b>'+esc(g.name)+'</b><small>'+esc(g.question)+'</small></div>'}).join('');
+    $('goals').querySelectorAll('[data-g]').forEach(function(el){el.onclick=function(){goal=el.dataset.g;renderGoals();refresh()}});
+  }
+  function renderStyles(){
+    $('styles').innerHTML=B.styles.map(function(s){return'<span class="bb-chip'+(s===style?' on':'')+'" data-s="'+s+'" title="'+esc(B.style_labels[s])+'">'+s[0].toUpperCase()+s.slice(1)+'</span>'}).join('');
+    $('styles').querySelectorAll('[data-s]').forEach(function(el){el.onclick=function(){style=el.dataset.s;renderStyles();refresh()}});
+  }
+  $('q').oninput=function(){Q=this.value.toLowerCase();renderLib()};
+  $('nm').oninput=function(){refresh()};$('venue').onchange=refresh;
+  $('go').onclick=function(){$('go').disabled=true;$('go').textContent='Creating…';
+    api('bots/create',payload()).then(function(r){
+      if(!r.ok){$('err').textContent=r.error||'Could not create the bot.';$('go').disabled=false;$('go').textContent='Create bot';return}
+      location.href='/trading-bots?bot='+encodeURIComponent((r.bot&&r.bot.config&&r.bot.config.id)||'')})};
+  api('builder').then(function(r){if(!r.ok){$('lib').textContent='Could not load the builder.';return}B=r;
+    var insts=Object.keys(r.instruments||{});$('flt').innerHTML='<span class="bb-chip on" data-f="">All</span>'+insts.map(function(i){return'<span class="bb-chip" data-f="'+i+'">'+i+'</span>'}).join('');
+    $('flt').querySelectorAll('[data-f]').forEach(function(el){el.onclick=function(){F=el.dataset.f;$('flt').querySelectorAll('.bb-chip').forEach(function(c){c.classList.toggle('on',c===el)});renderLib()}});
+    renderLib();renderLegs();renderGoals();renderStyles();});
+})();
+</script></body></html>

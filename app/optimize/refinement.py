@@ -92,7 +92,7 @@ CODE_EXTENSIONS = {"python": ".py", "pinescript": ".pine", "mql5": ".mq5"}
 # attempt, with the same smooth edge gradient, a speed term and a funded-stage breach penalty. "pass_gradient" (pass odds only) stays
 # available by name. "net_profit_adjusted" is the live-account alternative selected by objective_mode="net_profit".
 DEFAULT_FITNESS = "lifecycle_gradient"
-NET_PROFIT_FITNESS = "net_profit_adjusted"
+NET_PROFIT_FITNESS = "objective_c_calmar"   # 2026-11-28: Objective C's primary metric (OOS net Calmar); "net_profit_adjusted" stays selectable by name
 SPEED_RUN_FITNESS = "edge_lb_r"
 
 
@@ -106,13 +106,22 @@ def fitness_for_objective_mode(mode, explicit: str | None = None) -> str:
     mode = normalize_objective_mode(mode)
     explicit = (explicit or "").strip() or None
     if mode == OBJECTIVE_NET_PROFIT:
-        return explicit if explicit in ("net_profit", NET_PROFIT_FITNESS) else NET_PROFIT_FITNESS
+        return explicit if explicit in ("net_profit", NET_PROFIT_FITNESS, "net_profit_adjusted") else NET_PROFIT_FITNESS
     if explicit:
         return explicit
     # 2026-11-14: the separated objectives each have their own default fitness (Objective A ranks on pass odds, B on pass-and-paid, EV on payouts).
-    return {"pass": "pass_gradient", "payout": "lifecycle_gradient", "prop_net": "expected_payout"}.get(mode, DEFAULT_FITNESS)
+    return {"pass": "objective_a_roes", "payout": "objective_b_enp", "prop_net": "expected_payout"}.get(mode, DEFAULT_FITNESS)
+
+# 2026-11-28: the PDF's primary metric per objective, measured by app.objective_engine, and the legacy metric a caller falls back to when it
+# cannot supply PropRules (A and B need the firm's rules to simulate an account; C does not).
+OBJECTIVE_ENGINE_FITNESS: dict[str, str] = {"objective_a_roes": "A", "objective_b_enp": "B", "objective_c_calmar": "C"}
+OBJECTIVE_ENGINE_FALLBACK: dict[str, str] = {"objective_a_roes": "pass_gradient", "objective_b_enp": "lifecycle_gradient", "objective_c_calmar": "net_profit_adjusted"}
 
 FITNESS_METRICS: dict[str, str] = {
+    # 2026-11-28: the PDF's primary metric per objective, measured by app.objective_engine (rule-faithful day-record simulation).
+    "objective_a_roes": "Objective A -- ROES (return on evaluation spend = P_pass x funded value / cost per attempt), simulated with the firm's exact rules",
+    "objective_b_enp": "Objective B -- ENP_H (expected net payouts in 120 days over account cost), with S(90) and post-payout ruin penalties",
+    "objective_c_calmar": "Objective C -- out-of-sample net Calmar (annualised net return / max drawdown) on a chronological holdout",
     # 2026-11-07: the prop-firm lifecycle objective (default) and its live-account counterpart.
     "lifecycle_gradient": "Prop lifecycle -- probability of passing the evaluation AND reaching a payout, faster and with funded-stage survival rewarded (default)",
     "net_profit_adjusted": "Net profit, risk-adjusted -- net P&L after costs shrunk by drawdown and a thin trade sample (live accounts, no prop rules)",
@@ -820,6 +829,15 @@ def compute_fitness(
     hardcoded 6-10% stand-in. None (the default) keeps the old band --
     byte-identical for every caller that doesn't thread PropRules
     through."""
+    if metric in OBJECTIVE_ENGINE_FITNESS:
+        # The objective engine needs the firm's rules (A, B) to simulate an evaluation / funded account. A caller that has not threaded
+        # PropRules through used to get -inf for EVERY candidate (a silent "everything is unstable"); it now falls back to the legacy
+        # metric of the same objective, which is what that caller used before the objective engine existed. C needs no firm rules.
+        if prop_rules is not None or metric == "objective_c_calmar":
+            from app.objective_engine.fitness import objective_fitness
+            fitness = objective_fitness(trades, prop_rules, OBJECTIVE_ENGINE_FITNESS[metric])
+            return fitness   # no sample-size scaling or ruin penalty: the objective engine already applies its own
+        metric = OBJECTIVE_ENGINE_FALLBACK[metric]
     if metric == "edge_lb_r":
         from app.optimize.two_stage import edge_fitness_from_trades
         fitness = edge_fitness_from_trades(trades)

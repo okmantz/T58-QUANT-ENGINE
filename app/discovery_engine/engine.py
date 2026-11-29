@@ -350,6 +350,16 @@ class DiscoveryEngine:
             # promotion gates all read the same number. NET also measures net profit after costs on the champion's trades.
             _acct = float(getattr(req.risk, "initial_balance", 0.0) or 0.0) or None
             annotate_champion(getattr(req, "objective_mode", "prop"), c, trades, _acct)
+            # PDF primary metric (app.objective_engine.fitness): A ROES / B ENP_H / C OOS Calmar from the rule-faithful day-record simulation.
+            try:
+                from app.objective_engine.fitness import objective_fitness as _ofit
+                _ok = {"A": "A", "B": "B", "NET": "C"}.get(normalize_objective(getattr(req, "objective_mode", "prop")))
+                if _ok and getattr(req, "prop_rules", None) is not None:
+                    _val = _ofit(trades, req.prop_rules, _ok)
+                    if _val == _val and _val != float("-inf"):
+                        c["objective_eval"] = {"objective": _ok, "primary": float(_val), "metric": {"A": "ROES", "B": "ENP_H ($)", "C": "OOS Calmar"}[_ok]}
+            except Exception as exc:  # noqa: BLE001 -- informational: the legacy ranking still applies
+                _log.debug("objective_eval skipped for %s: %s", c.get("candidate_id"), exc)
             c["floor_reasons"] = []
             if sc.n_trades < obj.DEFAULT_FLOOR.min_trades:
                 c["floor_reasons"].append(f"{sc.n_trades} trades < {obj.DEFAULT_FLOOR.min_trades}")

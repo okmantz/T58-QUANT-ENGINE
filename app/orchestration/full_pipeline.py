@@ -227,6 +227,9 @@ class FullPipelineConfig:
     # target in CALENDAR days -- app.prop.lifecycle) to audit_evidence["lifecycle"]. "net_profit" is the live-account alternative: the
     # prop-firm lifecycle is skipped and the Net Profit Tester (app.validation.net_profit_tester) is attached as audit_evidence["net_profit_test"].
     objective_mode: str = "prop_lifecycle"
+    # PDF objective engine (A/B/C scorecards, app/objective_engine): runs after the final backtest; effort "standard" = the document's MC standard.
+    objective_suite: bool = True
+    objective_effort: str = "standard"
     lifecycle_sims: int = 1500
     payout_forecast_max_firms: int = 8
     payout_horizon_days: int = 35
@@ -3995,6 +3998,25 @@ def run_full_pipeline(
                         log(f"  Objective {_okey}: " + str(_audit_ev["objective_report"].get("primary_metric")))
             except Exception as exc:  # noqa: BLE001 -- informational layer; never blocks a run
                 log(f"  Lifecycle / net-profit evidence skipped: {exc}")
+        if isinstance(_audit_ev, dict) and prop_rules is not None and getattr(cfg, "objective_suite", True):
+            # PDF "Objective Performance Metrics": the day-record evaluator + A/B/C scorecards (app/objective_engine). Never blocks a run.
+            try:
+                from app.objective_engine.pipeline_hook import build_objective_suite as _bos
+                _unseen_o = []
+                if dev_df is not None and df is not None and len(dev_df) < len(df):
+                    from app.orchestration.audit_layers import holdout_trades_for as _htf2
+                    _unseen_o = list(_htf2(df, dev_df, final_strategy, risk, adaptive_risk))
+                _audit_ev["objective_suite"] = _bos(list(final_bt.trades), prop_rules, df, dev_df=dev_df, unseen_trades=_unseen_o,
+                                                    strategy_key=str(display_name or getattr(cfg, "family", "") or "strategy"),
+                                                    effort=str(getattr(cfg, "objective_effort", "standard")), seed=int(getattr(cfg, "random_seed", 42) or 42), log=log,
+                                                    strategy=final_strategy, risk=risk, adaptive_risk=adaptive_risk)
+                from app.objective_engine.pipeline_hook import headline_for as _hf
+                _audit_ev["objective_headline"] = _hf(_audit_ev["objective_suite"], _objective_key(cfg))
+                _vs = _audit_ev["objective_suite"].get("verdicts") or {}
+                if _vs:
+                    log("  Objective verdicts: " + "  ".join(f"{k}={v}" for k, v in _vs.items()))
+            except Exception as exc:  # noqa: BLE001
+                log(f"  Objective suite skipped: {exc}")
         if isinstance(_audit_ev, dict):
             _audit_ev["gate_vector"] = getattr(scorecard, "gate_vector", None)
             _audit_ev["pooled_status"] = getattr(oos_validation, "pooled_status", None) if oos_validation is not None else None

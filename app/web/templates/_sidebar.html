@@ -96,8 +96,8 @@
   {#- Sidebar v10 ("one glance"): five collapsible headers, all folded on first load. A header opens by itself only when the page you are on lives inside it
       (and never on the Dashboard, so a fresh start shows just the five headers). Every page that used to be in the sidebar is still here, one click deeper. -#}
   {% set ws_pages       = ['dashboard', 'ai_assistant', 'global_events', 'journal', 'runs', 'mobile_access'] %}
-  {% set create_pages   = ['generate_strategies', 'research', 'research_loop', 'discover', 'overnight_autopilot', 'discovery_engine', 'start_here_create'] %}
-  {% set test_pages     = ['run', 'payout_probability', 'full_pipeline', 'payout_planner'] %}
+  {% set create_pages   = ['market_lab', 'generate_strategies', 'research', 'research_loop', 'discover', 'overnight_autopilot', 'discovery_engine', 'start_here_create'] %}
+  {% set test_pages     = ['run', 'payout_probability', 'full_pipeline', 'payout_planner', 'objective_lab'] %}
   {% set optimize_pages = ['optimize_hub', 'optimize_simple', 'rescue', 'multi_market', 'refine', 'quick_optimize', 'multi_objective', 'risk_sweep', 'cross_instrument'] %}
   {% set validate_pages = ['validate_hub', 'validate_simple', 'wfo', 'wfga', 'cpcv', 'pbo', 'sensitivity', 'parameter_robustness', 'regime_matrix'] %}
   {% set champion_pages = ['champion_simple', 'family_diversity', 'ensemble', 'portfolio', 'universe', 'compare'] %}
@@ -141,8 +141,14 @@
       <a href="/start-here/create" class="t58-nav-item {{ 'active' if active_page in create_pages else '' }}">
         <span class="t58-nav-icon"><svg class="lu"><use href="#lu-wand-sparkles"/></svg></span><span class="label">Create</span>
       </a>
+      <a href="/market-lab" class="t58-nav-item {{ 'active' if active_page == 'market_lab' else '' }}">
+        <span class="t58-nav-icon"><svg class="lu"><use href="#lu-microscope"/></svg></span><span class="label">Market Lab</span>
+      </a>
       <a href="/full-pipeline" class="t58-nav-item {{ 'active' if active_page in test_pages else '' }}">
-        <span class="t58-nav-icon"><svg class="lu"><use href="#lu-flask-conical"/></svg></span><span class="label">Test</span>
+        <span class="t58-nav-icon"><svg class="lu"><use href="#lu-flask-conical"/></svg></span><span class="label">Test Engine</span>
+      </a>
+      <a href="/objective-lab" class="t58-nav-item {{ 'active' if active_page == 'objective_lab' else '' }}">
+        <span class="t58-nav-icon"><svg class="lu"><use href="#lu-chart-column"/></svg></span><span class="label">Objective Lab</span>
       </a>
       <a href="/optimize-simple" class="t58-nav-item {{ 'active' if active_page in optimize_pages else '' }}">
         <span class="t58-nav-icon"><svg class="lu"><use href="#lu-sliders-horizontal"/></svg></span><span class="label">Optimize</span>

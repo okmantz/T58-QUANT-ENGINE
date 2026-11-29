@@ -73,7 +73,7 @@ def _metric_for(
     single_run = simulate_account(pnls, dates, prop_rules)
     mc = run_monte_carlo(bt.trades, prop_rules, mc_config)
     prop_summary = summarize_single_run(single_run)
-    fitness = compute_fitness(stats := bt.statistics.to_dict(), prop_summary, mc, metric)
+    fitness = compute_fitness(stats := bt.statistics.to_dict(), prop_summary, mc, metric, trades=bt.trades, prop_rules=prop_rules)
     return fitness if math.isfinite(fitness) else float("-inf")
 
 
