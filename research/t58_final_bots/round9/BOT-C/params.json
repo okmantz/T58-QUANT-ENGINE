@@ -1,0 +1,54 @@
+{
+ "bot": "BOT-C",
+ "round": 9,
+ "objective": "C",
+ "source_candidate": "C9b-hi-EG-none-l0.6-g0.0_s2000",
+ "spec": {
+  "legs": [
+   [
+    "CDL_NQ|f",
+    0.196
+   ],
+   [
+    "ORB15C_NQ|f",
+    0.321
+   ],
+   [
+    "CDLB_NQ",
+    0.235
+   ],
+   [
+    "OD_NQ|f",
+    0.282
+   ],
+   [
+    "IR_NQ",
+    1.0
+   ]
+  ],
+  "max_open": 50,
+  "max_per_day": 50,
+  "one_per_inst": false,
+  "K": 100000.0,
+  "g27": {
+   "params": {
+    "sma": 150,
+    "vol": 40,
+    "tgt_pct": 1.0,
+    "lev": 5.0,
+    "phase": 3
+   },
+   "w": {
+    "ES": 0.108,
+    "GC": 0.108
+   }
+  },
+  "night": [],
+  "tom": []
+ },
+ "scale": 2.0,
+ "unit": "one weight unit = 1% of K = $1,000 risked per trade at scale 1",
+ "K": 100000,
+ "cap_micros": 400,
+ "fspec": null
+}

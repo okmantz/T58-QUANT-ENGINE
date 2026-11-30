@@ -50,7 +50,7 @@ def test_leg_weight_reaches_the_sizer(nq_slice):
 
 def test_swing_basket_and_other_instruments_are_named_not_hidden():
     st = build_bot_strategy("bot-profit", symbol="NQ")
-    assert any("Gate 27" in s for s in st.skipped_legs) and any("ES" in s for s in st.skipped_legs)
+    assert any("Gate 27" in s for s in st.skipped_legs) and any("US500" in s for s in st.skipped_legs)
 
 
 def test_size_multiplier_scales_whole_contracts_and_default_is_unchanged():

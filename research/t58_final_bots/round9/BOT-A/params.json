@@ -1,0 +1,72 @@
+{
+ "bot": "BOT-A",
+ "round": 9,
+ "objective": "A",
+ "source_candidate": "AR1-0005_r450",
+ "spec": {
+  "obj": "A",
+  "legs": {
+   "CDL_NQ": 1.0,
+   "ORB15C_NQ": 1.0,
+   "ORB15C_ES": 1.0,
+   "IR_NQ": 1.0,
+   "OD_NQ": 1.0,
+   "PDLB_GC": 0.25,
+   "TOD10_NQ": 0.25
+  },
+  "order": [
+   "CDL_NQ",
+   "ORB15C_NQ",
+   "ORB15C_ES",
+   "IR_NQ",
+   "OD_NQ",
+   "PDLB_GC",
+   "TOD10_NQ"
+  ],
+  "max_open": 2,
+  "one_per_inst": false,
+  "filt": true,
+  "day_stop": 450,
+  "day_lock": null
+ },
+ "risk_usd_per_trade": 450,
+ "cap_micros": 40,
+ "firm": "lucid_50k",
+ "fspec": {
+  "CDL_NQ": [
+   [
+    "vix_chg5",
+    "skip_low",
+    0.9581
+   ]
+  ],
+  "CDL_ES": [
+   [
+    "vix_term",
+    "skip_low",
+    0.8354
+   ]
+  ],
+  "ORB15C_NQ": [
+   [
+    "tick_dir",
+    "skip_low",
+    -113.0
+   ]
+  ],
+  "ORB15C_ES": [
+   [
+    "va_dir",
+    "skip_with",
+    1.0
+   ]
+  ],
+  "OD_NQ": [
+   [
+    "gap_abs",
+    "skip_low",
+    0.1944
+   ]
+  ]
+ }
+}

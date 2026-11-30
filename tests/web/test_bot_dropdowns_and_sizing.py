@@ -78,10 +78,12 @@ def test_leg_weight_is_applied_before_the_caps():
 
 def test_shipped_presets_are_adaptive():
     from app.bots.presets import preset_configs
-    # A and B ship the frozen round-6 policy (no pace/streak knobs); the NET compounder is the adaptive one.
+    # Round 9: all three bots ship a frozen, fixed-dollar policy (no pace/streak knobs). C is a non-compounding NET
+    # governor (fixed dollars per weight unit, no drawdown throttle), so none of them adapts its size by pace or streak.
     gov = {c.preset_key: c.governor for c in preset_configs()}
-    g = gov["profit"]
-    assert (g.get("pace_max_mult") or 1.0) > 1.0 or (g.get("streak_mult") or 1.0) < 1.0
+    for key in ("pass", "payout", "profit"):
+        assert (gov[key].get("pace_max_mult") or 1.0) == 1.0 and (gov[key].get("streak_mult") or 1.0) == 1.0
+    assert gov["profit"]["objective"] == "NET" and gov["profit"].get("compounding") is False
 
 
 def test_demo_account_day_rolls_without_a_booked_trade(tmp_path, monkeypatch):

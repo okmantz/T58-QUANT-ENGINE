@@ -107,7 +107,8 @@ def test_net_profit_mode_rewrites_every_engines_prop_selectors():
                                                                   "metric": "eval_pass_probability", "objectives": ["eval_pass_probability", "win_rate"]}):
         apply_objective_mode_to_form()
         assert request.form["fitness_goal_preset"] == "net_profit" and request.form["metric"] == "net_profit"
-        assert request.form["fitness_metric"] == "net_profit_adjusted"
+        from app.optimize.refinement import NET_PROFIT_FITNESS
+        assert request.form["fitness_metric"] == NET_PROFIT_FITNESS      # Objective C primary metric since 2026-11-28
         objs = request.form.getlist("objectives")
         assert "eval_pass_probability" not in objs and "net_profit" in objs and "win_rate" in objs
     with server.app.test_request_context("/x", method="POST", data={"objective_mode": "prop_lifecycle", "metric": "eval_pass_probability"}):

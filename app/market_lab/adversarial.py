@@ -62,7 +62,7 @@ def failure_forensics(trades: pd.DataFrame) -> dict:
     slot = (t["entry_time"].dt.hour * 60 + t["entry_time"].dt.minute) // 30
     g = t.assign(slot=slot).groupby("slot")["pnl"].agg(["sum", "count"])
     lossshare = (-g["sum"].clip(upper=0)) / max(float(-loss["pnl"].sum()), 1e-9)
-    wd = t.assign(wd=t["entry_time"].dt.dayofweek).groupby("wd")["pnl"].sum()
+    wd = t.assign(wd=t["entry_time"].dt.weekday).groupby("wd")["pnl"].sum()
     streak, best = 0, 0
     for v in (t.sort_values("entry_time")["pnl"] < 0):
         streak = streak + 1 if v else 0

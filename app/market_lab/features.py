@@ -67,8 +67,8 @@ def prepare(df: pd.DataFrame, instrument: str = "", *, rth_start: str = RTH_STAR
     b["mod"] = loc.hour * 60 + loc.minute
     h0, m0 = (int(x) for x in rth_start.split(":"))
     h1, m1 = (int(x) for x in rth_end.split(":"))
-    b["rth"] = (b["mod"] >= h0 * 60 + m0) & (b["mod"] < h1 * 60 + m1) & (loc.dayofweek < 5)
-    b = b[b["day"].dt.dayofweek < 5]
+    b["rth"] = (b["mod"] >= h0 * 60 + m0) & (b["mod"] < h1 * 60 + m1) & (loc.weekday < 5)
+    b = b[b["day"].dt.weekday < 5]
     rth = b[b["rth"]]
     g = rth.groupby("day")
     s = pd.DataFrame({"rth_open": g["o"].first(), "rth_high": g["h"].max(), "rth_low": g["l"].min(), "rth_close": g["c"].last(), "rth_bars": g["c"].size()})

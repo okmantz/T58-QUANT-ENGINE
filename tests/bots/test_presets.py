@@ -1,4 +1,4 @@
-"""The three shipped bots, one per objective: T58 final bot A (round 6, 2026-11-25), T58 final bot B (round 4 pick) and BOT_C (2026-11-20).
+"""The three shipped bots, one per objective: the round-9 BOT-A, BOT-B and BOT-C (2026-11-29).
 
 Every leg's strategy file exists and loads, the configs round-trip, the store seeds exactly these three, and the compression-ORB strategy files are causal."""
 from __future__ import annotations
@@ -25,7 +25,7 @@ def test_exactly_one_bot_per_objective():
     by = _by_id()
     assert set(by) == {"bot-pass", "bot-payout", "bot-profit"}
     assert [by[i].objective for i in ("bot-pass", "bot-payout", "bot-profit")] == ["A", "B", "NET"]
-    assert all(c.preset_rev == PRESET_REV == 7 for c in by.values())
+    assert all(c.preset_rev == PRESET_REV == 8 for c in by.values())
 
 
 def test_a_and_b_legs_are_the_frozen_round_picks():
@@ -33,16 +33,24 @@ def test_a_and_b_legs_are_the_frozen_round_picks():
     for bid, obj in (("bot-pass", "A"), ("bot-payout", "B")):
         want = [(LEG_FILES[k][0], LEG_FILES[k][2], float(w)) for k, w in T58_PICKS[obj]["legs"].items() if w > 0]
         assert [(lg.strategy, lg.symbol, lg.weight) for lg in by[bid].legs] == want
-        assert by[bid].max_open_positions == T58_PICKS[obj]["max_open"]
-    assert by["bot-pass"].account.preset_key == "lucid_50k" and by["bot-payout"].account.preset_key == "lucid_flex_50k"
-    assert by["bot-pass"].legs[0].weight == 1.0 and len(by["bot-pass"].legs) == 7 and len(by["bot-payout"].legs) == 12
+        assert by[bid].max_open_positions == T58_PICKS[obj]["max_open"] == 2
+    assert by["bot-pass"].account.preset_key == "lucid_50k" and by["bot-payout"].account.preset_key == "lucid_50k"      # round 9 scored both on the Lucid Pro 50K rules
+    assert by["bot-pass"].legs[0].weight == 1.0 and len(by["bot-pass"].legs) == 7 and len(by["bot-payout"].legs) == 6
+    assert [lg.label for lg in by["bot-pass"].legs][-2:] == ["Prior-day break GC", "Time-of-day momentum NQ"]
 
 
-def test_net_bot_is_the_gate27_compounder_on_a_rule_free_account():
+def test_net_bot_is_the_round9_book_on_a_rule_free_100k_base():
     c = _by_id()["bot-profit"]
-    assert c.account.venue == "paper" and c.account.preset_key == ""
+    assert c.account.venue == "paper" and c.account.preset_key == "" and c.account.size == 100_000.0
     assert [lg.kind for lg in c.legs].count("gate27") == 2
-    assert c.governor_cfg().compounding is True
+    g = c.governor_cfg()
+    assert g.compounding is False and g.base_risk_pct == 1.0                # a fixed dollar base, as scored
+    intraday = {lg.label: lg.weight for lg in c.legs if lg.kind != "gate27"}
+    assert intraday == {"Context Drive Long": 0.392, "ORB15 compression NQ": 0.642, "Context Drive Long Bracket": 0.47, "Open Drive": 0.564, "Ind Rule": 2.0}
+    assert intraday["Ind Rule"] * c.account.size * g.base_risk_pct / 100.0 == 2_000.0     # one weight unit at scale 2.0 = $2,000 a trade
+    assert [lg.weight for lg in c.legs if lg.kind == "gate27"] == [0.216, 0.216]
+    assert all(lg.params == {"sma_window": 150, "vol_window": 40, "daily_vol_target_pct": 1.0, "leverage_cap": 5.0, "phase_in_days": 3} for lg in c.legs if lg.kind == "gate27")
+    assert c.max_open_positions == 50 and c.max_trades_per_day == 50
 
 
 @pytest.mark.parametrize("bid", ["bot-pass", "bot-payout", "bot-profit"])

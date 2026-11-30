@@ -1,0 +1,126 @@
+{
+ "BOT-A": {
+  "verdict": "INSUFFICIENT EVIDENCE",
+  "fails": [],
+  "insufficient": [
+   "A11"
+  ],
+  "summary": {
+   "p_pass": 0.5137,
+   "p_pass_lower": 0.4385,
+   "e_days_to_exit": 16.6484,
+   "median_days_to_pass": 15.0,
+   "roes": 4.358983430232558,
+   "roes_lower": 3.7208764534883723,
+   "dlx": 0.7475549404761518,
+   "active_rate": 0.9347931873479318,
+   "v_f": 1459.5,
+   "p_pass_floor": 0.35354573484069884,
+   "p_daily_loss_breach": 0.0078,
+   "T_f": 32.40879890986957,
+   "oos_ratio": 0.8049445201479462
+  },
+  "bar": "A8_r400",
+  "bar_fails": [],
+  "bar_summary": {
+   "p_pass": 0.558,
+   "p_pass_lower": 0.4845,
+   "e_days_to_exit": 21.2833,
+   "median_days_to_pass": 20.0,
+   "roes": 4.734889534883721,
+   "roes_lower": 4.11120784883721,
+   "dlx": 0.6784990486606798,
+   "active_rate": 0.7771289537712895,
+   "v_f": 1459.5,
+   "p_pass_floor": 0.35354573484069884,
+   "p_daily_loss_breach": 0.0193,
+   "T_f": 38.1421146953405,
+   "oos_ratio": 0.8760454002389486
+  }
+ },
+ "BOT-B": {
+  "verdict": "INSUFFICIENT EVIDENCE",
+  "fails": [],
+  "insufficient": [
+   "B13"
+  ],
+  "summary": {
+   "enp_h": 1459.5036891574603,
+   "enp_h_lower": 964.7695143320753,
+   "p_fp": 0.7501,
+   "p_fp_lower": 0.625875,
+   "S90": 0.7587,
+   "s90_lower": 0.66105,
+   "median_days_to_first_payout": 47.0,
+   "ruin_closed_form": 0.16530207495872884,
+   "pf_net": 1.4400253259111846,
+   "daily_mean": 35.79554245976654,
+   "daily_mean_lower90": 28.083407055595774,
+   "e_payouts_H": 1.3006,
+   "enp_over_account_cost": 6.345729702761167,
+   "unsimulated_rules": [],
+   "oos_enp_h": 1191.0736867121543
+  },
+  "bar": "A8_r200",
+  "bar_fails": [],
+  "bar_summary": {
+   "enp_h": 1220.1421535771824,
+   "enp_h_lower": 807.7732511317236,
+   "p_fp": 0.7751,
+   "p_fp_lower": 0.6593749999999999,
+   "S90": 0.8217,
+   "s90_lower": 0.736375,
+   "median_days_to_first_payout": 52.0,
+   "ruin_closed_form": 0.12590685786027653,
+   "pf_net": 1.3772352967190167,
+   "daily_mean": 30.00542037662345,
+   "daily_mean_lower90": 23.277740784479615,
+   "e_payouts_H": 1.3252,
+   "enp_over_account_cost": 5.57103665470512,
+   "unsimulated_rules": [],
+   "oos_enp_h": 941.7050349885018
+  }
+ },
+ "BOT-C": {
+  "verdict": "INSUFFICIENT EVIDENCE",
+  "fails": [],
+  "insufficient": [
+   "C5",
+   "C13"
+  ],
+  "summary": {
+   "oos_calmar": 2.46966223109115,
+   "oos_net": 103539.81364463565,
+   "oos_mdd": 13649.897777998965,
+   "dsr": 0.9664863427435466,
+   "mdd95_frac": 0.15429524280020082,
+   "p_profit_1y": 0.99,
+   "net_profit": 351395.0328765239,
+   "pf_net": 1.5138440907996358,
+   "pf_net_2x": 1.422690965125697,
+   "daily_mean_lower95": 103.8088563185663,
+   "cagr": 0.15919702240797173,
+   "wfe": 1.8387125163119162,
+   "sharpe_oos": 1.9630480643670565
+  },
+  "bar": "A59_r500",
+  "bar_fails": [
+   "C4 Deflated Sharpe ratio"
+  ],
+  "bar_summary": {
+   "oos_calmar": 2.149537770368856,
+   "oos_net": 78446.50740571605,
+   "oos_mdd": 11881.960714285655,
+   "dsr": 0.9433243296252884,
+   "mdd95_frac": 0.0941063474669421,
+   "p_profit_1y": 0.9854,
+   "net_profit": 218730.20906821277,
+   "pf_net": 1.446002821358266,
+   "pf_net_2x": 1.2923147752436792,
+   "daily_mean_lower95": 56.18515331054698,
+   "cagr": 0.12032415623560921,
+   "wfe": 2.3886489395192037,
+   "sharpe_oos": 2.2761040525344787
+  }
+ }
+}

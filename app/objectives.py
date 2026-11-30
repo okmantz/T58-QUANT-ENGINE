@@ -393,6 +393,8 @@ def directive_markdown() -> str:
                 f"- Risk posture: {d.risk_posture}", f"- Sizing: {d.sizing_posture}", f"- Markets: {d.market_scope}",
                 f"- Overnight holds: {'allowed' if d.overnight_allowed else 'not allowed'}", ""]
     out += ["## ENGINE DIRECTIVE", "", ENGINE_DIRECTIVE, ""]
+    out += ["## Sizing per objective (PDF section 11 step 6)", "",
+            '`app/objective_engine/sizing.py` sweeps position size on a grid (0.25x to 4x) separately for each objective: A picks the size with the highest ROES that stays feasible, B the size with the best ENP_H whose ruin stays <= 25% on the post-payout buffer, C the largest size whose MC95 drawdown stays within 20% of capital. A strategy\'s best size for one objective is not its best for another. Results are screening estimates, not a replacement for the full bounds in the verdict. API: `POST /api/objectives/size`; UI: Objective Lab, "Best size" tab.', ""]
     return "\n".join(out)
 
 

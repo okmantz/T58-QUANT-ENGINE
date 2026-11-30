@@ -348,13 +348,15 @@ Three bots ship, one per objective (`app/bots/presets.py`; the Deploy page and T
 
 | Bot | Objective | Account | Legs | Record |
 |---|---|---|---|---|
-| Evaluation Passer | A: pass the evaluation | Lucid Pro 50K | 7 (Context Drive Long, 15m ORB after a compressed day, Ind Rule, Open Drive, Gold prior-day break) | [docs/T58_FINAL_BOTS_ROUND6_2026-11-25.md](docs/T58_FINAL_BOTS_ROUND6_2026-11-25.md) |
-| Payout Hunter | B: first and repeat payouts | LucidFlex 50K | 12 on NQ / ES / GC at small fixed risk | [docs/T58_FINAL_BOTS_PERFORMANCE_2026-11-24.md](docs/T58_FINAL_BOTS_PERFORMANCE_2026-11-24.md) |
-| Net Profit Compounder | C: compound net wealth | rule-free sandbox | 6 intraday sleeves + 15m Compression ORB + Gate 27 swing basket | [docs/T58_THREE_BOTS_2026-11-20.md](docs/T58_THREE_BOTS_2026-11-20.md) |
+| Evaluation Passer | A: get funded in the fewest trading days | Lucid Pro 50K | 7 (Context Drive Long, 15m ORB after a compressed day on NQ and ES, Ind Rule, Open Drive, Gold prior-day break, 10:30 time-of-day momentum) at $450 a trade | [docs/T58_FINAL_BOTS_ROUND9_2026-11-29.md](docs/T58_FINAL_BOTS_ROUND9_2026-11-29.md) |
+| Payout Hunter | B: expected net payouts over 120 days | Lucid Pro 50K | 6 on NQ / ES / GC, one position per instrument, $250 a trade, day stop -$450, day lock +$800 | [docs/T58_FINAL_BOTS_ROUND9_2026-11-29.md](docs/T58_FINAL_BOTS_ROUND9_2026-11-29.md) |
+| Net Profit Compounder | C: net profit per unit of drawdown | rule-free sandbox, $100,000 base | 5 high-profit-factor NQ legs + Gate 27 swing basket (ES + GC), fixed dollar size | [docs/T58_FINAL_BOTS_ROUND9_2026-11-29.md](docs/T58_FINAL_BOTS_ROUND9_2026-11-29.md) |
 
-Each leg is a file in `strategies/python/` (or the built-in Gate 27 basket). Every number above comes from the research engine in `research/t58_final_bots/`
-(`run_bot.py` reproduces a bot's scores; `scripts/run_t58_final_bots.py A|B` is the shortcut). The app's runtime governor is an approximation of that engine's sizing
-policy and does not apply the round-6 entry filters, so live demo results will not match the research tables exactly.
+Each leg is a file in `strategies/python/` (or the built-in Gate 27 basket). The three bots are the round-9 bots (2026-11-29). Their scores come from this repo's own objective engine
+(`app/objective_engine`) run on the day records shipped in `research/t58_final_bots/round9/BOT-A|B|C/`; `tests/objective_engine/test_round9_bots_reproduce.py` re-scores them on every
+full test run. Rounds 4 to 6 (`research/t58_final_bots/run_bot.py`, `scripts/run_t58_final_bots.py A|B`) are kept as history. The runtime governor sizes like the research policy, but the
+runtime applies none of the prior-day entry filters and holds one position per instrument, so live demo results will not match the research tables exactly. All round-9 numbers are in-sample:
+the legs were found on all of the data in earlier rounds (read the data-honesty section of the report).
 
 ## Repository layout
 
