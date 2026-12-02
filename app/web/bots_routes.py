@@ -211,6 +211,46 @@ def api_start(bot_id):
                     "url": f"/trading-bots?bot={bot_id}&tab=trades"}), (200 if res.get("ok") else 409)
 
 
+@bots_bp.route("/trading-bots/api/bot/<bot_id>/copier", methods=["GET", "POST"])
+def api_copier(bot_id):
+    """Follower accounts that mirror this bot's broker trades. GET: the saved followers and their live status. POST {"copier": [...]}: replace them
+    (only while the bot is stopped)."""
+    rec = store.get_bot(bot_id)
+    if rec is None:
+        return jsonify({"ok": False, "error": "Unknown bot."}), 404
+    if request.method == "GET":
+        return jsonify({"ok": True, "copier": rec["config"].get("copier", []), "status": (rec["runtime"].get("state") or {}).get("copier", [])})
+    if runner.is_running(bot_id):
+        return jsonify({"ok": False, "error": "Stop the bot before changing its copy trading."}), 409
+    body = request.get_json(silent=True) or {}
+    raw = body.get("copier", [])
+    if not isinstance(raw, list) or len(raw) > 12:
+        return jsonify({"ok": False, "error": "copier must be a list of at most 12 follower accounts."}), 400
+    cfg = BotConfig.from_dict(rec["config"])
+    clean, seen = [], set()
+    for it in raw:
+        it = it if isinstance(it, dict) else {}
+        aid = str(it.get("account_id") or "").strip()
+        mode = str(it.get("size_mode") or "multiplier").strip().lower()
+        if not aid or aid in seen or aid == cfg.account.account_id:
+            return jsonify({"ok": False, "error": "Each follower needs its own account (not the bot's account, no duplicates)."}), 400
+        if mode not in ("risk", "multiplier", "fixed"):
+            return jsonify({"ok": False, "error": "size_mode must be risk, multiplier or fixed."}), 400
+        try:
+            val = float(it.get("size_value") or 0.0)
+            size = float(it.get("account_size") or 0.0)
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "error": "size_value and account_size must be numbers."}), 400
+        if val < 0 or size < 0 or (mode != "risk" and val <= 0):
+            return jsonify({"ok": False, "error": "size_value must be positive."}), 400
+        seen.add(aid)
+        clean.append({"account_id": aid, "size_mode": mode, "size_value": val, "account_size": size, "enabled": bool(it.get("enabled", True))})
+    def fn(r):
+        r["config"]["copier"] = clean
+    store.update_bot(bot_id, fn)
+    return jsonify({"ok": True, "copier": clean})
+
+
 @bots_bp.route("/trading-bots/api/bot/<bot_id>/stop", methods=["POST"])
 def api_stop(bot_id):
     if store.get_bot(bot_id) is None:
@@ -390,3 +430,26 @@ def api_add_strategy():
 def bot_builder_page():
     """The drag-and-drop bot builder (same API as the wizard: /trading-bots/api/builder, /builder/preview, /bots/create)."""
     return render_template("bot_builder.html", active_page="trading_bots")
+
+
+# ------------------------------------------------------------------------------------------------------------------------ restart resume
+def _resume_after_start() -> None:
+    try:
+        runner.heal_stale_running()
+        runner.resume_bots()
+    except Exception:  # noqa: BLE001 -- a failed resume leaves the bots stopped, which is the safe state
+        pass
+
+
+@bots_bp.record_once
+def _schedule_resume(state) -> None:
+    """When the app starts, bots that were running live pick up where they left off (broker positions reconciled first). Skipped under test runs and
+    when T58_DISABLE_BOT_RESUME is set; resume itself fails closed unless Deploy Live is enabled."""
+    import os
+    import sys
+    import threading
+    if "pytest" in sys.modules or os.environ.get("T58_DISABLE_BOT_RESUME", "").strip().lower() in ("1", "true", "yes", "on"):
+        return
+    t = threading.Timer(8.0, _resume_after_start)
+    t.daemon = True
+    t.start()

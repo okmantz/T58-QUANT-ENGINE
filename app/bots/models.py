@@ -65,6 +65,9 @@ class BotConfig:
     reopen_hhmm_et: str = "18:00"                  # ... and no new entries until the Globex session reopens
     max_trades_per_day: int = 6
     max_open_positions: int = 2                    # intraday positions open at once across instruments (one per instrument)
+    copier: list = field(default_factory=list)     # follower accounts that mirror this bot's broker trades: [{"account_id", "size_mode", "size_value", "enabled", ...}] (app/bots/copier.py)
+    flatten_lead_seconds: int = 20                 # live venues flatten this many seconds BEFORE flatten_hhmm_et: the order needs time to reach the exchange
+    max_data_outage_seconds: int = 300             # live feed: how long the price feed may stay down with a position open before the bot flattens and halts
     created_at: str = field(default_factory=now_iso)
     preset_rev: int = 0                            # shipped presets only: which revision of the preset this copy was seeded from (store._seed)
 
@@ -105,10 +108,14 @@ class OpenPos:
     mult: float
     ticket: str = ""
     broker: bool = False
+    contract: str = ""                  # broker venues: the exact contract the position was opened on ("MNQZ6"); polled and closed on THAT contract after a roll
+    stop_order: str = ""                # broker venues: id of the working protective stop / target (informational; the broker is the source of truth)
+    target_order: str = ""
     # trade management state (profit-lock ladder / loser cut); all inert unless the governor turns them on
     peak_usd: float = 0.0               # best open profit (dollars) reached so far
     lock_next: Optional[float] = None   # rung earned on the previous bar: takes effect on the next bar
     locked: Optional[float] = None      # dollars the stop currently locks (None = the stop is still the original one)
+    managed_at_broker: bool = False     # the broker holds the (moved) stop itself, so the engine does not also manage it with a market close
     minutes: int = 0                    # minutes the position has been open
 
     def to_dict(self) -> dict:
@@ -142,6 +149,9 @@ class BotRuntime:
     day_realised: float = 0.0
     trades_total: int = 0               # closed trades this run has ever booked (the stored ledger keeps only the last MAX_TRADES)
     journal_cursor: int = 0             # how many of those have been copied into the Trading Journal's trade log
+    resume: dict = field(default_factory=dict)      # what a restart needs to pick the run up again: {"mode": "feed" | "simulation", "account_id", "poll_seconds", "armed", "speed", "months"}; {} = do not resume
+    last_poll: str = ""                 # live feed: when the broker last answered (heartbeat shown on the page)
+    data_status: str = ""               # live feed: "ok" | "stale" | "down" -- the price feed's health, in one word
 
     @classmethod
     def from_dict(cls, d: dict) -> "BotRuntime":

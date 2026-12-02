@@ -23,6 +23,70 @@ def _broker_symbol(venue, sym: str) -> str:
     return getattr(venue, "symbol_map", {}).get(sym, getattr(venue, "symbol", sym))
 
 
+def _same_contract(held_symbol: str, wanted: str, root: str) -> bool:
+    """The broker's position symbol matches the contract the bot opened (an exact contract, MNQZ6) or its root (MNQ) when no contract was recorded."""
+    h, w = str(held_symbol).upper(), str(wanted).upper()
+    if h == w:
+        return True
+    try:
+        from app.live_deploy.broker_tradovate import is_contract_of
+        return bool(is_contract_of(h, w)) or bool(is_contract_of(h, str(root).upper()))
+    except Exception:  # noqa: BLE001
+        return h.startswith(str(root).upper())
+
+
+def _broker_units(venue, pos: OpenPos) -> float:
+    try:
+        return float(venue.broker_qty(pos)[0])
+    except Exception:  # noqa: BLE001
+        return float(pos.qty)
+
+
+def _verify_stop(eng, venue, pos: OpenPos, bp, say) -> None:
+    """A restored position must still have its protective stop at the broker. When the broker shows none, one is placed from the bot's own stop price."""
+    if pos.stop_points <= 0 or pos.stop_price <= 0:
+        return                                          # a swing tranche (no stop by design)
+    if float(bp.sl or 0.0) > 0:
+        pos.stop_price = float(bp.sl)                  # the broker's working stop is the truth (a moved profit-lock stop survives a restart)
+        if bp.tp:
+            pos.tp_price = float(bp.tp)
+        return
+    if not getattr(venue.adapter, "reports_protection", False):
+        return                                          # this broker does not report stops: nothing to compare against
+    try:
+        ok = venue.update_stop(pos, float(pos.stop_price))
+    except Exception:  # noqa: BLE001
+        ok = False
+    say("warn" if ok else "error", f"Reconcile: {pos.symbol} had NO stop at the broker; " + ("it was re-placed." if ok else "re-placing it FAILED. Close the position by hand or the bot will flatten it."))
+    if not ok:
+        _emergency_stop(eng, venue, pos, say)
+
+
+def _emergency_stop(eng, venue, pos: OpenPos, say) -> None:
+    """An unprotected position (an orphan with no stop, or a restored one whose stop vanished): protect it with a stop one bot-stop away from the
+    entry, and if even that fails flatten it. Never leave it naked."""
+    pts = float(pos.stop_points) or 0.0
+    if pts <= 0:
+        try:
+            pts = float(getattr(eng.cfg, "orphan_stop_points", 0) or 0) or max(abs(float(pos.entry_price)) * 0.004, 1.0)
+        except Exception:  # noqa: BLE001
+            pts = 1.0
+    stop = float(pos.entry_price) - pos.direction * pts
+    try:
+        ok = venue.update_stop(pos, stop)
+    except Exception:  # noqa: BLE001
+        ok = False
+    if ok:
+        pos.stop_price, pos.stop_points = float(stop), pts
+        say("warn", f"Reconcile: an emergency stop was placed on {pos.symbol} at {stop:g}.")
+        return
+    say("error", f"Reconcile: could not protect {pos.symbol}; flattening it.")
+    try:
+        venue.flatten_all()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def reconcile(eng, venue) -> list[str]:
     msgs: list[str] = []
     day = eng.rt.day_key or ""
@@ -33,40 +97,45 @@ def reconcile(eng, venue) -> list[str]:
 
     if not getattr(venue, "simulated_fills", True):
         adapter = venue.adapter
-        try:
-            held = list(adapter.get_open_positions())
-        except Exception as exc:  # noqa: BLE001
-            say("warn", f"Reconcile: could not read the broker's positions ({exc}). Trading continues on the saved state; check the account by hand.")
-            held = None
-        if held is not None:
-            by_ticket = {str(p.ticket): p for p in held}
+        held = venue.held_summary() if hasattr(venue, "held_summary") else None          # None = the broker could not be read (never mistaken for flat)
+        if held is None:
+            say("warn", "Reconcile: could not read the broker's positions. The saved state is kept and nothing is adopted or cleared; check the account by hand.")
+        else:
             used: set = set()
             for sym, lane in eng.lanes.items():
                 bsym = _broker_symbol(venue, sym)
                 if lane.pos is not None:
-                    bp = by_ticket.get(str(lane.pos.ticket))
-                    if bp is None:
+                    want = (lane.pos.contract or bsym)
+                    cand = [p for p in held if int(p.direction) == int(lane.pos.direction) and id(p) not in used and _same_contract(p.symbol, want, bsym)]
+                    if not cand:
                         say("warn", f"Reconcile: {lane.pos.leg} {sym} was open in the bot but is gone at the broker (closed while the bot was down: stop, target or manual). "
                                     f"Lane cleared; P&L is not guessed, balance is re-read from the broker.")
+                        eng.arbiter.release(eng.cfg.id, lane.pos.leg)
                         lane.pos = None
                         lane.pending = None
                     else:
-                        used.add(str(bp.ticket))
-                        if abs(float(bp.volume) - float(lane.pos.qty)) > 1e-9 and getattr(venue, "contract_size", 0):
-                            say("warn", f"Reconcile: {sym} quantity differs (bot {lane.pos.qty}, broker {bp.volume}); the broker's figure is used.")
-                            lane.pos.qty = int(round(float(bp.volume)))
+                        bp = cand[0]
+                        used.add(id(bp))
+                        lane.pos.ticket = str(bp.ticket)                       # position ids can change between sessions: the broker's current one wins
+                        lane.pos.contract = lane.pos.contract or str(bp.symbol)
+                        if abs(float(bp.volume) - _broker_units(venue, lane.pos)) > 1e-9 and getattr(venue, "contract_size", 0):
+                            say("warn", f"Reconcile: {sym} quantity differs (bot {lane.pos.qty} units = {_broker_units(venue, lane.pos):g} at the broker, broker holds {bp.volume}). "
+                                        f"The broker's figure is trusted for the flatten; check the account.")
+                        _verify_stop(eng, venue, lane.pos, bp, say)
                 for bp in held:
-                    if str(bp.ticket) in used or bp.symbol != bsym or lane.pos is not None:
+                    if id(bp) in used or not _same_contract(bp.symbol, bsym, bsym) or lane.pos is not None:
                         continue
                     stop = float(bp.sl or 0.0)
                     lane.pos = OpenPos(leg="(adopted at restart)", symbol=sym, direction=int(bp.direction), kind="micro", qty=int(round(float(bp.volume))),
                                        entry_time=pd.Timestamp(bp.open_time).isoformat(), entry_price=float(bp.open_price), stop_price=stop,
                                        tp_price=float(bp.tp) if bp.tp else None, risk_dollars=0.0, stop_points=abs(float(bp.open_price) - stop) if stop else 0.0,
-                                       mult=1.0, ticket=str(bp.ticket), broker=True)
-                    used.add(str(bp.ticket))
+                                       mult=1.0, ticket=str(bp.ticket), broker=True, contract=str(bp.symbol))
+                    used.add(id(bp))
                     say("error" if not stop else "warn",
                         f"Reconcile: the broker holds an UNMANAGED {'long' if bp.direction > 0 else 'short'} {bp.volume} {bp.symbol} @ {bp.open_price} that this bot did not "
-                        f"know about{'' if stop else ' and it has NO STOP'}. It was adopted so the flatten window and the risk arbiter see it; nothing was closed.")
+                        f"know about{'' if stop else ' and it has NO STOP'}. It was adopted so the flatten window and the risk arbiter see it.")
+                    if not stop:
+                        _emergency_stop(eng, venue, lane.pos, say)
             try:
                 for o in adapter.get_pending_orders():
                     say("warn", f"Reconcile: working {o.order_type} order {o.order_id} on {o.symbol} ({o.volume} @ {o.price or o.stop_price}) found at the broker; left untouched.")

@@ -55,6 +55,12 @@ class OrderResult:
     ticket: str | None = None   # order/deal/position id, stringified -- platforms use ints, uuids, or opaque strings
     price: float | None = None
     volume: float | None = None
+    # Optional extras an adapter can fill in (all default to "unknown"): the ORDER id when ``ticket`` is a position id, the quantity that really
+    # filled (a market order that fills in part must not be treated as the full size), and the protective orders the broker accepted with the entry.
+    order_id: str | None = None
+    filled: float | None = None
+    stop_order_id: str | None = None
+    target_order_id: str | None = None
 
 
 @dataclass
@@ -122,6 +128,7 @@ class BrokerAdapter(ABC):
     supports_stop_orders: bool = False
     supports_order_modify: bool = False
     supports_position_stops: bool = False      # modify_position_stops: move / attach a position's stop and target after the fill
+    reports_protection: bool = False           # get_open_positions fills OpenPosition.sl / .tp from the broker's working stop orders (a bot can verify a stop is live)
 
     @abstractmethod
     def connect(self) -> ConnectionResult: ...
@@ -212,6 +219,31 @@ class BrokerAdapter(ABC):
           real capital -- there are NO silent defaults here.
         """
         ...
+
+    # ------------------------------------------------------------------------------------------------------ live-bot helpers
+    # Defaults every adapter inherits. An adapter that can do better (Tradovate: front-month resolution, tick sizes, fills) overrides them.
+    def resolve_symbol(self, symbol: str) -> str:
+        """The tradable symbol for a root the bot knows ("MNQ" -> "MNQZ6" on a futures platform). Default: the symbol as given."""
+        return symbol
+
+    def tick_size(self, symbol: str) -> float:
+        """Price increment of ``symbol`` (0.0 = unknown: the caller must not round)."""
+        return 0.0
+
+    def cancel_all_orders(self, symbol: Optional[str] = None) -> int:
+        """Cancel every working order (optionally only on ``symbol``). Returns how many were cancelled. Default: via get_pending_orders / cancel_order."""
+        n = 0
+        try:
+            for o in self.get_pending_orders(symbol):
+                if self.cancel_order(o.order_id).ok:
+                    n += 1
+        except Exception:  # noqa: BLE001
+            pass
+        return n
+
+    def last_exit_fill(self, symbol: str, direction: int, since: Optional[pd.Timestamp] = None) -> Optional[tuple[float, float]]:
+        """(average price, quantity) of the fills that closed a ``direction`` position on ``symbol`` since ``since``; None when the platform cannot say."""
+        return None
 
     # ------------------------------------------------------------------------------------------------------ stop / limit orders
     # ``volume`` is broker-native (see to_broker_qty). ``direction`` is the side of the ORDER (a protective stop on a long is a SELL stop).

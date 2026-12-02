@@ -267,20 +267,22 @@ def test_preflight_same_underlying_account_twice_is_blocked():
     assert "block" in _levels(res, "same_account")
 
 
-def test_preflight_tradovate_only_group_has_no_bar_feed():
+def test_preflight_tradovate_only_group_takes_bars_and_stops_from_tradovate():
+    """Tradovate now reads its own price bars (market-data WebSocket) and carries a broker-side OSO stop: a Tradovate-only group can run."""
     common = dict(app_id="a", app_secret="b", cid="c", sec="d")
     l1 = _acct("t1", account_id="1", **common); l1.login = "u1"
     l2 = _acct("t2", account_id="2", **common); l2.login = "u2"
     res = _pre(l1, [_spec("t2")], [l1, l2])
-    assert "block" in _levels(res, "feed") and not res["can_start"]
+    assert res["can_start"] and res["feed_account_id"] == "t1"
+    assert _levels(res, "feed") == ["ok"] and "stops" not in [i["key"] for i in res["items"]]
 
 
-def test_preflight_tradovate_leader_takes_bars_from_a_follower_and_warns_about_stops():
+def test_preflight_tradovate_leader_keeps_its_own_bars_with_a_ctrader_follower():
     l1 = _acct("lucid", account_id="1", app_id="a", app_secret="b", cid="c", sec="d")
     ft = _acct("ftmo", "cTrader", client_id="x", client_secret="y", refresh_token="z", ctid_trader_account_id="9")
     res = _pre(l1, [_spec("ftmo", symbol="US100")], [l1, ft])
-    assert res["can_start"] and res["feed_account_id"] == "ftmo"
-    assert _levels(res, "feed") == ["warn"] and _levels(res, "stops") == ["warn"]
+    assert res["can_start"] and res["feed_account_id"] == "lucid"
+    assert _levels(res, "feed") == ["ok"] and "stops" not in [i["key"] for i in res["items"]]
     assert res["needs_ack"] and "ack" in _levels(res, "permission")
 
 

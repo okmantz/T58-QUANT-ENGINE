@@ -248,8 +248,11 @@ def _sim_loop(bot_id: str, start: pd.Timestamp, end: pd.Timestamp, pause: float,
 
 
 # ------------------------------------------------------------------------------------------------------------------------- feed
-def start_feed(bot_id: str, adapter, *, live_ok: bool, poll_seconds: float = 15.0) -> dict:
-    """Real-time loop on a connected broker adapter. ``adapter`` must already be connected."""
+def start_feed(bot_id: str, adapter, *, live_ok: bool, poll_seconds: float = 15.0, armed: bool = False, resume_info: Optional[dict] = None) -> dict:
+    """Real-time loop on a connected broker adapter. ``adapter`` must already be connected.
+
+    ``resume_info`` (account id etc.) is stored on the runtime so that a restart of the app picks the run up again by itself (see ``resume_bots``).
+    A deliberate Stop clears it, a crash or a redeploy does not."""
     with _LOCK:
         if is_running(bot_id):
             return {"ok": False, "message": "This bot is already running."}
@@ -263,6 +266,7 @@ def start_feed(bot_id: str, adapter, *, live_ok: bool, poll_seconds: float = 15.
         if rt.status in ("halted", "complete"):
             return {"ok": False, "message": "This run has finished. Reset the bot to start a fresh run."}
         rt.status, rt.mode, rt.started_at, rt.message = "running", "feed", now_iso(), "Connected: waiting for the next completed bar."
+        rt.resume = {"mode": "feed", "account_id": cfg.account.account_id, "poll_seconds": float(poll_seconds), "armed": bool(armed), **(resume_info or {})}
         stop = threading.Event()
         _STOPS[bot_id] = stop
         _persist(bot_id, cfg, rt, rec["trades"], rec["events"])
@@ -293,11 +297,93 @@ def _daily_closes_from_adapter(adapter, broker_sym: str) -> Optional[pd.DataFram
     return pd.DataFrame({"close": c, "raw": c}, index=pd.DatetimeIndex(ts.dt.normalize()))
 
 
+MAX_GAP_DAYS = 5.0                 # a live window may sit this far past the end of the bundled history; further and the bundle is not used
+
+
+def _utc_ts(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.reset_index(drop=True).copy()
+    ts = pd.to_datetime(df["timestamp"])
+    df["timestamp"] = ts.dt.tz_localize("UTC") if ts.dt.tz is None else ts.dt.tz_convert("UTC")
+    return df
+
+
+def splice_history(bundle: Optional[pd.DataFrame], live: pd.DataFrame, *, max_gap_days: float = MAX_GAP_DAYS) -> tuple[pd.DataFrame, dict]:
+    """Warm-up window for a live strategy: the bundled history up to where the broker's bars begin, then the broker's bars.
+
+    The bundled data is a continuous contract that ends in the past, the broker's bars are one real contract, so their price levels differ by the
+    roll gap. The bundle is shifted by the difference measured where they overlap (or, when they only touch, the difference at the seam) so that
+    indicators never see a fake gap. When the broker's bars start more than ``max_gap_days`` after the bundle ends there is nothing to bridge:
+    only the broker's bars are used. Returns (window, info) where info = {"source", "offset", "bundle_bars", "live_bars", "gap_days"}.
+    """
+    live = _utc_ts(live)
+    info = {"source": "broker", "offset": 0.0, "bundle_bars": 0, "live_bars": int(len(live)), "gap_days": None}
+    if bundle is None or not len(bundle) or not len(live):
+        return live, info
+    bundle = _utc_ts(bundle)
+    l0, b1 = live["timestamp"].iloc[0], bundle["timestamp"].iloc[-1]
+    gap = (l0 - b1).total_seconds() / 86400.0
+    info["gap_days"] = round(gap, 3)
+    if gap > max_gap_days:
+        return live, info
+    head = bundle[bundle["timestamp"] < l0]
+    both = bundle.merge(live[["timestamp", "close"]], on="timestamp", suffixes=("_b", "_l"))
+    if len(both) >= 5:
+        offset = float((both["close_l"] - both["close_b"]).median())
+    elif len(head):
+        offset = float(live["open"].iloc[0] - head["close"].iloc[-1])
+    else:
+        return live, info
+    head = head.copy()
+    for col in ("open", "high", "low", "close"):
+        head[col] = head[col].astype(float) + offset
+    out = pd.concat([head, live], ignore_index=True)
+    info.update(source="bundle+broker", offset=round(offset, 4), bundle_bars=int(len(head)))
+    return out, info
+
+
+def _warm_window(adapter, cfg: BotConfig, sym: str, need_days: float, events: list) -> Optional[pd.DataFrame]:
+    """Warm-up bars for ``sym``: the broker's recent bars, extended backwards with the bundled history (offset-corrected) to the lookback the
+    strategy needs. Returns None when the broker gave nothing."""
+    bsym = _broker_symbol(cfg, sym)
+    want = int(min(need_days * 1440, 50_000))
+    live = adapter.fetch_completed_bars(bsym, 1, want)
+    if live is None or not len(live):
+        return None
+    try:
+        bundle = load_history(sym)
+        cut = pd.Timestamp(live["timestamp"].iloc[0])
+        cut = cut.tz_localize("UTC") if cut.tzinfo is None else cut.tz_convert("UTC")
+        bundle = bundle[bundle["timestamp"] >= cut - pd.Timedelta(days=need_days + 2)]
+    except Exception:  # noqa: BLE001 -- the bundle is optional
+        bundle = None
+    win, info = splice_history(bundle, live)
+    covered = (win["timestamp"].iloc[-1] - win["timestamp"].iloc[0]).total_seconds() / 86400.0
+    events.append({"t": now_iso(), "kind": "info",
+                   "text": f"{sym}: warm-up {info['source']} ({info['bundle_bars']:,} history + {info['live_bars']:,} live bars, {covered:.0f} days, "
+                           f"offset {info['offset']:+.2f}" + (f", gap {info['gap_days']:.1f}d" if info["gap_days"] is not None else "") + ")."})
+    if covered + 1 < need_days * 0.6:
+        events.append({"t": now_iso(), "kind": "warn", "text": f"{sym}: only {covered:.0f} of the {need_days:.0f} days of warm-up the strategies want are available; "
+                                                               f"signals that need more history stay flat until it has built up."})
+    return win
+
+
+def _next_poll_delay(now: float, *, last_minute: Optional[int], offset: float = 3.0, retry: float = 4.0) -> float:
+    """Seconds to wait before the next bar poll: aim a few seconds after the next minute boundary (when the bar that just closed is published), and
+    retry quickly while the expected bar has not arrived."""
+    minute = int(now // 60)
+    boundary = minute * 60 + offset
+    if last_minute is not None and last_minute < minute and now >= boundary:
+        return retry if now - boundary < 40 else 5.0
+    return max(0.5, (minute + 1) * 60 + offset - now) if now >= boundary else max(0.5, boundary - now)
+
+
 def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event) -> None:
     rec = store.get_bot(bot_id)
     cfg, rt = BotConfig.from_dict(rec["config"]), BotRuntime.from_dict(rec["runtime"])
     trades, events = rec["trades"], rec["events"]
     windows: dict = {}
+    eng = None
+    venue = None
     try:
         prim = cfg.legs[0].symbol
         sources, g27_legs = {}, []
@@ -332,78 +418,138 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
         if hasattr(venue, "symbol_map"):
             venue.symbol_map = {sym: _broker_symbol(cfg, sym) for sym in bot_symbols(cfg)}
         rules, mx, mm = rules_for_account(cfg.account, objective=cfg.objective)
+        copier = None
+        if cfg.copier and cfg.account.venue == "broker":
+            from app.bots.copier import BotCopier
+            copier = BotCopier.from_config(cfg, leader_adapter=adapter, restore=rt.state.get("copier"), symbol_map=dict(getattr(venue, "symbol_map", {}) or {}))
         eng = BotEngine(cfg, rt, trades, events, venue, sources, rules=rules, max_minis=mx, max_micros=mm,
-                        arbiter=Arbiter.persistent(account_key(cfg.account)))
+                        arbiter=Arbiter.persistent(account_key(cfg.account)), copier=copier)
+        if copier is not None:
+            copier.on_log = lambda lvl, msg: eng._event(lvl if lvl in ("info", "warn", "error") else "info", msg)
         reconcile(eng, venue)                       # a restart must not forget open positions or today's trades, and must trust the broker over its memory
+        if copier is not None:
+            for m in copier.reconcile():
+                eng._event("warn", m)
         _persist(bot_id, cfg, rt, trades, events)
-        need = max([lg.lookback_days for lg in cfg.legs if lg.kind != "gate27"] or [30]) * 1440
-        last_t: dict = {prim: pd.Timestamp(rt.last_bar_time) if rt.last_bar_time else None}
+        need_days = float(max([lg.lookback_days for lg in cfg.legs if lg.kind != "gate27"] or [30]))
         syms = [s for s in bot_symbols(cfg) if any(lg.symbol == s and lg.label in sources for lg in cfg.legs)]
-        failures = 0
-        while not stop.is_set() and rt.status == "running":
+        for sym in syms:                            # warm-up: bundle tail + broker bars with the contract offset removed
             try:
-                fetched = {}
-                for sym in syms:
-                    try:
-                        fetched[sym] = adapter.fetch_completed_bars(_broker_symbol(cfg, sym), 1, min(need, 50_000))
-                    except Exception:  # noqa: BLE001
-                        if sym == prim:
-                            raise
-                        events.append({"t": now_iso(), "kind": "warn", "text": f"No bars for {sym} from the broker this poll."})
-                failures = 0
+                w = _warm_window(adapter, cfg, sym, need_days, events)
             except Exception as e:  # noqa: BLE001
-                failures += 1
-                events.append({"t": now_iso(), "kind": "warn", "text": f"Data fetch failed ({failures}): {e}"})
-                if failures >= 5:
-                    rt.status, rt.halted_reason = "halted", "Lost the data feed 5 times in a row."
-                    venue.flatten_all()
-                    break
-                time.sleep(poll_seconds)
+                w = None
+                events.append({"t": now_iso(), "kind": "error", "text": f"{sym}: warm-up fetch failed: {e}"})
+            if w is None:
+                if sym == prim:
+                    raise RuntimeError(f"The broker returned no 1-minute bars for {_broker_symbol(cfg, sym)}: the feed cannot start. "
+                                       f"Check the symbol, the market-data subscription and the connection.")
                 continue
-            merged: dict = {}
-            for sym, df in fetched.items():
-                if df is None or not len(df):
-                    continue
-                df = df.reset_index(drop=True)
-                ts = pd.to_datetime(df["timestamp"])
-                if ts.dt.tz is None:
-                    df["timestamp"] = ts.dt.tz_localize("UTC")
-                windows[sym] = df
-                lt = last_t.get(sym)
-                new = df if lt is not None else df.tail(1)       # first connect: arm on the latest bar, never replay old bars into live orders
-                if lt is not None:
-                    new = df[df["timestamp"] > lt]
-                for r in new.itertuples():
-                    merged.setdefault(pd.Timestamp(r.timestamp), {})[sym] = (float(r.open), float(r.high), float(r.low), float(r.close))
-                    last_t[sym] = pd.Timestamp(r.timestamp)
-            for t in sorted(merged):
-                before = (len(trades), tuple(sorted((x.symbol, x.ticket) for x in eng.open_positions())))
-                eng.on_bars(t, merged[t])
-                if (len(trades), tuple(sorted((x.symbol, x.ticket) for x in eng.open_positions()))) != before:
-                    _persist(bot_id, cfg, rt, trades, events)      # a fill or a close hits the database at once, not at the end of the poll
-                if rt.status != "running":
-                    break
-            if merged:
-                _persist(bot_id, cfg, rt, trades, events)
-            stop.wait(poll_seconds)
+            windows[sym] = w
+        # first connect: arm on the latest bar, never replay old bars into live orders; a resumed run continues from its last bar
+        last_t: dict = {}
+        for sym, w in windows.items():
+            lt = rt.last_bar_time if (sym == prim and rt.last_bar_time) else None
+            last_t[sym] = pd.Timestamp(lt).tz_convert("UTC") if lt and pd.Timestamp(lt).tzinfo else (pd.Timestamp(lt, tz="UTC") if lt else pd.Timestamp(w["timestamp"].iloc[-1]))
+        rt.data_status, rt.last_poll = "ok", now_iso()
+        eng._event("info", "Live feed armed: " + ", ".join(f"{s} @ {t.isoformat()}" for s, t in last_t.items()))
+        outage_since: Optional[float] = None
+        last_fetch_minute: Optional[int] = None
+        next_fetch = 0.0
+        while not stop.is_set() and rt.status == "running":
+            now = time.time()
+            try:
+                eng.on_clock(pd.Timestamp.now(tz="UTC"))
+            except Exception as e:  # noqa: BLE001
+                events.append({"t": now_iso(), "kind": "error", "text": f"clock step failed: {type(e).__name__}: {e}"})
+            if rt.status != "running":
+                break
+            if now >= next_fetch:
+                merged: dict = {}
+                try:
+                    for sym in syms:
+                        if sym not in windows:
+                            continue
+                        try:
+                            df = adapter.fetch_completed_bars(_broker_symbol(cfg, sym), 1, 240)
+                        except Exception:  # noqa: BLE001
+                            if sym == prim:
+                                raise
+                            events.append({"t": now_iso(), "kind": "warn", "text": f"No bars for {sym} from the broker this poll."})
+                            continue
+                        if df is None or not len(df):
+                            if sym == prim:
+                                raise RuntimeError("the broker returned no bars")
+                            continue
+                        df = _utc_ts(df)
+                        w = windows[sym]
+                        w = pd.concat([w, df[df["timestamp"] > w["timestamp"].iloc[-1]]], ignore_index=True)
+                        windows[sym] = w.iloc[-max(int(need_days * 1440) + 2000, 6000):].reset_index(drop=True)
+                        new = df[df["timestamp"] > last_t[sym]]
+                        for r in new.itertuples():
+                            merged.setdefault(pd.Timestamp(r.timestamp), {})[sym] = (float(r.open), float(r.high), float(r.low), float(r.close))
+                            last_t[sym] = pd.Timestamp(r.timestamp)
+                    outage_since = None
+                    rt.data_status, rt.last_poll = "ok", now_iso()
+                    last_fetch_minute = int(now // 60)
+                except Exception as e:  # noqa: BLE001
+                    outage_since = outage_since or now
+                    down = now - outage_since
+                    rt.data_status = "stale" if down < cfg.max_data_outage_seconds else "down"
+                    if int(down) // 30 != int(max(down - 5, 0)) // 30 or down < 6:
+                        events.append({"t": now_iso(), "kind": "warn", "text": f"Data fetch failed ({down:.0f}s without bars): {e}"})
+                    if down >= cfg.max_data_outage_seconds:
+                        held = eng.open_positions()
+                        events.append({"t": now_iso(), "kind": "halt", "text": f"No price data for {down:.0f}s"
+                                       + (" with a position open: flattening and halting." if held else ": halting.")})
+                        eng._halt_all(f"Lost the price feed for {down:.0f} seconds.")
+                        break
+                for t in sorted(merged):
+                    before = (len(trades), tuple(sorted((x.symbol, x.ticket) for x in eng.open_positions())))
+                    eng.on_bars(t, merged[t])
+                    if (len(trades), tuple(sorted((x.symbol, x.ticket) for x in eng.open_positions()))) != before:
+                        _persist(bot_id, cfg, rt, trades, events)      # a fill or a close hits the database at once, not at the end of the poll
+                    if rt.status != "running":
+                        break
+                if merged:
+                    _persist(bot_id, cfg, rt, trades, events)
+                if outage_since is not None:
+                    next_fetch = time.time() + min(5.0, max(1.0, poll_seconds))
+                else:
+                    next_fetch = time.time() + _next_poll_delay(time.time(), last_minute=last_fetch_minute)
+            stop.wait(min(2.0, max(0.2, next_fetch - time.time())))
         if rt.status == "running":
             rt.status, rt.message = "stopped", "Stopped."
         if eng.open_positions() and rt.status != "running":
-            venue.flatten_all()
-            for ln in eng.lanes.values():
-                if ln.pos is not None:
-                    eng._lane = ln
-                    eng._close_position(ln.last_price or float(rt.last_price), pd.Timestamp(ln.last_time or rt.last_bar_time or pd.Timestamp.utcnow()), "bot stopped: flattened", broker_closed=True)
+            eng._halt_all(rt.halted_reason or "bot stopped: flattened") if rt.status == "halted" else _flatten_stopped(eng, venue, rt)
         rt.stopped_at = now_iso()
     except Exception as e:  # noqa: BLE001
         rt.status, rt.halted_reason, rt.message = "halted", f"{type(e).__name__}: {e}", f"Halted: {e}"
         events.append({"t": now_iso(), "kind": "error", "text": traceback.format_exc(limit=3)})
         try:
-            adapter.close_all(cfg.account.broker_symbol)
+            if eng is not None and eng.open_positions():
+                eng._halt_all(rt.halted_reason)
+            elif venue is None or eng is None:
+                pass
+            else:
+                venue.flatten_all()
         except Exception:  # noqa: BLE001
-            pass
+            try:
+                adapter.close_all(cfg.account.broker_symbol)
+            except Exception:  # noqa: BLE001
+                pass
     finally:
         _persist(bot_id, cfg, rt, trades, events)
+
+
+def _flatten_stopped(eng, venue, rt: BotRuntime) -> None:
+    """A deliberate Stop: flatten everything (followers included) and book it."""
+    venue.flatten_all()
+    if eng.copier is not None:
+        eng.copier.flatten_all("leader stopped")
+    for ln in eng.lanes.values():
+        if ln.pos is not None:
+            eng._lane = ln
+            eng._close_position(ln.last_price or float(rt.last_price), pd.Timestamp(ln.last_time or rt.last_bar_time or pd.Timestamp.utcnow()), "bot stopped: flattened", broker_closed=True)
 
 
 # ----------------------------------------------------------------------------------------------------------------------- control
@@ -414,11 +560,12 @@ def stop_bot(bot_id: str, *, wait: float = 5.0) -> dict:
         ev.set()
     if th is not None and th.is_alive():
         th.join(timeout=wait)
-    rec = store.get_bot(bot_id)
-    if rec and rec["runtime"].get("status") == "running" and not (th and th.is_alive()):
-        def fn(r):
+    def clear(r):
+        r["runtime"]["resume"] = {}                      # a deliberate Stop is final: a restart must not bring the bot back
+        if r["runtime"].get("status") == "running" and not (th and th.is_alive()):
             r["runtime"]["status"] = "stopped"
-        store.update_bot(bot_id, fn)
+    if store.get_bot(bot_id) is not None:
+        store.update_bot(bot_id, clear)
     return {"ok": True, "message": "Stopped."}
 
 
@@ -431,11 +578,77 @@ def kill_all() -> int:
     return n
 
 
-def heal_stale_running() -> None:
-    """After an app restart a bot saved as 'running' has no thread: mark it stopped so the page never shows a ghost."""
+def resume_bots(adapter_builder=None, *, live_enabled=None) -> dict:
+    """After an app restart: bring back every live bot that was running (``rt.resume`` set, and not deliberately stopped).
+
+    The broker is asked first (``reconcile`` runs inside the feed loop), so a position opened or closed while the app was down is accounted for before
+    the first bar. Fails CLOSED: when Deploy Live is not enabled, the account is gone, the broker will not connect or the bot's run has finished,
+    the bot is left stopped with the reason on its page and nothing is traded. Returns {bot_id: message}."""
+    out: dict = {}
     for rec in store.list_bots():
         bid = rec["config"]["id"]
-        if rec["runtime"].get("status") == "running" and not is_running(bid):
+        rt = rec["runtime"]
+        res = rt.get("resume") or {}
+        if not res or is_running(bid) or res.get("mode") != "feed" or rt.get("status") in ("halted", "complete"):
+            continue
+        msg = ""
+        try:
+            cfg = BotConfig.from_dict(rec["config"])
+            if cfg.account.venue != "broker":
+                msg = "not a broker bot"
+            else:
+                ok = live_enabled() if callable(live_enabled) else _live_enabled_default()
+                if not ok:
+                    msg = "Deploy Live is not enabled, so the bot was not resumed."
+                else:
+                    build = adapter_builder or _default_adapter_builder
+                    adapter = build(cfg.account.account_id)
+                    r = start_feed(bid, adapter, live_ok=True, poll_seconds=float(res.get("poll_seconds", 15.0)), armed=bool(res.get("armed")))
+                    msg = r.get("message", "")
+                    if not r.get("ok"):
+                        raise RuntimeError(msg)
+                    out[bid] = "resumed"
+                    continue
+        except Exception as exc:  # noqa: BLE001
+            msg = f"Could not resume after the restart: {exc}"
+        out[bid] = msg
+        def fn(r, m=msg):
+            r["runtime"]["status"] = "stopped"
+            r["runtime"]["message"] = m + " Check the account for open positions, then press Start."
+            r["events"].append({"t": now_iso(), "kind": "error", "text": "Restart: " + m})
+        store.update_bot(bid, fn)
+    return out
+
+
+def _live_enabled_default() -> bool:
+    """Same two switches the Start button needs, minus the browser session (there is none at startup): the operator's Deploy Live opt-in and Live mode."""
+    try:
+        from app.live_deploy.web_deploy_config import web_live_deploy_enabled
+        from app.demo_account import get_mode
+        return bool(web_live_deploy_enabled()) and get_mode() == "live"
+    except Exception:  # noqa: BLE001 -- anything unreadable is "not enabled"
+        return False
+
+
+def _default_adapter_builder(account_id: str):
+    from app.live_deploy.broker_registry import build_adapter
+    from app.live_deploy.live_settings import load_accounts
+    acct = next((a for a in load_accounts() if a.id == account_id), None)
+    if acct is None:
+        raise RuntimeError("the broker account is not saved any more")
+    adapter = build_adapter(acct)
+    cr = adapter.connect()
+    if not getattr(cr, "ok", True):
+        raise RuntimeError(getattr(cr, "message", "the broker refused the connection"))
+    return adapter
+
+
+def heal_stale_running() -> None:
+    """After an app restart a bot saved as 'running' has no thread: mark it stopped so the page never shows a ghost.
+    Bots with a pending resume are left for ``resume_bots``."""
+    for rec in store.list_bots():
+        bid = rec["config"]["id"]
+        if rec["runtime"].get("status") == "running" and not is_running(bid) and not rec["runtime"].get("resume"):
             def fn(r):
                 r["runtime"]["status"] = "stopped"
                 r["runtime"]["message"] = "Stopped (the app restarted). Press Start to resume."

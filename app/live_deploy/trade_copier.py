@@ -249,7 +249,7 @@ def validate_group(
             break
     if feed_id is None:
         add("feed", "block", "No account in this group can supply price bars",
-            "Tradovate has no bar history in this app. Add an account on a platform that does (MT5, cTrader, TradeLocker or DXtrade) "
+            "None of the platforms in this group provides bar history in this app. Add an account on one that does (MT5, cTrader, TradeLocker, DXtrade or Tradovate) "
             "to the group; it will supply the price feed even if it trades a different instrument.")
     elif feed_id != leader.id:
         feed_acct = accounts_by_id.get(feed_id)
@@ -264,7 +264,7 @@ def validate_group(
                if not getattr(adapter_class_for(normalize_platform(a.platform)) or object, "supports_broker_stops", True)]
     if no_stop:
         add("stops", "warn", "No broker-side stop on: " + ", ".join(no_stop),
-            "The Tradovate connector sends a plain market order. Those accounts are protected only by this app: the strategy's own exit, "
+            "These connectors send a plain market order. Those accounts are protected only by this app: the strategy's own exit, "
             "the max-drawdown halt, and the kill switch. If the app stops running, nothing closes the position. Set a stop in the platform "
             "yourself or keep size small.")
 

@@ -47,6 +47,19 @@ def adapter_class_for(platform: str):
     return None
 
 
+def _parse_symbol_overrides(raw) -> dict:
+    """``"NQ=NQZ6, ES=ESZ6"`` (or a dict) -> {"NQ": "NQZ6", "ES": "ESZ6"}: pin a contract month instead of the automatic front month."""
+    if isinstance(raw, dict):
+        return {str(k).strip().upper(): str(v).strip().upper() for k, v in raw.items() if str(v).strip()}
+    out: dict = {}
+    for part in str(raw or "").replace(";", ",").split(","):
+        if "=" in part:
+            k, v = part.split("=", 1)
+            if k.strip() and v.strip():
+                out[k.strip().upper()] = v.strip().upper()
+    return out
+
+
 def build_adapter(account: LiveAccount) -> BrokerAdapter:
     """Raises ValueError for an unknown/unsupported platform string, or
     KeyError-style ValueError if a platform-specific required field is
@@ -83,6 +96,7 @@ def build_adapter(account: LiveAccount) -> BrokerAdapter:
             cid=extra["cid"], sec=extra["sec"],
             is_live=extra.get("is_live", "false").lower() == "true" if isinstance(extra.get("is_live"), str) else bool(extra.get("is_live")),
             account_id=(str(extra.get("account_id") or "").strip() or None),
+            symbol_overrides=_parse_symbol_overrides(extra.get("symbol_overrides")),
         )
 
     if platform == PLATFORM_TRADELOCKER:

@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-02 - Live execution hardening (Tradovate / prop accounts)
+
+- **Data**: Tradovate now supplies 1-minute bars (`tradovate_md.py`, md/getChart over the market-data WebSocket). The feed warms up from the bundled history
+  plus the broker's bars with the contract-roll offset removed, polls just after each minute boundary and fetches only what is new. A price outage is
+  tolerated for `max_data_outage_seconds`, then the bot flattens and halts.
+- **Orders**: entries go out as an OSO bracket (stop + target at the broker from the instant of the fill); the stop and target are re-anchored on the real
+  fill and snapped to the tick; a position whose stop cannot be confirmed is flattened; sizes are whole contracts with a 10x guard; positions are tracked by
+  contract and direction (not order id), "unreadable" is never treated as "flat", and front-month contracts roll by calendar.
+- **Engine**: on a live broker the order goes out the moment the bar closes (not a bar later), the session flatten runs on the wall clock before 16:45 ET,
+  stop fills at the broker are noticed within seconds and booked at the broker's price, and an equity / floor guard flattens before a limit is breached.
+- **Copy trading**: `app/bots/copier.py` mirrors a bot's broker trades onto follower accounts (risk / multiplier / fixed sizing), with failure isolation.
+  Configure via `POST /trading-bots/api/bot/<id>/copier`.
+- **Restart**: live bots resume after an app restart (broker reconciled first, stops verified / re-placed, orphans protected). Fails closed unless Deploy
+  Live is enabled. A deliberate Stop is final.
+- Verify against a Tradovate DEMO account with `scripts/tradovate_smoke_test.py` before funding anything.
+
+
 ## 2026-11-30 - Round-9 bots replace the three shipped bots
 - **New bots** (`app/bots/presets.py`, `PRESET_REV` 8; ids and names unchanged, so an idle stored copy refreshes on the next start and a running one is left alone). Objective A = BOT-A (7 legs, $450 a trade, day stop $450): 32.4 expected trading days to funded vs 38.1 for the best earlier legs. Objective B = BOT-B (6 legs, one position per instrument, $250 a trade, day stop $450, day lock $800), now linked to `lucid_50k` (the rule set it was scored on): expected net payouts over 120 days $1,460 vs $1,220. Objective C = BOT-C (5 NQ intraday legs on shrunk inverse-covariance weights + Gate 27 on ES and GC, scale 2.0 on a $100,000 rule-free base, fixed dollar size): holdout Calmar 2.47 vs 2.15, net $351,395 over 2016-2026. All numbers are in-sample; read `docs/T58_FINAL_BOTS_ROUND9_2026-11-29.md` first.
 - **Strategy files**: `TimeOfDayMomentum_NQ_1m_v1.py` (TOD10_NQ; A) is new, a port of the factory's `fam_tod`; `ContextDriveLongBracket_NQ_1m_v1.py` (CDLB_NQ; C) is restored from git history (it had been removed). Earlier-round legs stay in `LEG_FILES` so a saved bot still resolves.
