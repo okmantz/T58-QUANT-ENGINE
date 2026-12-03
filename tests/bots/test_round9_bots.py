@@ -75,7 +75,7 @@ def test_c_preset_equals_the_research_params():
 
 def test_round9_legs_resolve_to_strategy_files_with_unique_labels():
     from app.bots.signals import resolve_strategy_path
-    assert PRESET_REV == 8
+    assert PRESET_REV == 9
     for k in ("TOD10_NQ", "CDLB_NQ"):
         assert resolve_strategy_path(LEG_FILES[k][0]).exists() and LEG_FILES[k][2] == "NQ"
     for c in preset_configs():

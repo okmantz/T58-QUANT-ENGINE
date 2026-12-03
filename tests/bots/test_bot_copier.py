@@ -96,7 +96,7 @@ def test_snapshot_survives_a_restart_and_reconcile_checks_the_broker():
     c.mirror_open(_leader_pos(4), risk_dollars=160.0)
     snap = c.snapshot()
     f2 = Follower(account_id="f1", venue=f.venue, size_mode="multiplier", size_value=0.5, label="f1",
-                  pos=OpenPos.from_dict(snap[0]["pos"]))
+                  pos=OpenPos.from_dict(snap[0]["positions"]["NQ"]))
     c2 = BotCopier([f2])
     assert c2.reconcile() == [] and f2.pos is not None
     fb.positions.clear()                                       # it was closed while the app was down
@@ -128,3 +128,81 @@ def test_from_config_never_copies_a_bot_onto_its_own_account_and_isolates_connec
     c = BotCopier.from_config(cfg, adapter_factory=factory, accounts=[A("lead"), A("ok"), A("down")], symbol_map={"NQ": "MNQ"})
     assert [f.account_id for f in c.followers] == ["ok", "down"]
     assert c.followers[0].enabled and not c.followers[1].enabled and "refused" in c.followers[1].note
+
+
+# ---------------------------------------------------------------------------------------------- two instruments (re-audit 2026-12-03, item 1)
+def _two_inst_follower():
+    b = FakeBroker()
+    v = BrokerVenue(b, "MNQ", contract_size=2.0, sleep=lambda s: None, confirm_delay=0)
+    v.symbol_map = {"NQ": "MNQ", "ES": "MES"}
+    return Follower(account_id="f", venue=v, size_mode="multiplier", size_value=1.0, label="f"), b
+
+
+def _es_short(qty=4):
+    return OpenPos(leg="E", symbol="ES", direction=-1, kind="micro", qty=qty, entry_time="2026-12-02T15:05:00+00:00", entry_price=6_000.0,
+                   stop_price=6_010.0, tp_price=5_980.0, risk_dollars=qty * 50.0, stop_points=10.0, mult=1.0)
+
+
+def test_leader_on_two_instruments_is_copied_as_two_positions():
+    f, fb = _two_inst_follower()
+    c = BotCopier([f])
+    nq, es = _leader_pos(4), _es_short(4)
+    fb.last_price = 20_000.0
+    c.mirror_open(nq, risk_dollars=160.0)
+    fb.last_price = 6_000.0
+    c.mirror_open(es, risk_dollars=200.0)
+    assert set(f.positions) == {"NQ", "ES"}
+    syms = sorted(p.symbol for p in fb.positions)
+    assert syms == ["MESZ6", "MNQZ6"]
+
+
+def test_a_stop_move_on_one_instrument_never_touches_the_other():
+    f, fb = _two_inst_follower()
+    c = BotCopier([f])
+    nq, es = _leader_pos(4), _es_short(4)
+    fb.last_price = 20_000.0
+    c.mirror_open(nq, risk_dollars=160.0)
+    fb.last_price = 6_000.0
+    c.mirror_open(es, risk_dollars=200.0)
+    nq_stop = next(p.sl for p in fb.positions if p.symbol.startswith("MNQ"))
+    c.mirror_stop(es, 6_000.0)                                 # leader moved its ES stop to break-even
+    by = {p.symbol[:3]: p for p in fb.positions}
+    assert by["MNQ"].sl == nq_stop                             # NQ untouched (the old bug moved it to ~20,000 / ~6,000)
+    assert by["MES"].sl == pytest.approx(f.positions["ES"].entry_price)
+
+
+def test_closing_one_instrument_leaves_the_other_open():
+    f, fb = _two_inst_follower()
+    c = BotCopier([f])
+    nq, es = _leader_pos(4), _es_short(4)
+    fb.last_price = 20_000.0
+    c.mirror_open(nq, risk_dollars=160.0)
+    fb.last_price = 6_000.0
+    c.mirror_open(es, risk_dollars=200.0)
+    c.mirror_close(es, "signal off")
+    assert set(f.positions) == {"NQ"}
+    assert [p.symbol for p in fb.positions] == ["MNQZ6"]
+
+
+def test_two_instrument_snapshot_round_trip_and_old_snapshot_format():
+    from app.bots.copier import _restore_positions
+    f, fb = _two_inst_follower()
+    c = BotCopier([f])
+    c.mirror_open(_leader_pos(4), risk_dollars=160.0)
+    c.mirror_open(_es_short(4), risk_dollars=200.0)
+    snap = c.snapshot()[0]
+    assert set(_restore_positions(snap)) == {"NQ", "ES"}
+    old = {"pos": _leader_pos(2).to_dict()}                    # a snapshot written by the previous build
+    assert set(_restore_positions(old)) == {"NQ"}
+
+
+def test_follower_guard_flattens_and_switches_off_only_that_follower():
+    f, fb = _follower()
+    f.loss_floor = 48_000.0
+    g, gb = _follower(aid="g")
+    c = BotCopier([f, g])
+    c.mirror_open(_leader_pos(4), risk_dollars=160.0)
+    fb.equity_override = 48_010.0                              # inside the guard buffer
+    c.poll()
+    assert not f.enabled and not f.positions and not fb.positions
+    assert g.enabled and g.positions
