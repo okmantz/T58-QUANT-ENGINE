@@ -148,3 +148,52 @@ def test_an_order_below_one_contract_is_refused_before_anything_is_sent():
     a = _adapter()
     res = a.place_market_order("MNQ", 1, 0.5, sl_price=1.0, tp_price=2.0)
     assert not res.ok and not [c for c in a._session.calls if c[1].startswith("/order/place")]
+
+
+# ------------------------------------------------------------------------------------- market-data login (re-audit 2026-12-03, item 2)
+def test_the_market_data_socket_is_authorized_with_the_md_token_first():
+    sock = FakeSocket(_script([_bar("2026-12-02T15:00:00.000Z", 1, 2, 0.5, 1.5)]))
+    md = TradovateMarketData(lambda: ["MDTOK", "TRADETOK"], transport_factory=lambda url: sock)
+    md.get_bars("MNQZ6", 1, 10)
+    assert sock.sent[0] == "authorize\n0\n\nMDTOK" and md.authorized_with == 0
+
+
+def test_a_refused_md_token_falls_back_to_the_trading_token_and_remembers_it():
+    socks = [FakeSocket(["o", _a({"i": 0, "s": 401, "d": "Access is denied"})]),
+             FakeSocket(_script([_bar("2026-12-02T15:00:00.000Z", 1, 2, 0.5, 1.5)])),
+             FakeSocket(_script([_bar("2026-12-02T15:01:00.000Z", 1, 2, 0.5, 1.5)]))]
+    made = []
+    def factory(url):
+        made.append(socks[len(made)])
+        return made[-1]
+    md = TradovateMarketData(lambda: ["MDTOK", "TRADETOK"], transport_factory=factory)
+    df = md.get_bars("MNQZ6", 1, 10)
+    assert len(df) == 1 and made[0].closed and made[1].sent[0] == "authorize\n0\n\nTRADETOK"
+    md.get_bars("MNQZ6", 1, 10)                                 # the accepted token goes first next time: no wasted socket
+    assert made[2].sent[0] == "authorize\n0\n\nTRADETOK" and len(made) == 3
+
+
+def test_every_token_refused_raises_one_clear_error():
+    md = TradovateMarketData(lambda: ["A", "B"], transport_factory=lambda u: FakeSocket(["o", _a({"i": 0, "s": 401, "d": "denied"})]))
+    with pytest.raises(TradovateMDError, match="every token"):
+        md.get_bars("MNQZ6", 1, 10)
+
+
+def test_login_and_renewal_keep_the_md_token_and_the_feed_uses_it():
+    from app.live_deploy.broker_tradovate import TradovateBrokerAdapter
+    from tests.backtest.test_broker_rest_adapters import _Session
+    a = TradovateBrokerAdapter("user", "pw", "app", "sec", "1", "s", account_id=5)
+    a.account_name = "LT-1"
+    a._session = _Session({("POST", "/auth/accesstokenrequest"): {"accessToken": "T1", "mdAccessToken": "MD1"},
+                           ("POST", "/cashBalance/getcashbalancesnapshot"): {"totalCashValue": 50_000.0, "netLiq": 50_000.0},
+                           ("GET", "/auth/renewaccesstoken"): {"accessToken": "T2", "mdAccessToken": "MD2"}})
+    assert a.connect().ok and a.access_token == "T1" and a.md_access_token == "MD1"
+    assert a._md_tokens() == ["MD1", "T1"]
+    assert a._renew_token() and a.md_access_token == "MD2" and a._md_tokens() == ["MD2", "T2"]
+
+
+def test_gold_trades_the_next_active_month_not_the_thin_serial_month():
+    names = ["MGCZ6", "MGCF7", "MGCG7", "MGCH7", "MGCJ7"]
+    assert pick_front_month("MGC", names, now=pd.Timestamp("2026-12-03")) == "MGCG7"     # Z6 has rolled; F7 is listed but thin
+    assert pick_front_month("MGC", names, now=pd.Timestamp("2026-11-10")) == "MGCZ6"
+    assert pick_front_month("MNQ", ["MNQZ6", "MNQH7"], now=pd.Timestamp("2026-12-03")) == "MNQZ6"
