@@ -260,12 +260,15 @@ def api_copier(bot_id):
         try:
             val = float(it.get("size_value") or 0.0)
             size = float(it.get("account_size") or 0.0)
+            floor = float(it.get("loss_floor") or 0.0)
+            dll = float(it.get("daily_loss_limit") or 0.0)
         except (TypeError, ValueError):
-            return jsonify({"ok": False, "error": "size_value and account_size must be numbers."}), 400
-        if val < 0 or size < 0 or (mode != "risk" and val <= 0):
+            return jsonify({"ok": False, "error": "size_value, account_size, loss_floor and daily_loss_limit must be numbers."}), 400
+        if val < 0 or size < 0 or floor < 0 or dll < 0 or (mode != "risk" and val <= 0):
             return jsonify({"ok": False, "error": "size_value must be positive."}), 400
         seen.add(aid)
-        clean.append({"account_id": aid, "size_mode": mode, "size_value": val, "account_size": size, "enabled": bool(it.get("enabled", True))})
+        clean.append({"account_id": aid, "size_mode": mode, "size_value": val, "account_size": size, "enabled": bool(it.get("enabled", True)),
+                      "loss_floor": floor, "daily_loss_limit": dll})
     def fn(r):
         r["config"]["copier"] = clean
     store.update_bot(bot_id, fn)
@@ -354,6 +357,14 @@ def api_settings(bot_id):
             a.broker_symbol = str(acc["broker_symbol"])[:12]
         if "preset_key" in acc:
             a.preset_key = str(acc["preset_key"] or "")
+        if "floor_at_start" in acc:
+            try:
+                fl = float(acc.get("floor_at_start") or 0.0)
+            except (TypeError, ValueError):
+                return jsonify({"ok": False, "error": "The loss floor must be a number."}), 400
+            if fl < 0 or (fl and fl >= a.size * 2):
+                return jsonify({"ok": False, "error": "The loss floor must be the account's liquidation threshold in dollars (for example 48650)."}), 400
+            a.floor_at_start = fl
     def fn(r):
         r["config"] = cfg.to_dict()
     store.update_bot(bot_id, fn)
