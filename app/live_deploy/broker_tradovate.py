@@ -55,6 +55,9 @@ _MONTH_NUM = {c: i + 1 for i, c in enumerate(_MONTH_CODES)}
 _CONTRACT_RE = re.compile(r"^([A-Z0-9]{1,4}?)([FGHJKMNQUVXZ])(\d{1,2})$")
 _EQUITY_ROOTS = {"ES", "MES", "NQ", "MNQ", "YM", "MYM", "RTY", "M2K"}
 _METAL_ROOTS = {"GC", "MGC", "SI", "SIL", "HG", "MHG", "PL"}
+# The months where volume and open interest actually sit. CME lists every calendar month for metals, but the in-between months (gold: Jan, Mar, May,
+# Jul, Sep, Nov) are thin: the front month is the next ACTIVE month, not the next listed one.
+_ACTIVE_MONTHS = {"GC": "GJMQVZ", "MGC": "GJMQVZ", "SI": "HKNUZ", "SIL": "HKNUZ", "HG": "HKNUZ", "MHG": "HKNUZ", "PL": "FJNV"}
 _TOKEN_RENEW_SECONDS = 60 * 60            # Tradovate tokens live ~80 minutes; renew with a margin
 _WORKING = ("working", "pendingnew", "suspended", "pendingcancel", "pendingreplace")
 
@@ -137,6 +140,9 @@ def pick_front_month(root: str, names: list, now: Optional[pd.Timestamp] = None)
         p = parse_contract(n)
         if not p or p[0] != str(root).upper():
             continue
+        active = _ACTIVE_MONTHS.get(p[0])
+        if active and p[1] not in active:
+            continue                                    # a thin serial month: never the contract to trade
         y = _year_of(p[2], now)
         cands.append((y * 12 + _MONTH_NUM[p[1]], roll_date(p[0], p[1], y), str(n).upper()))
     if not cands:
@@ -178,6 +184,7 @@ class TradovateBrokerAdapter(BrokerAdapter):
             self.account_id = int(self._account_pick)
         self.base_url = _LIVE_BASE if is_live else _DEMO_BASE
         self.access_token: str | None = None
+        self.md_access_token: str | None = None   # the MARKET-DATA token: Tradovate authorizes md.tradovateapi.com with this one, not accessToken
         self._token_at: float = 0.0
         self._session = requests.Session()
         self.symbol_overrides: dict = {str(k).upper(): str(v).upper() for k, v in (symbol_overrides or {}).items()}   # {"MNQ": "MNQH7"}: pin a month by hand
@@ -200,7 +207,7 @@ class TradovateBrokerAdapter(BrokerAdapter):
 
         if "accessToken" not in data:
             return ConnectionResult(ok=False, message=f"Tradovate login rejected: {data.get('errorText', data)}")
-        self._set_token(data["accessToken"])
+        self._set_token(data["accessToken"], data.get("mdAccessToken"))
 
         if self.account_id is None or self.account_name is None:
             try:
@@ -222,8 +229,10 @@ class TradovateBrokerAdapter(BrokerAdapter):
             balance=summary.get("balance"), equity=summary.get("equity"), currency="USD",
         )
 
-    def _set_token(self, token: str) -> None:
+    def _set_token(self, token: str, md_token: Optional[str] = None) -> None:
         self.access_token = token
+        if md_token:
+            self.md_access_token = md_token
         self._token_at = _time.time()
         self._session.headers.update({"Authorization": f"Bearer {token}"})
 
@@ -241,6 +250,7 @@ class TradovateBrokerAdapter(BrokerAdapter):
 
     def disconnect(self) -> None:
         self.access_token = None
+        self.md_access_token = None
         self._session.headers.pop("Authorization", None)
 
     def is_alive(self) -> bool:
@@ -257,7 +267,7 @@ class TradovateBrokerAdapter(BrokerAdapter):
             r = self._session.get(f"{self.base_url}/auth/renewaccesstoken", timeout=15)
             data = r.json() if r.status_code == 200 else {}
             if isinstance(data, dict) and data.get("accessToken"):
-                self._set_token(data["accessToken"])
+                self._set_token(data["accessToken"], data.get("mdAccessToken"))
                 return True
         except Exception:  # noqa: BLE001
             pass
@@ -329,6 +339,8 @@ class TradovateBrokerAdapter(BrokerAdapter):
             return sym
         if sym in self.symbol_overrides:
             return self.symbol_overrides[sym]
+        if sym.startswith("@"):
+            return sym                          # a continuous chart symbol (@MNQ): charts only, never an order
         if parse_contract(sym) is not None:
             return sym
         hit = self._front_cache.get(sym)
@@ -368,8 +380,14 @@ class TradovateBrokerAdapter(BrokerAdapter):
                 self._md = self._md_factory(self)
             else:
                 from app.live_deploy.tradovate_md import TradovateMarketData
-                self._md = TradovateMarketData(lambda: self.access_token, is_live=self.is_live)
+                # The market-data socket is authorized with mdAccessToken (Tradovate's documented flow). The trading token is kept as a second
+                # candidate only because some accounts have accepted it in practice; the client remembers whichever one the server accepts.
+                self._md = TradovateMarketData(self._md_tokens, is_live=self.is_live)
         return self._md
+
+    def _md_tokens(self) -> list:
+        """Tokens to authorize the market-data socket with, best first: the md token, then the trading token as a fallback."""
+        return [t for t in (self.md_access_token, self.access_token) if t]
 
     def fetch_completed_bars(self, symbol: str, timeframe_minutes: int, count: int) -> pd.DataFrame:
         """The last ``count`` COMPLETED bars of ``symbol`` (a root resolves to the front month), oldest first. Long histories are fetched in pages."""

@@ -8,7 +8,7 @@ Wire protocol (Tradovate "SockJS-like" framing, https://api.tradovate.com):
                        ``h``              heartbeat
                        ``a[{...},{...}]`` one or more JSON messages (responses ``{"s":200,"i":<id>,"d":...}`` and events ``{"e":"chart","d":...}``)
                        ``c[code,"text"]`` the server closes
-    client -> server   ``authorize\\n<id>\\n\\n<access token>``
+    client -> server   ``authorize\\n<id>\\n\\n<mdAccessToken>``      (the MARKET-DATA token from the login; the trading token is only a fallback)
                        ``md/getChart\\n<id>\\n\\n{json body}``        (an empty line is the query string)
                        ``md/cancelChart\\n<id>\\n\\n{"subscriptionId": ...}``
                        ``[]``                                       heartbeat; the server drops a socket that is silent for about 10 s
@@ -141,7 +141,7 @@ def drop_incomplete(df: pd.DataFrame, timeframe_minutes: int, now: Optional[pd.T
 class TradovateMarketData:
     """Fetches chart history. ``transport_factory(url)`` returns an object with ``send(str)``, ``recv(timeout) -> str | None`` and ``close()``."""
 
-    def __init__(self, access_token_provider: Callable[[], Optional[str]], *, is_live: bool = False,
+    def __init__(self, access_token_provider: Callable[[], object], *, is_live: bool = False,
                  transport_factory: Optional[Callable[[str], object]] = None, clock: Callable[[], float] = time.monotonic,
                  request_timeout: float = 25.0):
         self._token = access_token_provider
@@ -149,6 +149,17 @@ class TradovateMarketData:
         self._factory = transport_factory or (lambda url: WebSocketTransport(url))
         self._clock = clock
         self.request_timeout = float(request_timeout)
+        self.authorized_with: Optional[int] = None      # index of the candidate token the server last accepted (0 = the md token)
+
+    def _candidates(self) -> list:
+        """The provider may return one token or a list of candidates (best first: the md token, then the trading token)."""
+        got = self._token()
+        if not got:
+            return []
+        toks = [got] if isinstance(got, str) else [t for t in got if t]
+        if self.authorized_with is not None and 0 < self.authorized_with < len(toks):
+            toks = [toks[self.authorized_with]] + [t for i, t in enumerate(toks) if i != self.authorized_with]
+        return toks
 
     # -- one request/response round trip on an open socket
     def _await(self, ws, want_id: int, deadline: float, on_event=None) -> dict:
@@ -174,24 +185,40 @@ class TradovateMarketData:
                     on_event(m)
 
     def _open(self):
-        token = self._token()
-        if not token:
+        toks = self._candidates()
+        if not toks:
             raise TradovateMDError("not logged in to Tradovate (no access token)")
-        ws = self._factory(self.url)
-        deadline = self._clock() + 10.0
-        try:
-            while True:                                             # wait for the 'o' frame
-                kind, _ = parse_frame(ws.recv(max(deadline - self._clock(), 0.05)))
-                if kind == "open":
-                    break
-                if self._clock() >= deadline:
-                    raise TradovateMDError("market-data socket did not open")
-            ws.send(build_request("authorize", 0, token))
-            self._await(ws, 0, self._clock() + 10.0)
-        except Exception:
-            ws.close()
-            raise
-        return ws
+        raw = self._token()
+        all_toks = [raw] if isinstance(raw, str) else [t for t in (raw or []) if t]
+        last_err: Optional[Exception] = None
+        for token in toks:
+            ws = self._factory(self.url)
+            deadline = self._clock() + 10.0
+            try:
+                while True:                                         # wait for the 'o' frame
+                    kind, _ = parse_frame(ws.recv(max(deadline - self._clock(), 0.05)))
+                    if kind == "open":
+                        break
+                    if self._clock() >= deadline:
+                        raise TradovateMDError("market-data socket did not open")
+                ws.send(build_request("authorize", 0, token))
+                self._await(ws, 0, self._clock() + 10.0)
+            except TradovateMDError as exc:
+                ws.close()
+                last_err = exc
+                if "refused" in str(exc) or "closed by the server" in str(exc):
+                    continue                                        # the server rejected this token: try the next candidate
+                raise
+            except Exception:
+                ws.close()
+                raise
+            try:
+                self.authorized_with = all_toks.index(token)
+            except ValueError:
+                self.authorized_with = None
+            return ws
+        raise TradovateMDError(f"market-data login refused with every token ({last_err}). Check that the account has a CME market-data "
+                               f"subscription and API access.")
 
     def get_bars(self, symbol: str, timeframe_minutes: int, count: int, *, until: Optional[pd.Timestamp] = None) -> pd.DataFrame:
         """Up to ``count`` bars of ``symbol`` ending at ``until`` (default: now), oldest first, INCLUDING the bar still forming."""
