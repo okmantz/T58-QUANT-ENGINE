@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-12-03 - Re-audit fixes: copier, market-data login, warm-up history, contract cap, loss floor
+
+- **Copier (re-audit item 1)**: a follower now holds one copied position PER INSTRUMENT (`Follower.positions`, keyed by NQ / ES / GC), the same shape as the
+  leader's lanes. Entries, stop moves and closes are matched to the leader's instrument and leg: a leader long NQ and short ES gives the follower both, and
+  moving or closing ES never touches the follower's NQ copy. Snapshots keep the old `pos` key so an older build can still read them. Optional per-follower
+  guard (`loss_floor`, `daily_loss_limit` in the copier config): the follower's own net liquidation is checked on every poll and a follower at its limit is
+  flattened and switched off (item 8, partly).
+- **Market-data login (item 2)**: the Tradovate adapter keeps `mdAccessToken` from the login and every renewal, and the market-data socket is authorized with
+  it (Tradovate's documented flow); the trading token is tried second, and the client remembers whichever one the server accepted.
+- **Long-lookback legs (item 3)**: when the 1-minute warm-up is shorter than a leg needs (Context Drive Long: 500 days, Prior-day break GC: 200), it is
+  extended with daily "stub" sessions built from the broker's CONTINUOUS contract (`@MNQ`, `@MGC`), price-offset and range-calibrated on the sessions both
+  cover. On the bundled history the last 30 days of signals from 50 days of 1-minute bars + daily stubs equal the full-history signals exactly for both legs
+  (before: zero signals). Gate 27 daily history also tries the continuous contract first.
+- **Contract cap (item 5)**: an entry is cut (minis, then micros) or skipped so the ACCOUNT never holds more than the firm's limit (Lucid 50K: 4 minis or 40
+  micros, a micro = 1/10). On a live broker the count is read from the broker's own positions, so other bots and manual trades count; an unreadable account
+  blocks new entries.
+- **Loss floor (item 6)**: a live run starts from the higher of the stored floor, (broker balance - loss limit, capped at the lock) and the new
+  "Current loss floor" the user copies from the prop dashboard (bot Settings, broker accounts; `AccountLink.floor_at_start`).
+- **Outages (item 7)**: after `max_data_outage_seconds` without bars the bot flattens everything (followers included) and WAITS, polling every 15 s; when
+  data returns it re-arms on the newest bar (missed bars are never traded) and rebuilds the warm-up after a gap of 3 h+. After 6 h it halts. The old
+  flatten-and-halt is `BotConfig.halt_on_data_outage = True`.
+- **Sizing (item 9)**: `BotConfig.size_in_micros` (default on) sizes whole micros like the research, so the dollars at risk track the target (a 15-point NQ
+  stop at $450: 15 micros, not 1 mini); whole tens still go out as minis.
+- **Gold contract (item 10)**: metals roll to the next ACTIVE month (gold G J M Q V Z); the thin serial months (MGCF7 in December) are never picked.
+- **Hedge guard (part of item 4)**: the research arbiter's `hedge_guard` (book.merge) is now in the live engine (`BotConfig.hedge_guard`, on for Bots A and B as in
+  the T58 picks). No NQ entry is taken against an open or pending opposite-direction ES position, or the reverse. Recipe revision 9; a refresh keeps the
+  user's connected broker account, its loss floor and the followers.
+- **Smoke test**: `scripts/tradovate_smoke_test.py` also checks the mdAccessToken, 400 daily bars of the continuous contract, and MES / MGC bars (`--also`).
+- **Still not ported (item 4)**: the five prior-day entry filters (VIX change, VIX term, NYSE TICK, value-area direction, gap size). Their input definitions
+  live in the research module `r6`, which is not in this repo, and Tradovate does not supply VIX or TICK. The live bots therefore still trade more signals
+  than the round-9 research book.
+- **Tests**: `tests/bots/test_live_readiness_2026_12_03.py` (new), `tests/bots/test_bot_copier.py` and `tests/backtest/test_tradovate_live_data.py` extended.
+
 ## 2026-12-02 - Live execution hardening (Tradovate / prop accounts)
 
 - **Data**: Tradovate now supplies 1-minute bars (`tradovate_md.py`, md/getChart over the market-data WebSocket). The feed warms up from the bundled history
