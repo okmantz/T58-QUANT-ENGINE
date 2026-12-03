@@ -116,3 +116,6 @@ strategies/**/*FULL PIPELINE*
 reports/*.head
 reports/*.lock
 data/raw/EURUSD/
+
+# slim replay-data cache built by app/bots/runner.py
+data/cache/
