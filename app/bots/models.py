@@ -43,6 +43,7 @@ class AccountLink:
     size: float = 50_000.0
     broker_symbol: str = "MNQ"         # symbol the broker knows the micro contract by
     preset_key: str = "lucid_50k"      # prop-firm rule set the governor protects (limits, floor, targets)
+    floor_at_start: float = 0.0        # broker accounts: the account's CURRENT loss floor (liquidation threshold) as the prop firm shows it; 0 = unknown
 
     @classmethod
     def from_dict(cls, d: dict) -> "AccountLink":
@@ -67,7 +68,10 @@ class BotConfig:
     max_open_positions: int = 2                    # intraday positions open at once across instruments (one per instrument)
     copier: list = field(default_factory=list)     # follower accounts that mirror this bot's broker trades: [{"account_id", "size_mode", "size_value", "enabled", ...}] (app/bots/copier.py)
     flatten_lead_seconds: int = 20                 # live venues flatten this many seconds BEFORE flatten_hhmm_et: the order needs time to reach the exchange
-    max_data_outage_seconds: int = 300             # live feed: how long the price feed may stay down with a position open before the bot flattens and halts
+    max_data_outage_seconds: int = 300             # live feed: how long the price feed may stay down before the bot flattens everything
+    hedge_guard: bool = False                      # research "hedge guard": no NQ entry against an open opposite ES position, and vice versa
+    size_in_micros: bool = True                    # size in whole micros like the research (False: whole minis first, the older, coarser sizing)
+    halt_on_data_outage: bool = False              # False: after the flatten the bot keeps polling and re-arms when data returns; True: it halts (old behaviour)
     created_at: str = field(default_factory=now_iso)
     preset_rev: int = 0                            # shipped presets only: which revision of the preset this copy was seeded from (store._seed)
 

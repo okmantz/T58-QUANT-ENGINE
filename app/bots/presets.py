@@ -17,7 +17,7 @@ from __future__ import annotations
 from app.bots.models import AccountLink, BotConfig, BotLeg
 from app.bots.risk_governor import GovernorConfig
 
-PRESET_REV = 8     # bump when a shipped bot's legs or governor change: stopped, untouched copies in the bots database are refreshed (store._seed)
+PRESET_REV = 9     # bump when a shipped bot's legs or governor change: stopped, untouched copies in the bots database are refreshed (store._seed)
 
 # ---------------------------------------------------------------------------------------------------- objectives A and B (T58 final bots)
 T58_PICKS = {
@@ -154,6 +154,7 @@ def preset_configs() -> list[BotConfig]:
                               "See docs/T58_FINAL_BOTS_ROUND9_2026-11-29.md. The research sizing and the five prior-day entry filters live in app/bots/presets.py (T58_POLICY, "
                               "T58_ENTRY_FILTERS); this runtime applies the sizing but not the filters, and it holds one position per instrument, so its results will differ from the research numbers.",
                   legs=_legs("A"), governor=gov_a.to_dict(), max_open_positions=int(T58_PICKS["A"]["max_open"]), max_trades_per_day=6,
+                  hedge_guard=bool(T58_PICKS["A"]["spec"]["hedge_guard"]),
                   account=AccountLink(venue="demo", account_id="t58-demo", size=50_000.0, broker_symbol="MNQ", preset_key="lucid_50k"), preset_rev=PRESET_REV),
         BotConfig(id="bot-payout", name="Payout Hunter", objective="B", preset_key="payout",
                   tagline="Objective B: the most expected net payouts over 120 days on a Lucid 50K Pro account (T58 round-9 BOT-B, 2026-11-29).",
@@ -163,6 +164,7 @@ def preset_configs() -> list[BotConfig]:
                               "(lucid_50k); on LucidFlex 50K it earns $1,019 but fails four B gates. It fails the plateau gate if trade size counts as a parameter. "
                               "See docs/T58_FINAL_BOTS_ROUND9_2026-11-29.md. The entry filters live in app/bots/presets.py (T58_ENTRY_FILTERS) and are not applied by this runtime.",
                   legs=_legs("B"), governor=gov_b.to_dict(), max_open_positions=int(T58_PICKS["B"]["max_open"]), max_trades_per_day=6,
+                  hedge_guard=bool(T58_PICKS["B"]["spec"]["hedge_guard"]),
                   account=AccountLink(venue="demo", account_id="t58-demo", size=50_000.0, broker_symbol="MNQ", preset_key="lucid_50k"), preset_rev=PRESET_REV),
         BotConfig(id="bot-profit", name="Net Profit Compounder", objective="NET", preset_key="profit",
                   tagline="Objective C: the most net profit per unit of drawdown on a rule-free account (T58 round-9 BOT-C, 2026-11-29).",

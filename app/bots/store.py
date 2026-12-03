@@ -124,7 +124,13 @@ def _seed(cx: sqlite3.Connection) -> None:
             continue
         if int(old_cfg.get("preset_rev", 0) or 0) < int(cfg.preset_rev) and old_cfg.get("preset_key") == cfg.preset_key \
                 and (old_rt.get("status") or "stopped") in ("stopped", "complete", "halted"):
-            rec = {"config": cfg.to_dict(), "runtime": BotRuntime().to_dict(), "trades": [],
+            new_cfg = cfg.to_dict()
+            # the user's own wiring survives a recipe update: the account the bot trades (a connected broker account, its loss floor) and its followers
+            if isinstance(old_cfg.get("account"), dict) and old_cfg["account"].get("venue") == "broker":
+                new_cfg["account"] = {**new_cfg["account"], **old_cfg["account"]}
+            if old_cfg.get("copier"):
+                new_cfg["copier"] = old_cfg["copier"]
+            rec = {"config": new_cfg, "runtime": BotRuntime().to_dict(), "trades": [],
                    "events": [{"t": now_iso(), "kind": "info", "text": f"{cfg.name} was updated to the newest recipe (revision {cfg.preset_rev}); its earlier run history was cleared."}]}
             _put(cx, rec)
 

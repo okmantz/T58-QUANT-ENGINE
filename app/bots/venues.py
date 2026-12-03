@@ -412,6 +412,17 @@ class BrokerVenue(Venue):
     def roots(self) -> list:
         return sorted({*(self.symbol_map.values() or []), self.symbol})
 
+    def mini_equivalents(self) -> Optional[float]:
+        """Everything the ACCOUNT holds at the broker (every instrument, other bots and manual trades included) in mini-contract equivalents: a micro
+        counts 1/10 (Lucid: 4 minis or 40 micros, account-wide). None when the broker could not be read."""
+        try:
+            fn = getattr(self.adapter, "get_open_positions_strict", None) or self.adapter.get_open_positions
+            held = list(fn(None))
+        except Exception as exc:  # noqa: BLE001
+            self.last_error = f"could not read positions: {exc}"
+            return None
+        return sum(abs(float(p.volume)) * mini_factor(p.symbol) for p in held)
+
     def held_summary(self) -> Optional[list]:
         """Every position the bot's instruments have at the broker (None when unreadable)."""
         out: list = []
@@ -432,6 +443,30 @@ class BrokerVenue(Venue):
 
     def describe(self) -> dict:
         return {"kind": self.kind, "label": self.label, "symbol": self.symbol}
+
+
+_MICRO_OF = {"MNQ": "NQ", "MES": "ES", "MGC": "GC", "MYM": "YM", "M2K": "RTY", "MCL": "CL", "MBT": "BTC", "MET": "ETH", "SIL": "SI", "M6E": "6E"}
+
+
+def mini_factor(symbol: str) -> float:
+    """Mini-contract equivalents of ONE contract of ``symbol`` (a root or a dated contract): 1.0 for a mini / full-size contract, the point-value ratio
+    for a micro (MNQ = 0.1 NQ)."""
+    try:
+        from app.live_deploy.broker_tradovate import contract_root
+        root = contract_root(symbol)
+    except Exception:  # noqa: BLE001
+        root = str(symbol or "").upper()
+    big = _MICRO_OF.get(root)
+    if not big:
+        return 1.0
+    try:
+        from app.data.instrument_specs import get_instrument_spec
+        a, b = get_instrument_spec(root), get_instrument_spec(big)
+        if a is not None and b is not None and getattr(a, "contract_size", 0) and getattr(b, "contract_size", 0):
+            return float(a.contract_size) / float(b.contract_size)
+    except Exception:  # noqa: BLE001
+        pass
+    return 0.1
 
 
 def venue_for(cfg_account, *, adapter=None) -> Venue:

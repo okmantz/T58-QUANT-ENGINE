@@ -521,12 +521,19 @@ def _broker_symbol(cfg: BotConfig, sym: str) -> str:
 
 
 def _daily_closes_from_adapter(adapter, broker_sym: str) -> Optional[pd.DataFrame]:
-    """Daily history for the Gate 27 legs from the broker (None when the adapter cannot provide it)."""
-    try:
-        df = adapter.fetch_completed_bars(broker_sym, 1440, 400)
-    except Exception:  # noqa: BLE001
-        return None
-    if df is None or len(df) < g27.SMA_WINDOW:
+    """Daily history for the Gate 27 legs from the broker (None when the adapter cannot provide it). The continuous contract (``@ES``) first: one
+    dated contract rarely has the 210+ sessions the trend gate needs."""
+    from app.live_deploy.broker_tradovate import contract_root
+    df = None
+    for cand in (f"@{contract_root(broker_sym)}", broker_sym):
+        try:
+            got = adapter.fetch_completed_bars(cand, 1440, 400)
+        except Exception:  # noqa: BLE001
+            got = None
+        if got is not None and len(got) >= g27.SMA_WINDOW:
+            df = got
+            break
+    if df is None:
         return None
     ts = pd.to_datetime(df["timestamp"])
     ts = ts.dt.tz_localize(None) if ts.dt.tz is None else ts.dt.tz_convert("UTC").dt.tz_localize(None)
@@ -598,10 +605,119 @@ def _warm_window(adapter, cfg: BotConfig, sym: str, need_days: float, events: li
     events.append({"t": now_iso(), "kind": "info",
                    "text": f"{sym}: warm-up {info['source']} ({info['bundle_bars']:,} history + {info['live_bars']:,} live bars, {covered:.0f} days, "
                            f"offset {info['offset']:+.2f}" + (f", gap {info['gap_days']:.1f}d" if info["gap_days"] is not None else "") + ")."})
+    if covered + 1 < need_days * 0.9:
+        try:
+            ext = _extend_with_daily(adapter, cfg, sym, win, need_days, events)
+        except Exception as exc:  # noqa: BLE001 -- the extension is a bonus: a failure leaves the 1-minute window as it was
+            ext = None
+            events.append({"t": now_iso(), "kind": "warn", "text": f"{sym}: daily history extension failed: {exc}"})
+        if ext is not None:
+            win = ext
+            covered = (win["timestamp"].iloc[-1] - win["timestamp"].iloc[0]).total_seconds() / 86400.0
     if covered + 1 < need_days * 0.6:
         events.append({"t": now_iso(), "kind": "warn", "text": f"{sym}: only {covered:.0f} of the {need_days:.0f} days of warm-up the strategies want are available; "
                                                                f"signals that need more history stay flat until it has built up."})
     return win
+
+
+STUB_OPEN_MIN, STUB_CLOSE_MIN = 9 * 60 + 30, 15 * 60 + 59        # New York minutes of the two rows a daily stub session is made of
+
+
+def daily_stub_sessions(daily: pd.DataFrame, before: pd.Timestamp, *, range_ratio: float = 1.0, offset: float = 0.0) -> pd.DataFrame:
+    """Turn DAILY bars into minimal 1-minute "stub" sessions the intraday strategies can warm up on: per session one 09:30 ET row (the day's open,
+    high and low) and one 15:59 ET row (the day's close). The strategies that need hundreds of sessions (Context Drive Long's 50/200-session EMA
+    context, the prior-day break's 120-session ATR rank) only read each session's RTH open / high / low / last close, and a stub carries exactly that.
+
+    ``range_ratio`` shrinks the daily (Globex) high-low toward the close so it matches the RTH range the strategies measure (calibrated on days where both
+    exist); ``offset`` moves the prices onto the live contract's level. Only sessions strictly before ``before`` (the first real 1-minute bar) are made.
+    Stub rows never produce a signal: every strategy needs (nearly) complete sessions before it decides anything."""
+    from app.bots.engine import ET, session_day
+    if daily is None or not len(daily):
+        return pd.DataFrame(columns=["timestamp", "open", "high", "low", "close", "volume"])
+    d = _utc_ts(daily)
+    first_day = session_day(_utc(before).tz_convert(ET))
+    rows = []
+    seen: set = set()
+    k = float(min(max(range_ratio, 0.05), 1.0))
+    for r in d.itertuples():
+        day = session_day(pd.Timestamp(r.timestamp).tz_convert(ET))
+        if day >= first_day or day in seen or pd.Timestamp(day).weekday() >= 5:
+            continue
+        seen.add(day)
+        o, h, l, c = (float(x) + offset for x in (r.open, r.high, r.low, r.close))
+        h, l = max(h, o, c), min(l, o, c)
+        mid = c
+        h2, l2 = mid + (h - mid) * k, mid - (mid - l) * k
+        h2, l2 = max(h2, o, c), min(l2, o, c)
+        t0 = pd.Timestamp(day).tz_localize(ET) + pd.Timedelta(minutes=STUB_OPEN_MIN)
+        t1 = pd.Timestamp(day).tz_localize(ET) + pd.Timedelta(minutes=STUB_CLOSE_MIN)
+        rows.append((t0.tz_convert("UTC"), o, h2, l2, o, 0.0))
+        rows.append((t1.tz_convert("UTC"), c, c, c, c, 0.0))
+    out = pd.DataFrame(rows, columns=["timestamp", "open", "high", "low", "close", "volume"])
+    return out.sort_values("timestamp").reset_index(drop=True)
+
+
+def _rth_sessions(win: pd.DataFrame) -> pd.DataFrame:
+    """Per New York session of a 1-minute window: RTH (09:30-15:59) high, low and last close, and how many RTH bars it has."""
+    from app.bots.engine import ET
+    w = _utc_ts(win)
+    loc = w["timestamp"].dt.tz_convert(ET)
+    mod = loc.dt.hour * 60 + loc.dt.minute
+    rth = w[(mod >= STUB_OPEN_MIN) & (mod <= STUB_CLOSE_MIN)].copy()
+    if rth.empty:
+        return pd.DataFrame(columns=["day", "hi", "lo", "close", "n"])
+    rth["day"] = loc[rth.index].dt.strftime("%Y-%m-%d")
+    g = rth.groupby("day")
+    return pd.DataFrame({"hi": g["high"].max(), "lo": g["low"].min(), "close": g["close"].last(), "n": g.size()}).reset_index()
+
+
+def _extend_with_daily(adapter, cfg: BotConfig, sym: str, win: pd.DataFrame, need_days: float, events: list) -> Optional[pd.DataFrame]:
+    """Prepend daily stub sessions (``daily_stub_sessions``) to a 1-minute warm-up window that is shorter than the legs need.
+
+    Daily bars come from the broker's CONTINUOUS contract (Tradovate: ``@MNQ``), then the front contract as a fallback. They are calibrated on the sessions
+    the 1-minute window covers in full: the price offset (continuous vs the traded contract) and the ratio of the RTH range to the daily range."""
+    from app.bots.engine import ET, session_day
+    from app.live_deploy.broker_tradovate import contract_root
+    bsym = _broker_symbol(cfg, sym)
+    root = contract_root(bsym)
+    sessions = int(need_days * 252 / 365) + 30
+    daily = None
+    for cand in (f"@{root}", bsym):
+        try:
+            got = adapter.fetch_completed_bars(cand, 1440, sessions)
+        except Exception:  # noqa: BLE001
+            got = None
+        if got is not None and len(got) >= 30:
+            daily, used = got, cand
+            break
+    if daily is None:
+        events.append({"t": now_iso(), "kind": "warn", "text": f"{sym}: the broker gave no daily history for {root}; long-lookback legs stay flat until the "
+                                                               f"1-minute history has built up."})
+        return None
+    daily = _utc_ts(daily)
+    daily["day"] = [session_day(pd.Timestamp(t).tz_convert(ET)) for t in daily["timestamp"]]
+    rs = _rth_sessions(win)
+    full = rs[rs["n"] >= 350]                                     # sessions the 1-minute window has (nearly) complete
+    both = full.merge(daily[["day", "high", "low", "close"]], on="day", how="inner")
+    offset, ratio = 0.0, 1.0
+    if len(both) >= 5:
+        offset = float((both["close_x"] - both["close_y"]).median())
+        dr = (both["high"] - both["low"]).astype(float)
+        ok = dr > 0
+        if ok.sum() >= 5:
+            ratio = float(((both["hi"] - both["lo"])[ok] / dr[ok]).median())
+    elif len(both) == 0:
+        events.append({"t": now_iso(), "kind": "warn", "text": f"{sym}: daily history ({used}) does not overlap the 1-minute bars; price offset not measured."})
+    stubs = daily_stub_sessions(daily, win["timestamp"].iloc[0], range_ratio=ratio, offset=offset)
+    if stubs.empty:
+        return None
+    out = pd.concat([stubs, _utc_ts(win)[["timestamp", "open", "high", "low", "close", "volume"] if "volume" in win.columns else ["timestamp", "open", "high", "low", "close"]]],
+                    ignore_index=True)
+    if "volume" in out.columns:
+        out["volume"] = out["volume"].fillna(0.0)
+    events.append({"t": now_iso(), "kind": "info", "text": f"{sym}: warm-up extended with {len(stubs) // 2} daily sessions from {used} "
+                                                           f"(offset {offset:+.2f}, RTH/daily range {ratio:.2f}, calibrated on {len(both)} sessions)."})
+    return out
 
 
 def _tail_days(df: Optional[pd.DataFrame], days: float) -> Optional[pd.DataFrame]:
@@ -675,6 +791,8 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
         if copier is not None:
             copier.on_log = lambda lvl, msg: eng._event(lvl if lvl in ("info", "warn", "error") else "info", msg)
         reconcile(eng, venue)                       # a restart must not forget open positions or today's trades, and must trust the broker over its memory
+        if cfg.account.venue == "broker":
+            sync_account_floor(eng, cfg, events)
         if copier is not None:
             for m in copier.reconcile():
                 eng._event("warn", m)
@@ -701,6 +819,7 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
         rt.data_status, rt.last_poll = "ok", now_iso()
         eng._event("info", "Live feed armed: " + ", ".join(f"{s} @ {t.isoformat()}" for s, t in last_t.items()))
         outage_since: Optional[float] = None
+        outage_flat = False
         last_fetch_minute: Optional[int] = None
         next_fetch = 0.0
         while not stop.is_set() and rt.status == "running":
@@ -738,6 +857,23 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                         for r in new.itertuples():
                             merged.setdefault(pd.Timestamp(r.timestamp), {})[sym] = (float(r.open), float(r.high), float(r.low), float(r.close))
                             last_t[sym] = pd.Timestamp(r.timestamp)
+                    if outage_flat:
+                        # data is back after a long outage: re-arm on the newest bar (the missed bars are history, never live orders), and rebuild the
+                        # warm-up window when the gap is longer than one poll can refill
+                        gap = now - (outage_since or now)
+                        merged = {}
+                        for sym in list(windows):
+                            if gap > 3 * 3600:
+                                try:
+                                    w2 = _warm_window(adapter, cfg, sym, need_days, events)
+                                    if w2 is not None:
+                                        windows[sym] = w2
+                                except Exception as e2:  # noqa: BLE001
+                                    events.append({"t": now_iso(), "kind": "warn", "text": f"{sym}: warm-up rebuild after the outage failed: {e2}"})
+                            last_t[sym] = pd.Timestamp(windows[sym]["timestamp"].iloc[-1])
+                        eng._event("info", f"Price feed back after {gap:.0f}s: re-armed on the latest bar.")
+                        rt.message = "Running."
+                        outage_flat = False
                     outage_since = None
                     rt.data_status, rt.last_poll = "ok", now_iso()
                     last_fetch_minute = int(now // 60)
@@ -747,11 +883,23 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                     rt.data_status = "stale" if down < cfg.max_data_outage_seconds else "down"
                     if int(down) // 30 != int(max(down - 5, 0)) // 30 or down < 6:
                         events.append({"t": now_iso(), "kind": "warn", "text": f"Data fetch failed ({down:.0f}s without bars): {e}"})
-                    if down >= cfg.max_data_outage_seconds:
+                    if down >= cfg.max_data_outage_seconds and not outage_flat:
                         held = eng.open_positions()
+                        if cfg.halt_on_data_outage:
+                            events.append({"t": now_iso(), "kind": "halt", "text": f"No price data for {down:.0f}s"
+                                           + (" with a position open: flattening and halting." if held else ": halting.")})
+                            eng._halt_all(f"Lost the price feed for {down:.0f} seconds.")
+                            break
+                        # Default: protect the account, then WAIT for the feed instead of ending the run. A bot that halts for good on a 5-minute
+                        # outage needs a person to restart it; this one flattens (nothing is left open blind), keeps its broker-side stops, keeps
+                        # polling, and re-arms on the newest bar when data returns (it never trades the bars it missed).
                         events.append({"t": now_iso(), "kind": "halt", "text": f"No price data for {down:.0f}s"
-                                       + (" with a position open: flattening and halting." if held else ": halting.")})
-                        eng._halt_all(f"Lost the price feed for {down:.0f} seconds.")
+                                       + (": flattening every position and waiting for the feed to come back." if held else ": waiting for the feed to come back.")})
+                        _flatten_for_outage(eng, f"price feed down {down:.0f}s")
+                        outage_flat = True
+                        rt.message = f"Price feed down since {down:.0f}s ago: flat, retrying. The bot re-arms on its own when data returns."
+                    if down >= MAX_OUTAGE_WAIT_SECONDS:
+                        eng._halt_all(f"The price feed has been down for {down / 3600:.1f} hours.")
                         break
                 for t in sorted(merged):
                     before = (len(trades), tuple(sorted((x.symbol, x.ticket) for x in eng.open_positions())))
@@ -763,7 +911,9 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                 if merged:
                     _persist(bot_id, cfg, rt, trades, events)
                 if outage_since is not None:
-                    next_fetch = time.time() + min(5.0, max(1.0, poll_seconds))
+                    next_fetch = time.time() + (15.0 if outage_flat else min(5.0, max(1.0, poll_seconds)))
+                    if outage_flat:
+                        _persist(bot_id, cfg, rt, trades, events)
                 else:
                     next_fetch = time.time() + _next_poll_delay(time.time(), last_minute=last_fetch_minute)
             stop.wait(min(2.0, max(0.2, next_fetch - time.time())))
@@ -789,6 +939,63 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                 pass
     finally:
         _persist(bot_id, cfg, rt, trades, events)
+
+
+def sync_account_floor(eng, cfg: BotConfig, events: list) -> None:
+    """Start a live run from the account's REAL loss floor, not the fresh-account one (size - loss limit).
+
+    The prop firm's trailing floor is not readable over the broker API. Two sources, the higher wins (a floor that is too high only stops the bot early;
+    one that is too low lets it trade past the real liquidation level):
+      * ``cfg.account.floor_at_start``: the liquidation threshold the user copied from the prop firm's dashboard;
+      * a lower bound from the broker balance: the end-of-day trailing floor is at least (balance - loss limit), capped at the lock level.
+    The trailing high (``eod_high``) is lifted to match, so the floor keeps trailing from there."""
+    a, rules = eng.acct, eng.rules
+    if rules.profit_target >= 1e11 or float(rules.loss_limit) <= 0:
+        return                                                   # a rule-free account has no floor
+    try:
+        if eng.venue.supports_sync:
+            eng.venue.sync_state(a)
+    except Exception:  # noqa: BLE001
+        pass
+    lock = float(a.start_balance) + float(getattr(rules, "lock_floor_offset", 0.0) or 0.0)
+    old = float(a.floor)
+    cands = [old]
+    derived = min(float(a.balance) - float(rules.loss_limit), lock)
+    cands.append(derived)
+    user = float(getattr(cfg.account, "floor_at_start", 0.0) or 0.0)
+    if user > 0:
+        cands.append(user)
+    new = max(cands)
+    if new > old + 1e-6:
+        a.floor = new
+        if new < lock:
+            a.eod_high = max(float(a.eod_high), new + float(rules.loss_limit))
+        src = "the floor you entered" if user > 0 and new == user else "the broker balance"
+        events.append({"t": now_iso(), "kind": "info", "text": f"Loss floor set to ${new:,.2f} from {src} (was ${old:,.2f}); the bot stops before it, never after."})
+    if float(a.balance) <= a.floor:
+        events.append({"t": now_iso(), "kind": "warn", "text": f"The balance ${a.balance:,.2f} is at or below the loss floor ${a.floor:,.2f}: no trade will be taken."})
+    eng._persist_state()
+
+
+MAX_OUTAGE_WAIT_SECONDS = 6 * 3600     # a feed that stays down this long ends the run (flattened, halted): something is wrong beyond a network blip
+
+
+def _flatten_for_outage(eng, reason: str) -> None:
+    """Close every position (and every follower's) and drop pending entries, WITHOUT halting: the run continues once data returns."""
+    now = pd.Timestamp.now(tz="UTC")
+    for ln in eng.lanes.values():
+        eng._drop_pending(ln)
+        if ln.pos is not None:
+            eng._lane = ln
+            eng._close_position(ln.last_price or float(eng.rt.last_price), now, reason)
+    if eng.copier is not None:
+        eng.copier.flatten_all(reason)
+    if any(ln.pos is not None for ln in eng.lanes.values()):
+        try:
+            eng.venue.flatten_all()
+        except Exception:  # noqa: BLE001 -- the broker-side stops still protect what could not be closed
+            pass
+    eng._persist_state()
 
 
 def _flatten_stopped(eng, venue, rt: BotRuntime) -> None:

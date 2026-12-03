@@ -489,7 +489,7 @@ def decide_risk(state: AccountState, cfg: GovernorConfig, open_risk: float = 0.0
 # ------------------------------------------------------------------------------------------------------------------ contract sizing
 def contracts_for_risk(risk_dollars: float, stop_points: float, point_value_mini: float, point_value_micro: float,
                        max_minis: int, max_micros: int, *, cost_per_contract: float = 0.0, slip_points: float = 0.0,
-                       cost_per_micro: Optional[float] = None) -> tuple[str, int]:
+                       cost_per_micro: Optional[float] = None, prefer_micros: bool = False) -> tuple[str, int]:
     """Whole contracts so that ((stop + round-trip slippage) x point value + cost) x n <= risk. Prefers minis, falls back to micros; returns (kind, n) with n == 0 to skip.
 
     ``slip_points`` is the slippage the fills add to a stopped-out trade (entry and exit, in price points): the dollars at risk are what the trade can really lose at
@@ -499,8 +499,15 @@ def contracts_for_risk(risk_dollars: float, stop_points: float, point_value_mini
     eff = stop_points + max(float(slip_points), 0.0)
     per_mini = eff * point_value_mini + cost_per_contract
     n = int(math.floor(risk_dollars / per_mini)) if per_mini > 0 else 0
+    per_micro = eff * point_value_micro + (cost_per_contract / 10.0 if cost_per_micro is None else float(cost_per_micro))
+    m = int(math.floor(risk_dollars / per_micro)) if per_micro > 0 else 0
+    if prefer_micros and m >= 1:
+        # research sizing: whole MICROS, so the dollars at risk track the target instead of rounding down to a whole mini (a 15-point NQ stop at $450:
+        # 1 mini risks ~$320, 13 micros ~$420). Whole tens become minis only when that is the same exposure and fits the mini cap.
+        m = min(m, max_micros)
+        if m >= 10 and m % 10 == 0 and m // 10 <= max_minis:
+            return "mini", m // 10
+        return "micro", m
     if n >= 1:
         return "mini", min(n, max_minis)
-    per_micro = eff * point_value_micro + (cost_per_contract / 10.0 if cost_per_micro is None else float(cost_per_micro))
-    n = int(math.floor(risk_dollars / per_micro)) if per_micro > 0 else 0
-    return "micro", min(max(n, 0), max_micros)
+    return "micro", min(max(m, 0), max_micros)

@@ -35,6 +35,7 @@ from app.bots.arbiter import Arbiter, Limits
 from app.objectives import governor_objective
 
 ET = "America/New_York"
+_HEDGE_PAIR = ("NQ", "ES")         # the research hedge guard: these two never held in opposite directions at once
 _ONE_MIN = pd.Timedelta(minutes=1)
 _HOUR_NS = 3_600_000_000_000
 
@@ -392,7 +393,7 @@ class BotEngine:
                     self._broker_closed(ln, gone, self._estimate_exit(ln.pos, ln.last_price), now)
                     changed = True
             if self.copier is not None:
-                self.copier.poll()
+                self.copier.poll(now)
             if self.venue.supports_sync and not self.detached:
                 self.venue.sync_state(self.acct)
             if self.rt.status == "running":
@@ -495,6 +496,16 @@ class BotEngine:
             self.rt.next_decision = f"{others} positions already open on other instruments (limit {self.cfg.max_open_positions}): skipped."
             return
         cands.sort(key=lambda x: x[0])
+        if self.cfg.hedge_guard and lane.symbol in _HEDGE_PAIR:
+            other = [ln for ln in self.lanes.values() if ln is not lane and ln.symbol in _HEDGE_PAIR]
+            held = {(ln.pos.direction if ln.pos is not None else int(ln.pending.get("direction", 0))) for ln in other
+                    if ln.pos is not None or (ln.pending and ln.pending.get("type") == "entry")}
+            kept = [c for c in cands if not any(h and h != int(c[2].sig) for h in held)]
+            if not kept:
+                self.rt.next_decision = "Hedge guard: an opposite NQ / ES position is open, signal skipped."
+                self._event("skip", f"{cands[0][1]} signal skipped: hedge guard (opposite NQ / ES position open)", bar_end)
+                return
+            cands = kept
         _prio, label, ls = cands[0]
         lg = self.leg_by_label[label]
         if not math.isfinite(ls.stop) or ls.stop <= 0:
@@ -512,11 +523,21 @@ class BotEngine:
         cs = self.costs[lg.symbol]
         risk = dec.risk_dollars                      # already includes the leg's weight, and every cap was applied after it
         kind, n = contracts_for_risk(risk, ls.stop, cs.pv_mini, cs.pv_micro, self.max_minis, self.max_micros,
-                                     cost_per_contract=cs.comm_mini, slip_points=2.0 * cs.slip, cost_per_micro=cs.comm_micro)
+                                     cost_per_contract=cs.comm_mini, slip_points=2.0 * cs.slip, cost_per_micro=cs.comm_micro,
+                                     prefer_micros=bool(self.cfg.size_in_micros))
         if n < 1:
             self.rt.next_decision = f"{lg.label}: risk ${risk:,.0f} is below one micro contract at a {ls.stop:,.1f}-point stop, skipped."
             self._event("skip", self.rt.next_decision, bar_end)
             return
+        sized = self._mini_eq(kind, n)
+        kind, n, why_cap = self._fit_contract_cap(kind, n, lane)
+        if n < 1:
+            self.rt.next_decision = f"{lg.label}: {why_cap}, skipped."
+            self._event("skip", self.rt.next_decision, bar_end)
+            return
+        if why_cap:
+            risk = risk * self._mini_eq(kind, n) / max(sized, 1e-9)     # the smaller order risks proportionally less
+            self._event("info", f"{lg.label}: {why_cap} ({n} {kind}).", bar_end)
         v = self.arbiter.request_entry(self.cfg.id, lg.label, lg.symbol, int(ls.sig), risk, self.rt.day_key, self._arbiter_limits())
         if not v.allow:
             self.rt.next_decision = f"Arbiter: {v.reason}."
@@ -527,6 +548,45 @@ class BotEngine:
                         "risk": float(risk), "mult": float(dec.multiplier), "why": dec.reason}
         self.rt.next_decision = f"Entering {'long' if ls.sig > 0 else 'short'} {n} {kind} on {lg.label} at the next open (risk ${risk:,.0f})."
         self._execute_now(lane, bar_end)
+
+    def _mini_eq(self, kind: str, qty: float) -> float:
+        return float(qty) if kind == "mini" else float(qty) / 10.0
+
+    def _open_mini_equiv(self, exclude: Optional[Lane] = None) -> float:
+        """Contracts open or about to open across the bot's lanes (and on the whole broker account when it can be read), in mini equivalents."""
+        own = 0.0
+        for ln in self.lanes.values():
+            if ln is exclude:
+                continue
+            if ln.pos is not None:
+                own += self._mini_eq(ln.pos.kind, ln.pos.qty)
+            if ln.pending and ln.pending.get("type") == "entry":
+                own += self._mini_eq(ln.pending.get("kind", "micro"), ln.pending.get("qty", 0))
+        own += sum(self._mini_eq(p.kind, p.qty) for p in self.swing_pos)
+        fn = getattr(self.venue, "mini_equivalents", None)
+        if self.live and fn is not None:
+            held = fn()
+            if held is None:
+                return float("inf")                      # cannot see the account: never risk going over the firm's contract limit
+            pend = sum(self._mini_eq(ln.pending.get("kind", "micro"), ln.pending.get("qty", 0)) for ln in self.lanes.values()
+                       if ln is not exclude and ln.pending and ln.pending.get("type") == "entry")
+            own = max(own, float(held) + pend)
+        return own
+
+    def _fit_contract_cap(self, kind: str, n: int, lane: "Lane") -> tuple:
+        """Shrink an entry so the ACCOUNT never holds more than the prop firm's contract limit (``max_minis`` minis or ``max_minis`` x 10 micros, counted
+        together: Lucid 50K = 4 minis or 40 micros across every instrument). Returns (kind, n, reason); reason is "" when nothing changed."""
+        room = float(self.max_minis) - self._open_mini_equiv(exclude=lane)
+        want = self._mini_eq(kind, n)
+        if want <= room + 1e-9:
+            return kind, n, ""
+        if room <= 1e-9:
+            return kind, 0, f"the account already holds its {self.max_minis}-mini contract limit"
+        if kind == "mini" and int(math.floor(room + 1e-9)) >= 1:
+            return "mini", int(math.floor(room + 1e-9)), f"cut to the account's {self.max_minis}-mini limit"
+        micros = int(math.floor(room * 10 + 1e-9))
+        micros = min(micros, n * 10 if kind == "mini" else n, int(self.max_micros))
+        return "micro", micros, f"cut to the account's {self.max_minis}-mini / {self.max_micros}-micro limit"
 
     def _execute_now(self, lane: "Lane", bar_end: pd.Timestamp) -> None:
         """Live broker: the "next open" of the backtest is NOW. The bar that just closed reached the bot a few seconds after its close, so the order
