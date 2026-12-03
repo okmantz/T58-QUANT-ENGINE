@@ -98,6 +98,7 @@
     <div class="tb-field"><label>Name</label><input class="tb-in" id="s-name"></div>
     <div class="tb-field"><label>Where it trades</label><select class="tb-sel" id="s-acct"></select></div>
     <div class="tb-field" id="s-size-row"><label>Account size ($)</label><input class="tb-in" id="s-size" type="number" min="1000" step="1000"></div>
+    <div class="tb-field" id="s-floor-row" style="display:none"><label>Current loss floor ($)</label><input class="tb-in" id="s-floor" type="number" min="0" step="1" placeholder="from your prop dashboard, e.g. 48650" title="The account's liquidation threshold (trailing drawdown level) as your prop firm shows it today. Blank: the bot assumes it is at least today's balance minus the loss limit."></div>
     <div class="tb-field"><label>Risk per trade (% of account)</label><input class="tb-in" id="s-risk" type="number" step="0.05" min="0.05" max="3"><span class="tb-note">The bot scales this up or down on its own with progress, cushion and drawdown.</span></div>
     <div class="tb-field"><label>Daily stop (share of the daily limit)</label><input class="tb-in" id="s-day" type="number" step="0.05" min="0.05" max="1"></div>
     <div class="tb-field" id="s-cush-row"><label>Max risk as share of cushion</label><input class="tb-in" id="s-cush" type="number" step="0.05" min="0.05" max="1"></div>
@@ -242,19 +243,19 @@
   }
   function fillSettings(c){
     legsEditor(c);
-    var g=c.governor||{}; $('s-name').value=c.name; $('s-risk').value=g.base_risk_pct; $('s-day').value=g.day_stop_frac; $('s-cush').value=g.cushion_risk_frac==null?'':g.cushion_risk_frac; $('s-mtd').value=c.max_trades_per_day; $('s-size').value=c.account.size;
+    var g=c.governor||{}; $('s-name').value=c.name; $('s-risk').value=g.base_risk_pct; $('s-day').value=g.day_stop_frac; $('s-cush').value=g.cushion_risk_frac==null?'':g.cushion_risk_frac; $('s-mtd').value=c.max_trades_per_day; $('s-size').value=c.account.size; $('s-floor').value=c.account.floor_at_start?c.account.floor_at_start:'';
     var sel=$('s-acct'); sel.innerHTML=accounts.map(function(a){return '<option value="'+esc(a.id)+'" data-kind="'+a.kind+'">'+esc(a.name)+(a.kind==='demo'?' (default)':' · '+esc(a.platform||'broker'))+'</option>'}).join('')+'<option value="__paper" data-kind="paper">Paper sandbox (no rules)</option>';
     sel.value=c.account.venue==='paper'?'__paper':c.account.account_id;
-    $('s-size-row').style.display=c.account.venue==='broker'?'none':'grid';
+    $('s-size-row').style.display=c.account.venue==='broker'?'none':'grid'; $('s-floor-row').style.display=c.account.venue==='broker'?'grid':'none';
   }
   function acctPayload(){var o=$('s-acct').options[$('s-acct').selectedIndex], k=o?o.getAttribute('data-kind'):'demo';
-    return {venue:k==='broker'?'broker':(k==='paper'?'paper':'demo'), account_id:k==='broker'?o.value:undefined, size:parseFloat($('s-size').value)||undefined, preset_key:k==='paper'?'':'lucid_50k'} }
+    return {venue:k==='broker'?'broker':(k==='paper'?'paper':'demo'), account_id:k==='broker'?o.value:undefined, size:parseFloat($('s-size').value)||undefined, preset_key:k==='paper'?'':'lucid_50k', floor_at_start:k==='broker'?(parseFloat($('s-floor').value)||0):undefined} }
   function save(extra){
     var body={name:$('s-name').value, base_risk_pct:$('s-risk').value, day_stop_frac:$('s-day').value, cushion_risk_frac:$('s-cush').value, max_trades_per_day:$('s-mtd').value, account:acctPayload(), legs:legsPayload()};
     return api('bot/'+cur+'/settings',body).then(function(r){toast(r.ok?'Saved.':(r.error||'Could not save.')); if(r.ok){draw(r.bot,true); loadList()} return r});
   }
   $('s-save').onclick=function(){save()};
-  $('s-acct').onchange=function(){$('s-size-row').style.display=acctPayload().venue==='broker'?'none':'grid'};
+  $('s-acct').onchange=function(){var b=acctPayload().venue==='broker'; $('s-size-row').style.display=b?'none':'grid'; $('s-floor-row').style.display=b?'grid':'none'};
   $('s-defaults').onclick=function(){api('bot/'+cur+'/reset',{restore_defaults:true}).then(function(r){toast(r.ok?'Restored shipped settings (run cleared).':r.error); if(r.ok){draw(r.bot,true);loadList()}})};
   $('s-dup').onclick=function(){api('bot/'+cur+'/duplicate',{}).then(function(r){toast(r.ok?'Duplicated.':r.error); loadList()})};
   $('s-del').onclick=function(){if(!confirm('Delete this bot?'))return; api('bot/'+cur+'/delete',{}).then(function(r){toast(r.ok?'Deleted.':r.error); if(r.ok){cur=null;$('tb-detail').hidden=true;loadList()}})};
@@ -270,7 +271,7 @@
   [].forEach.call(document.querySelectorAll('.tb-tab'),function(t){
     function pick(){[].forEach.call(document.querySelectorAll('.tb-tab'),function(x){x.classList.toggle('on',x===t); x.setAttribute('aria-selected',x===t?'true':'false')}); ['trades','legs','log','settings'].forEach(function(k){$('t-'+k).hidden=(k!==t.getAttribute('data-t'))})}
     t.onclick=pick; t.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick() } } });
-  ['s-name','s-risk','s-day','s-cush','s-mtd','s-size'].forEach(function(i){$(i).oninput=function(){$('s-name')._dirty=true}});
+  ['s-name','s-risk','s-day','s-cush','s-mtd','s-size','s-floor'].forEach(function(i){$(i).oninput=function(){$('s-name')._dirty=true}});
 
   /* ---------------------------------------------------------------- bot builder wizard */
   var B=null, W=null, ptimer=null;
