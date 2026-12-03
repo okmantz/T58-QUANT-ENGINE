@@ -4,8 +4,10 @@ Checks, in order, and prints PASS / FAIL for each:
   1. login and account selection
   2. front-month contract resolution for the bot's symbol
   3. 1-minute price bars over the market-data WebSocket (the thing that used to halt the bots after a minute)
-  4. the account summary (balance / net liquidation)
-  5. OPTIONAL (--place): one micro market order with a broker-side stop + target, stop confirmed at the broker, then flattened
+  4. the long warm-up history: DAILY bars of the continuous contract (@MNQ ...); Context Drive Long needs 200+ sessions of it
+  5. the other instruments Bot A trades (MES, MGC): front month + 1-minute bars
+  6. the account summary (balance / net liquidation)
+  7. OPTIONAL (--place): one micro market order with a broker-side stop + target, stop confirmed at the broker, then flattened
 
 Credentials come from the environment so nothing is written to disk:
   TV_USER  TV_PASSWORD  TV_APP_ID  TV_APP_SECRET  TV_CID  TV_SEC   [TV_ACCOUNT_ID]   [TV_LIVE=1 only for a funded account: refused with --place]
@@ -32,6 +34,7 @@ def _step(name: str, ok: bool, detail: str = "") -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--symbol", default="MNQ")
+    ap.add_argument("--also", default="MES,MGC", help="other instruments the bot trades (comma list); '' to skip")
     ap.add_argument("--place", action="store_true", help="demo only: place and flatten one contract with a bracket")
     args = ap.parse_args()
     need = ["TV_USER", "TV_PASSWORD", "TV_APP_ID", "TV_APP_SECRET", "TV_CID", "TV_SEC"]
@@ -51,6 +54,8 @@ def main() -> int:
     ok &= _step("login", bool(r.ok), r.message)
     if not r.ok:
         return 1
+    _step("market-data token", bool(a.md_access_token), "mdAccessToken received" if a.md_access_token else
+          "the login returned no mdAccessToken: the price feed will try the trading token instead")
     contract = a.resolve_symbol(args.symbol)
     ok &= _step("front-month contract", contract != args.symbol or args.symbol[-1].isdigit(), f"{args.symbol} -> {contract}, tick {a.tick_size(contract)}")
     try:
@@ -60,6 +65,21 @@ def main() -> int:
                     + ("" if fresh else " (market may be closed: the last bar is old)"))
     except Exception as exc:  # noqa: BLE001
         ok &= _step("1-minute bars", False, str(exc))
+    from app.live_deploy.broker_tradovate import contract_root
+    try:
+        dd = a.fetch_completed_bars("@" + contract_root(args.symbol), 1440, 400)
+        ok &= _step("daily warm-up history", len(dd) >= 210, f"@{contract_root(args.symbol)}: {len(dd)} daily bars"
+                    + ("" if len(dd) >= 210 else " (Context Drive Long needs 210+; it stays flat until enough history exists)"))
+    except Exception as exc:  # noqa: BLE001
+        ok &= _step("daily warm-up history", False, str(exc))
+    for other in [x for x in args.also.split(",") if x.strip() and x.strip().upper() != args.symbol.upper()]:
+        other = other.strip().upper()
+        try:
+            c2 = a.resolve_symbol(other)
+            d2 = a.fetch_completed_bars(other, 1, 120)
+            ok &= _step(f"{other} bars", len(d2) >= 50, f"{other} -> {c2}: {len(d2)} bars")
+        except Exception as exc:  # noqa: BLE001
+            ok &= _step(f"{other} bars", False, str(exc))
     s = a.account_summary() or {}
     ok &= _step("account summary", bool(s), str(s))
     if args.place and ok:
