@@ -35,24 +35,35 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA_FILES = {"NQ": "data/raw/NQ1!/futures_NQ.F_1m.parquet", "ES": "data/raw/ES1!/futures_ES.F_1m.parquet", "GC": "data/raw/GC1!/futures_GC.F_1m.parquet"}
 SIM_SPEEDS = {"instant": 0.0, "fast": 0.12, "watch": 0.6}
 _DATA_CACHE: dict = {}
+_SPAN_CACHE: dict = {}     # symbol -> ((mtime_ns, size), (first bar, last bar)): the span of a data file without loading it
 _LOCK = threading.RLock()
 _THREADS: dict = {}
 _STOPS: dict = {}
 
 
+def _history_path(symbol: str) -> Optional[Path]:
+    rel = DATA_FILES.get(symbol)
+    return (ROOT / rel) if rel else None
+
+
 def load_history(symbol: str) -> pd.DataFrame:
+    """The full 1-minute history of ``symbol`` (cached). A simulation does not keep it: ``_build_sim_sources`` slices what the run needs and calls
+    ``release_history`` so the six-year frames (about 160 MB each) are not held for the life of the app."""
     with _LOCK:
         if symbol in _DATA_CACHE:
             return _DATA_CACHE[symbol]
-        rel = DATA_FILES.get(symbol)
-        if not rel or not (ROOT / rel).exists():
+        path = _history_path(symbol)
+        if path is None or not path.exists():
             raise FileNotFoundError(f"no 1-minute history bundled for {symbol}")
         from app.data.importer import import_csv
-        res = import_csv(str(ROOT / rel))
+        res = import_csv(str(path))
         if res.dataframe is None:      # e.g. pyarrow is not installed, or the file is damaged: say so instead of failing on None
             why = "; ".join(str(i) for i in (getattr(res, "issues", None) or [])[:2]) or "unreadable file"
-            raise RuntimeError(f"could not load the {symbol} 1-minute history ({rel}): {why}")
+            raise RuntimeError(f"could not load the {symbol} 1-minute history ({DATA_FILES.get(symbol)}): {why}")
         df = res.dataframe.reset_index(drop=True)
+        # Bars carry four bookkeeping columns the bots never read (contract-roll offset / flag, exchange clock, trading day): a third of the frame.
+        # Verified: all three shipped bots trade identically with and without them.
+        df = df.drop(columns=[c for c in ("adj_offset", "roll_bar", "exchange_time", "trading_day") if c in df.columns])
         ts = pd.to_datetime(df["timestamp"])
         if ts.dt.tz is None:
             df["timestamp"] = ts.dt.tz_localize("UTC")
@@ -60,9 +71,145 @@ def load_history(symbol: str) -> pd.DataFrame:
         return df
 
 
+_CACHE_VERSION = 1
+
+
+def _file_sig(path: Path) -> Optional[list]:
+    try:
+        st = path.stat()
+        return [st.st_mtime_ns, st.st_size]
+    except OSError:
+        return None
+
+
+def _slim_cache_path(symbol: str) -> Path:
+    from app.data.storage import get_app_base_dir
+    d = get_app_base_dir() / "data" / "cache"
+    return d / f"bots_{symbol}_1m_v{_CACHE_VERSION}.parquet"
+
+
+def load_history_range(symbol: str, lo: Optional[pd.Timestamp] = None) -> pd.DataFrame:
+    """The bundled 1-minute history of ``symbol`` from ``lo`` on (all of it when ``lo`` is None), NOT kept in the in-process cache.
+
+    The data importer applies the continuous-contract roll adjustment and, while it does, briefly needs about 850 MB for one instrument. That
+    adjusted result is written once to a slim parquet file (six columns, keyed to the source file's size and date), and every later run reads only the
+    rows it needs straight from it: a 12-month replay reads about 14% of the file and never repeats the importer's memory spike."""
+    src = _history_path(symbol)
+    if src is None or not src.exists():
+        raise FileNotFoundError(f"no 1-minute history bundled for {symbol}")
+    if symbol in _DATA_CACHE:                                     # already loaded in full by someone else: slice that, nothing new to build
+        df = _DATA_CACHE[symbol]
+        return df if lo is None else _slice_time(df, lo, df["timestamp"].iloc[-1])
+    cp = _slim_cache_path(symbol)
+    meta = cp.with_suffix(".json")
+    sig = _file_sig(src)
+    try:
+        import json
+        import pyarrow.parquet as pq
+        valid = sig is not None and cp.exists() and meta.exists() and json.loads(meta.read_text("utf-8")).get("sig") == sig
+        if not valid:
+            full = load_history(symbol)                           # the importer, once
+            try:
+                cp.parent.mkdir(parents=True, exist_ok=True)
+                tmp = cp.with_suffix(".tmp")
+                full.to_parquet(tmp, index=False, row_group_size=100_000)
+                tmp.replace(cp)
+                meta.write_text(json.dumps({"sig": sig, "rows": int(len(full))}), "utf-8")
+            except Exception:  # noqa: BLE001 -- a read-only folder: use the in-memory frame this once
+                out = full if lo is None else _slice_time(full, lo, full["timestamp"].iloc[-1])
+                release_history(symbol)
+                return out
+            out = full if lo is None else _slice_time(full, lo, full["timestamp"].iloc[-1])
+            release_history(symbol)
+            return out
+        filters = None if lo is None else [("timestamp", ">=", _utc(lo).to_pydatetime())]
+        df = pq.read_table(str(cp), filters=filters).to_pandas().reset_index(drop=True)
+        return df
+    except Exception:  # noqa: BLE001 -- anything odd about the cache file: the plain loader still works
+        out = load_history(symbol)
+        out = out if lo is None else _slice_time(out, lo, out["timestamp"].iloc[-1])
+        release_history(symbol)
+        return out
+
+
+def release_history(symbol: Optional[str] = None) -> int:
+    """Drop the cached full histories (one symbol, or all). They reload from disk in about two seconds when a run needs them again.
+    Returns how many frames were dropped. Safe to call at any time: a run that already sliced its bars keeps its own copies."""
+    with _LOCK:
+        names = [symbol] if symbol else list(_DATA_CACHE)
+        n = 0
+        for k in names:
+            if _DATA_CACHE.pop(k, None) is not None:
+                n += 1
+    if n:
+        try:
+            from app.orchestration.memory_hygiene import release_memory
+            release_memory("bot history released")
+        except Exception:  # noqa: BLE001
+            pass
+    return n
+
+
+def _utc(ts) -> pd.Timestamp:
+    ts = pd.Timestamp(ts)
+    return ts.tz_localize("UTC") if ts.tzinfo is None else ts.tz_convert("UTC")
+
+
+def _parquet_span(path: Path) -> Optional[tuple]:
+    """(first, last) bar time of a parquet file by reading ONLY its time column (about 50 ms and a few MB, instead of decoding six years of bars)."""
+    if path.suffix.lower() != ".parquet":
+        return None
+    try:
+        import pyarrow.compute as pc
+        import pyarrow.parquet as pq
+        pf = pq.ParquetFile(str(path))
+        names = pf.schema_arrow.names
+        col = next((c for c in ("timestamp", "ts", "time", "datetime", "date") if c in names), None)
+        if col is None:
+            return None
+        mm = pc.min_max(pf.read(columns=[col]).column(0)).as_py()
+        if not mm or mm.get("min") is None or mm.get("max") is None:
+            return None
+        return _utc(mm["min"]), _utc(mm["max"])
+    except Exception:  # noqa: BLE001 -- any trouble reading the footer: fall back to loading the frame
+        return None
+
+
 def history_span(symbol: str = "NQ") -> tuple[pd.Timestamp, pd.Timestamp]:
+    """First and last bar of the bundled history. Cheap: it never loads the frame when the parquet footer can answer, and the answer is cached
+    until the file changes."""
+    path = _history_path(symbol)
+    if path is not None and path.exists():
+        try:
+            st = path.stat()
+            sig = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            sig = None
+        with _LOCK:
+            hit = _SPAN_CACHE.get(symbol)
+            if hit is not None and sig is not None and hit[0] == sig:
+                return hit[1]
+        if sig is not None and symbol not in _DATA_CACHE:
+            span = _parquet_span(path)
+            if span is not None:
+                with _LOCK:
+                    _SPAN_CACHE[symbol] = (sig, span)
+                return span
     df = load_history(symbol)
     return pd.Timestamp(df["timestamp"].iloc[0]), pd.Timestamp(df["timestamp"].iloc[-1])
+
+
+def history_overview() -> dict:
+    """Where each bundled instrument's data starts and ends, and how many days behind today that is (the page shows it: no replay can pass it)."""
+    out = {}
+    now = pd.Timestamp.now(tz="UTC")
+    for sym in DATA_FILES:
+        try:
+            lo, hi = history_span(sym)
+            out[sym] = {"from": str(lo.date()), "to": str(hi.date()), "days_behind": max(0, int((now - hi).days))}
+        except Exception as exc:  # noqa: BLE001
+            out[sym] = {"error": str(exc)}
+    return out
 
 
 def bot_symbols(cfg: BotConfig) -> list:
@@ -94,12 +241,15 @@ def _flush_journal(cfg: BotConfig, rt: BotRuntime, trades: list) -> None:
         pass
 
 
+_SAVED: dict = {}      # bot id -> trades_total at the last save (how many trades the database already holds)
+
+
 def _persist(bot_id: str, cfg: BotConfig, rt: BotRuntime, trades: list, events: list) -> None:
     _flush_journal(cfg, rt, trades)
-
-    def fn(rec):
-        rec["runtime"], rec["trades"], rec["events"] = rt.to_dict(), trades, events
-    store.update_bot(bot_id, fn)
+    total = int(rt.trades_total)
+    new = total - _SAVED.get(bot_id, total)            # first save of a run: the database already holds what was loaded
+    store.save_progress(bot_id, rt.to_dict(), trades, events, new_trades=max(0, new))
+    _SAVED[bot_id] = total
 
 
 def is_running(bot_id: str) -> bool:
@@ -108,38 +258,60 @@ def is_running(bot_id: str) -> bool:
 
 
 # --------------------------------------------------------------------------------------------------------------------- simulation
+def _slice_time(df: pd.DataFrame, lo: pd.Timestamp, hi: pd.Timestamp) -> pd.DataFrame:
+    """Rows with lo <= timestamp <= hi of a time-sorted frame (a contiguous slice found by binary search, not a boolean mask over every row)."""
+    ts = pd.DatetimeIndex(df["timestamp"])
+    i0, i1 = int(ts.searchsorted(lo, side="left")), int(ts.searchsorted(hi, side="right"))
+    return df.iloc[i0:i1].reset_index(drop=True)
+
+
 def _build_sim_sources(cfg: BotConfig, start: pd.Timestamp, end: pd.Timestamp, events: list) -> tuple[dict, dict]:
-    """(sources by leg label, {symbol: 1-minute bars inside [start, end]}) for every instrument the bot trades."""
-    sources, frames = {}, {}
+    """(sources by leg label, {symbol: 1-minute bars inside [start, end]}) for every instrument the bot trades.
+
+    One instrument at a time: its six-year history is loaded, the legs' signals and the replay bars are cut from it, and the full frame is released
+    before the next instrument loads, so the peak is one history instead of three."""
+    sources, bars = {}, {}
     g27_closes: dict = {}
+    by_sym: dict = {}
     for lg in cfg.legs:
+        by_sym.setdefault(lg.symbol, []).append(lg)
+    for sym, legs in by_sym.items():
+        needs_all = any(lg.kind == "gate27" for lg in legs)         # Gate 27's 150-session trend gate reads the whole history up to the replay end
+        lo_needed = None if needs_all else start - pd.Timedelta(days=max(int(lg.lookback_days) for lg in legs))
         try:
-            df = load_history(lg.symbol)
+            df = load_history_range(sym, lo_needed)
         except FileNotFoundError:
-            events.append({"t": now_iso(), "kind": "warn", "text": f"{lg.label}: no history bundled for {lg.symbol}; leg skipped."})
+            for lg in legs:
+                events.append({"t": now_iso(), "kind": "warn", "text": f"{lg.label}: no history bundled for {lg.symbol}; leg skipped."})
             continue
-        if lg.kind == "gate27":
-            g27_closes[lg.symbol] = g27.session_closes(df[df["timestamp"] <= end])
-            continue
-        w0 = start - pd.Timedelta(days=int(lg.lookback_days))
-        seg = df[(df["timestamp"] >= w0) & (df["timestamp"] <= end)].reset_index(drop=True)
         try:
-            strat = load_strategy(lg.strategy)
-        except FileNotFoundError as exc:      # a strategy file was renamed or deleted: run the bot on the rest instead of halting it
-            events.append({"t": now_iso(), "kind": "warn", "text": f"{lg.label}: strategy file not found ({exc}); leg skipped."})
-            continue
-        tf = strategy_timeframe_minutes(strat)
-        sources[lg.label] = PrecomputedSignals(strat, seg, tf)
-        frames.setdefault(lg.symbol, df)
+            got_leg = False
+            for lg in legs:
+                if lg.kind == "gate27":
+                    g27_closes[sym] = g27.session_closes(_slice_time(df, df["timestamp"].iloc[0], end))
+                    got_leg = True
+                    continue
+                seg = _slice_time(df, start - pd.Timedelta(days=int(lg.lookback_days)), end)
+                try:
+                    strat = load_strategy(lg.strategy)
+                except FileNotFoundError as exc:      # a strategy file was renamed or deleted: run the bot on the rest instead of halting it
+                    events.append({"t": now_iso(), "kind": "warn", "text": f"{lg.label}: strategy file not found ({exc}); leg skipped."})
+                    continue
+                tf = strategy_timeframe_minutes(strat)
+                sources[lg.label] = PrecomputedSignals(strat, seg, tf, keep_from=start)
+                del seg
+                got_leg = True
+            if got_leg:
+                bars[sym] = _slice_time(df, start, end)
+        finally:
+            del df
     if g27_closes:
         shared = g27.Gate27Source(g27_closes, g27.config_from_params(next((lg.params for lg in cfg.legs if lg.kind == "gate27" and lg.params), None)))
         for lg in cfg.legs:
             if lg.kind == "gate27" and lg.symbol in g27_closes:
                 sources[lg.label] = shared
-                frames.setdefault(lg.symbol, load_history(lg.symbol))
     if not sources:
         raise ValueError("None of this bot's strategies could be loaded. Open Settings and pick strategies that exist in the library.")
-    bars = {sym: df[(df["timestamp"] >= start) & (df["timestamp"] <= end)].reset_index(drop=True) for sym, df in frames.items()}
     return sources, bars
 
 
@@ -171,14 +343,42 @@ def _merged_bars(bars: dict):
         yield pd.Timestamp(int(tns), tz="UTC"), d
 
 
-def start_simulation(bot_id: str, *, months: float = 3.0, speed: str = "fast", from_date: Optional[str] = None) -> dict:
-    """Begin (or resume) a simulation. Returns {'ok': bool, 'message': str}."""
+def _demo_sims_running(exclude: str) -> list:
+    """Names of other bots replaying on the shared T58 demo account right now."""
+    out = []
+    for bid, th in list(_THREADS.items()):
+        if bid == exclude or not th.is_alive():
+            continue
+        rec = store.get_bot(bid)
+        if rec and (rec["config"].get("account") or {}).get("venue") == "demo" and (rec["runtime"] or {}).get("mode") == "simulation":
+            out.append(rec["config"].get("name", bid))
+    return out
+
+
+def replay_state(cfg: BotConfig, rt: BotRuntime) -> dict:
+    """Where this bot's replay stands against the bundled data: {data_end, at_end, cursor}. ``at_end`` = nothing is left to replay."""
+    try:
+        _lo, hi = bot_span(cfg)
+    except Exception:  # noqa: BLE001
+        return {"data_end": "", "at_end": False, "cursor": rt.replay_cursor}
+    at_end = bool(rt.replay_cursor) and _utc(rt.replay_cursor) + pd.Timedelta(minutes=1) >= hi
+    return {"data_end": str(hi.date()), "at_end": at_end, "cursor": rt.replay_cursor}
+
+
+def start_simulation(bot_id: str, *, months: float = 3.0, speed: str = "fast", from_date: Optional[str] = None, fresh: bool = False) -> dict:
+    """Begin (or resume) a simulation. Returns {'ok': bool, 'message': str}.
+
+    ``fresh=True`` clears the bot's finished run first (the "Replay again" button): a replay that reached the end of the bundled data otherwise
+    stays at the end however many months are picked afterwards."""
     with _LOCK:
         if is_running(bot_id):
             return {"ok": False, "message": "This bot is already running."}
         rec = store.get_bot(bot_id)
         if rec is None:
             return {"ok": False, "message": "Unknown bot."}
+        if fresh:
+            rec = store.reset_bot(bot_id) or rec
+            _SAVED.pop(bot_id, None)
         cfg = BotConfig.from_dict(rec["config"])
         rt = BotRuntime.from_dict(rec["runtime"])
         if rt.status in ("halted", "complete"):
@@ -187,11 +387,16 @@ def start_simulation(bot_id: str, *, months: float = 3.0, speed: str = "fast", f
             return {"ok": False, "message": "Add at least one strategy to this bot."}
         if cfg.account.venue == "broker":
             return {"ok": False, "message": "Simulation runs on the T58 demo account or the bot sandbox; use Start live for a broker account."}
+        demo_acct = None
         if cfg.account.venue == "demo":
             from app.demo_account import account as demo
-            a = demo.load()
-            if a.status != "active":
-                return {"ok": False, "message": f"The T58 demo account is {a.status}. Start a new attempt on the demo account first."}
+            demo_acct = demo.load()
+            if demo_acct.status != "active":
+                return {"ok": False, "message": f"The T58 demo account is {demo_acct.status}. Start a new attempt on the demo account first."}
+            others = _demo_sims_running(bot_id)
+            if others:
+                return {"ok": False, "message": f"{', '.join(others)} is replaying on the T58 demo account right now. Two replays at different dates cannot share one account: "
+                                                f"stop it first, or point this bot at its own sandbox account in Settings."}
         lo, hi = bot_span(cfg)
         if rt.replay_cursor:
             start = max(pd.Timestamp(rt.replay_cursor) + pd.Timedelta(minutes=1), lo)
@@ -200,10 +405,24 @@ def start_simulation(bot_id: str, *, months: float = 3.0, speed: str = "fast", f
         else:
             start = max(hi - pd.Timedelta(days=int(30.4 * months)), lo)
         if start >= hi:
-            return {"ok": False, "message": "The bundled history has been fully replayed. Reset the bot to replay again."}
+            return {"ok": False, "message": f"This bot has replayed all the bundled data (it ends {hi.date()}). Press Replay again to run it from the start of the window you pick."}
+        if demo_acct is not None and demo_acct.day:
+            # The demo account is ONE timeline: it can only move forward. A replay that starts before the account's last trading day would book
+            # trades out of order (the account's trailing floor, daily limits and equity curve would mix two different periods).
+            from app.bots.engine import ET, session_day
+            first_day = session_day(start.tz_convert(ET))
+            if first_day < str(demo_acct.day):
+                if rt.replay_cursor:
+                    return {"ok": False, "message": f"The shared T58 demo account has moved on to {demo_acct.day}, past where this bot stopped ({first_day}) "
+                                                    f"because another bot replayed further. Press Replay again to run this bot on a fresh evaluation attempt."}
+                from app.demo_account import account as demo
+                a2 = demo.reset()
+                rec["events"].append({"t": now_iso(), "kind": "info", "text": f"The T58 demo account was restarted (attempt {a2.attempt}): this replay starts on {first_day}, "
+                                                                              f"before the account's last trading day ({demo_acct.day}), and an account only moves forward in time."})
         rt.status, rt.mode, rt.started_at, rt.message = "running", "simulation", now_iso(), "Simulation running."
         stop = threading.Event()
         _STOPS[bot_id] = stop
+        _SAVED.pop(bot_id, None)
         _persist(bot_id, cfg, rt, rec["trades"], rec["events"])
         th = threading.Thread(target=_sim_loop, args=(bot_id, start, hi, SIM_SPEEDS.get(speed, 0.12), stop), daemon=True, name=f"t58-bot-{bot_id}")
         _THREADS[bot_id] = th
@@ -215,12 +434,14 @@ def _sim_loop(bot_id: str, start: pd.Timestamp, end: pd.Timestamp, pause: float,
     rec = store.get_bot(bot_id)
     cfg, rt = BotConfig.from_dict(rec["config"]), BotRuntime.from_dict(rec["runtime"])
     trades, events = rec["trades"], rec["events"]
+    eng = None
     try:
         sources, bars = _build_sim_sources(cfg, start, end, events)
         venue = venue_for(cfg.account)
         rules, mx, mm = rules_for_account(cfg.account, objective=cfg.objective)
         eng = BotEngine(cfg, rt, trades, events, venue, sources, rules=rules, max_minis=mx, max_micros=mm)
-        chunk, i, since = 1380, 0, 0
+        eng.lazy_state = True               # the state is written at each save below, not on every one of the ~350,000 bars
+        chunk, i, last_save = 1380, 0, time.monotonic()
         for ts, dbars in _merged_bars(bars):
             if stop.is_set() or rt.status != "running":
                 break
@@ -228,23 +449,39 @@ def _sim_loop(bot_id: str, start: pd.Timestamp, end: pd.Timestamp, pause: float,
             rt.replay_cursor = ts.isoformat()
             i += 1
             if i % chunk == 0:
-                _persist(bot_id, cfg, rt, trades, events)
+                now = time.monotonic()
+                if pause or now - last_save >= 0.5:      # an instant replay saves twice a second, a watched one every chunk
+                    eng.flush_state()
+                    _persist(bot_id, cfg, rt, trades, events)
+                    last_save = now
                 if pause:
                     time.sleep(pause)
         if rt.status == "running":
             if stop.is_set():
                 rt.status, rt.message = "stopped", "Stopped. Press Start to continue from here."
             else:
-                rt.status, rt.message = "stopped", "Replay reached the end of the bundled data. Reset to run again, or connect a live feed to continue in real time."
+                rt.status, rt.message = "stopped", (f"Replay reached the end of the bundled data ({pd.Timestamp(end).date()}). "
+                                                    f"Press Replay again to run it once more, or connect a live feed to continue in real time.")
         if eng.open_positions() and rt.status != "running":
             eng.close_all("bot stopped: flattened")
-        eng._persist_state()
+        eng.flush_state()
         rt.stopped_at = now_iso()
     except Exception as e:  # noqa: BLE001
         rt.status, rt.halted_reason, rt.message = "halted", f"{type(e).__name__}: {e}", f"Halted: {e}"
         events.append({"t": now_iso(), "kind": "error", "text": traceback.format_exc(limit=3)})
     finally:
+        try:
+            if eng is not None:
+                eng.flush_state()
+        except Exception:  # noqa: BLE001
+            pass
         _persist(bot_id, cfg, rt, trades, events)
+        eng = None
+        try:
+            from app.orchestration.memory_hygiene import release_memory
+            release_memory("bot replay finished")       # hand the replay's arrays back to the operating system instead of keeping them as the app's idle size
+        except Exception:  # noqa: BLE001
+            pass
 
 
 # ------------------------------------------------------------------------------------------------------------------------- feed
@@ -367,6 +604,17 @@ def _warm_window(adapter, cfg: BotConfig, sym: str, need_days: float, events: li
     return win
 
 
+def _tail_days(df: Optional[pd.DataFrame], days: float) -> Optional[pd.DataFrame]:
+    """The last ``days`` (plus a two-day margin) of a time-sorted bar window. Each leg is given only the warm-up history ITS strategy declares, the same
+    window the replay gives it, instead of the longest any leg needs: a 15-day strategy no longer recomputes over 500 days of bars every minute."""
+    if df is None or not len(df):
+        return df
+    last = pd.Timestamp(df["timestamp"].iloc[-1])
+    cut = last - pd.Timedelta(days=float(days) + 2.0)
+    i0 = int(pd.DatetimeIndex(df["timestamp"]).searchsorted(cut, side="left"))
+    return df.iloc[i0:] if i0 > 0 else df
+
+
 def _next_poll_delay(now: float, *, last_minute: Optional[int], offset: float = 3.0, retry: float = 4.0) -> float:
     """Seconds to wait before the next bar poll: aim a few seconds after the next minute boundary (when the bar that just closed is published), and
     retry quickly while the expected bar has not arrived."""
@@ -397,7 +645,7 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                 events.append({"t": now_iso(), "kind": "warn", "text": f"{lg.label}: strategy file not found ({exc}); leg skipped."})
                 continue
             tf = strategy_timeframe_minutes(strat)
-            sources[lg.label] = RollingSignals(strat, tf, (lambda s=lg.symbol: windows.get(s)))
+            sources[lg.label] = RollingSignals(strat, tf, (lambda s=lg.symbol, d=int(lg.lookback_days): _tail_days(windows.get(s), d)))
         g27_src = None
         if g27_legs:
             closes = {}
@@ -482,8 +730,10 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                             continue
                         df = _utc_ts(df)
                         w = windows[sym]
-                        w = pd.concat([w, df[df["timestamp"] > w["timestamp"].iloc[-1]]], ignore_index=True)
-                        windows[sym] = w.iloc[-max(int(need_days * 1440) + 2000, 6000):].reset_index(drop=True)
+                        fresh_rows = df[df["timestamp"] > w["timestamp"].iloc[-1]]
+                        if len(fresh_rows):       # most polls bring nothing new: do not copy the whole multi-day window for nothing
+                            w = pd.concat([w, fresh_rows], ignore_index=True)
+                            windows[sym] = w.iloc[-max(int(need_days * 1440) + 2000, 6000):].reset_index(drop=True)
                         new = df[df["timestamp"] > last_t[sym]]
                         for r in new.itertuples():
                             merged.setdefault(pd.Timestamp(r.timestamp), {})[sym] = (float(r.open), float(r.high), float(r.low), float(r.close))

@@ -35,6 +35,8 @@ from app.bots.arbiter import Arbiter, Limits
 from app.objectives import governor_objective
 
 ET = "America/New_York"
+_ONE_MIN = pd.Timedelta(minutes=1)
+_HOUR_NS = 3_600_000_000_000
 
 
 @dataclass(frozen=True)
@@ -127,6 +129,12 @@ class BotEngine:
         self.live = not bool(getattr(venue, "simulated_fills", True))          # a real broker: orders go out the moment the signal is known, the clock matters
         self._last_clock_poll = 0.0
         self._close_failures = 0
+        # Simulation speed: the account state is serialised only when the runner asks (``flush_state``) instead of on every bar, and the New York
+        # clock is converted once per UTC hour (every ET offset change happens on a whole UTC hour, so the minutes inside an hour never change it).
+        self.lazy_state = False
+        self._hb_key = None
+        self._hb_base = None
+        self._hb_day = ""
         self.gov = cfg.governor_cfg()
         self.rules = rules or (AccountRulesLite.live_account(cfg.account.size) if (governor_objective(cfg.objective) == "NET" and cfg.account.venue == "paper")
                                else AccountRulesLite.tier(cfg.account.size))
@@ -242,8 +250,7 @@ class BotEngine:
             return
         t = pd.Timestamp(t)
         t = t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
-        et = t.tz_convert(ET)
-        day = session_day(et)
+        et, day = self._et_and_day(t)
         if day != self.rt.day_key:
             self.rt.day_key, self.rt.day_trades, self.rt.day_realised = day, 0, 0.0
             if not self.detached:
@@ -262,7 +269,22 @@ class BotEngine:
                 break
         if self.rt.status == "running" and self.swing_enabled:
             self._swing_step(t, et, bars)
+        if not self.lazy_state:
+            self._persist_state()
+
+    def flush_state(self) -> None:
+        """Write the engine's account / position state into the runtime now (a lazy-state simulation calls this before every save)."""
         self._persist_state()
+
+    def _et_and_day(self, t: pd.Timestamp) -> tuple:
+        """(New York time, trading day) of a UTC bar time. Same answer as ``t.tz_convert(ET)`` + ``session_day``, computed once per UTC hour."""
+        key = t.value // _HOUR_NS
+        if key != self._hb_key:
+            base = t.floor("h")
+            self._hb_key, self._hb_base = key, (base, base.tz_convert(ET))
+            self._hb_day = session_day(self._hb_base[1])
+        base_utc, base_et = self._hb_base
+        return base_et + (t - base_utc), self._hb_day
 
     def _lane_bar(self, t: pd.Timestamp, et: pd.Timestamp, o: float, h: float, l: float, c: float) -> None:
         lane = self._lane
@@ -291,7 +313,7 @@ class BotEngine:
             return
 
         # 4/5. leg-bar closes
-        bar_end = t + pd.Timedelta(minutes=1)
+        bar_end = t + _ONE_MIN
         epoch_min = int(bar_end.value // 60_000_000_000)
         reported = {}
         for lg in self.intraday_legs:

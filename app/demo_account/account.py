@@ -35,7 +35,8 @@ def _now() -> str:
 
 def _path() -> Path:
     d = get_app_base_dir() / "data" / "config"
-    d.mkdir(parents=True, exist_ok=True)
+    if not d.is_dir():
+        d.mkdir(parents=True, exist_ok=True)
     return d / _FILE
 
 
@@ -255,21 +256,47 @@ def _fresh(size: float, *, attempt: int = 1, relay_ids=None, strategy: str = "")
                        attempt=attempt, created_at=_now(), relay_ids=list(relay_ids or []), strategy=strategy)
 
 
+_PARSED: dict = {"key": None, "data": None}     # the last file contents parsed, valid while the file's path / size / mtime are unchanged
+
+
 def load() -> DemoAccount:
+    """The demo account from disk. The parsed file is cached against the file's size and modification time, so the hundreds of thousands of reads a
+    replay makes cost a ``stat`` instead of re-parsing up to 5,000 trades each time. Every caller still gets its own account object."""
     with _LOCK:
         try:
-            d = json.loads(_path().read_text(encoding="utf-8"))
+            p = _path()
+            st = p.stat()
+            key = (str(p), st.st_mtime_ns, st.st_size)
+            if _PARSED["key"] == key:
+                d = _PARSED["data"]
+            else:
+                d = json.loads(p.read_text(encoding="utf-8"))
+                _PARSED["key"], _PARSED["data"] = key, d
             known = DemoAccount.__dataclass_fields__
-            return DemoAccount(**{k: v for k, v in d.items() if k in known})
+            row = {k: v for k, v in d.items() if k in known}
+            for k in ("trades", "relay_ids", "payouts"):      # own lists (the rows inside are only ever appended to, never edited)
+                if isinstance(row.get(k), list):
+                    row[k] = list(row[k])
+            return DemoAccount(**row)
         except Exception:  # noqa: BLE001 - missing / corrupt file: a fresh 50k demo, never a crash
             return _fresh(50_000.0)
 
 
 def _save(acct: DemoAccount) -> None:
-    acct.trades = acct.trades[-MAX_TRADES:]
-    tmp = _path().with_suffix(".tmp")
-    tmp.write_text(json.dumps(asdict(acct)), encoding="utf-8")
-    tmp.replace(_path())
+    over = len(acct.trades) - MAX_TRADES
+    if over > 0:                                  # the oldest trades fall off: the payout cycle's start index must move with them or it points at the wrong trade
+        acct.trades = acct.trades[over:]
+        acct.cycle_from = max(0, int(acct.cycle_from) - over)
+    p = _path()
+    tmp = p.with_suffix(".tmp")
+    d = asdict(acct)
+    tmp.write_text(json.dumps(d), encoding="utf-8")
+    tmp.replace(p)
+    try:
+        st = p.stat()
+        _PARSED["key"], _PARSED["data"] = (str(p), st.st_mtime_ns, st.st_size), d
+    except OSError:
+        _PARSED["key"] = None
 
 
 def reset(size: float | None = None, *, keep_deployment: bool = True) -> DemoAccount:
@@ -403,7 +430,7 @@ def record_trade(pnl: float, *, root: str = "", side: str = "", qty: float = 1.0
         r = acct.rules
         acct.balance = round(acct.balance + float(pnl), 2)
         day_pnl = acct.balance - acct.day_start
-        row = {"n": len(acct.trades) + 1, "closed_at": when, "day": today, "root": root, "side": side, "qty": qty, "entry": entry, "exit": exit,
+        row = {"n": (int(acct.trades[-1].get("n") or len(acct.trades)) + 1) if acct.trades else 1, "closed_at": when, "day": today, "root": root, "side": side, "qty": qty, "entry": entry, "exit": exit,
                "pnl": round(float(pnl), 2), "result": "win" if pnl > 0 else "loss" if pnl < 0 else "flat", "why": why, "source": source,
                "balance": acct.balance, "day_pnl": round(day_pnl, 2), "attempt": acct.attempt, "opened_at": opened_at or "",
                "strategy": acct.strategy}

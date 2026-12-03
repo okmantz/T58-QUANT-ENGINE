@@ -25,6 +25,8 @@ MAX_EVENTS = 300
 _FILE = "trading_bots.sqlite"
 _LEGACY = "trading_bots.json"
 _LOCK = threading.RLock()
+_GEN = 0                    # bumped by every write made by this process (with the file stamps it tells the read cache when to reload)
+_READ_CACHE: dict = {}      # database path -> (stamp, [records]) for the read-only API used by the web page
 
 
 def _dir() -> Path:
@@ -88,6 +90,8 @@ def _migrate_legacy(cx: sqlite3.Connection) -> None:
 
 
 def _put(cx: sqlite3.Connection, rec: dict) -> None:
+    global _GEN
+    _GEN += 1
     bid = rec["config"]["id"]
     trades = rec.get("trades", [])[-MAX_TRADES:]
     events = rec.get("events", [])[-MAX_EVENTS:]
@@ -178,6 +182,69 @@ def update_bot(bot_id: str, fn) -> Optional[dict]:
 
 def add_event(rec: dict, kind: str, text: str, time: str = "") -> None:
     rec.setdefault("events", []).append({"t": time or now_iso(), "kind": kind, "text": text})
+
+
+def save_progress(bot_id: str, runtime: dict, trades: list, events: list, *, new_trades: int) -> None:
+    """Persist a running bot's progress WITHOUT reading it back: the runtime row, the ``new_trades`` newest trades appended, the (short) activity log.
+
+    ``trades`` is the runner's in-memory ledger (the newest MAX_TRADES). The old path re-read every stored trade and re-wrote all of them at every
+    save; this writes only what changed. If the stored ledger is not exactly the one these trades extend (a trimmed ledger, a reset, another writer)
+    the whole ledger is written instead, so the result is always the same as ``update_bot`` would have produced."""
+    global _GEN
+    with _LOCK:                       # no seeding here: this is the hot path of a running bot, and the bot's row already exists
+        with _Tx() as cx:
+            if cx.execute("SELECT 1 FROM bots WHERE id=?", (bot_id,)).fetchone() is None:
+                return
+            _GEN += 1
+            trades = trades[-MAX_TRADES:]
+            events = events[-MAX_EVENTS:]
+            cx.execute("UPDATE bots SET runtime=?, updated=? WHERE id=?", (json.dumps(runtime), now_iso(), bot_id))
+            last = cx.execute("SELECT MAX(seq) AS m, COUNT(*) AS n FROM trades WHERE bot_id=?", (bot_id,)).fetchone()
+            stored_last = -1 if last["m"] is None else int(last["m"])
+            n_new = max(0, min(int(new_trades), len(trades)))
+            if n_new == 0 and stored_last == len(trades) - 1 and int(last["n"]) == len(trades):
+                pass                                                         # nothing new in the ledger
+            elif stored_last == len(trades) - n_new - 1 and int(last["n"]) == stored_last + 1 and len(trades) < MAX_TRADES:
+                base = len(trades) - n_new
+                cx.executemany("INSERT INTO trades(bot_id, seq, body) VALUES(?,?,?)", [(bot_id, base + i, json.dumps(r)) for i, r in enumerate(trades[base:])])
+            else:
+                cx.execute("DELETE FROM trades WHERE bot_id=?", (bot_id,))
+                cx.executemany("INSERT INTO trades(bot_id, seq, body) VALUES(?,?,?)", [(bot_id, i, json.dumps(r)) for i, r in enumerate(trades)])
+            cx.execute("DELETE FROM events WHERE bot_id=?", (bot_id,))
+            cx.executemany("INSERT INTO events(bot_id, seq, body) VALUES(?,?,?)", [(bot_id, i, json.dumps(r)) for i, r in enumerate(events)])
+
+
+def _stamp() -> tuple:
+    """Cheap change detector for the database: this process's write counter plus the size / mtime of the file and its WAL (another process's write shows there)."""
+    base = _path()
+    parts = [_GEN]
+    for suffix in ("", "-wal"):
+        try:
+            st = Path(str(base) + suffix).stat()
+            parts.append((st.st_mtime_ns, st.st_size))
+        except OSError:
+            parts.append(None)
+    return tuple(parts)
+
+
+def read_bots() -> list[dict]:
+    """READ-ONLY view of every bot, cached until the database changes. The web page polls every few seconds; with nothing running this costs two
+    ``stat`` calls instead of parsing every bot's trade ledger each time. The records are shared: callers must not modify them (use ``list_bots``)."""
+    with _LOCK:
+        key = str(_path())
+        stamp = _stamp()
+        hit = _READ_CACHE.get(key)
+        if hit is not None and hit[0] == stamp:
+            return hit[1]
+        rows = list_bots()
+        _READ_CACHE.clear()                       # one database at a time (a test with its own folder must not see another's)
+        _READ_CACHE[key] = (_stamp(), rows)
+        return rows
+
+
+def read_bot(bot_id: str) -> Optional[dict]:
+    """READ-ONLY view of one bot (see ``read_bots``)."""
+    return next((r for r in read_bots() if r["config"].get("id") == bot_id), None)
 
 
 def create_bot(cfg: BotConfig) -> dict:

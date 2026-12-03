@@ -18,18 +18,37 @@ from app.bots.risk_governor import GovernorConfig
 
 bots_bp = Blueprint("trading_bots", __name__)
 
-SIM_MONTHS = (1, 3, 6, 12, 24)
+SIM_MONTHS = (1, 3, 6, 12, 24, 36, 60)
+DEFAULT_SIM_MONTHS = 12
+MAX_SIM_MONTHS = 84          # the bundled history is six years
 EDITABLE_GOV = {"base_risk_pct": (0.05, 3.0), "day_stop_frac": (0.05, 1.0), "late_mult": (0.1, 1.5), "cushion_risk_frac": (0.05, 1.0),
                 "dd_throttle_tol_pct": (2.0, 40.0), "max_trades_hint": (1, 50)}
+
+
+_METRICS: dict = {}      # bot id -> (the trades list it was computed from, start balance, metrics): recomputed only when the ledger object changes
+
+
+def _metrics_for(bot_id: str, trades: list, start: float) -> dict:
+    hit = _METRICS.get(bot_id)
+    if hit is not None and hit[0] is trades and hit[1] == start and hit[3] == len(trades):
+        return hit[2]
+    m = compute_metrics(trades, start)
+    _METRICS[bot_id] = (trades, start, m, len(trades))
+    return m
 
 
 def _public(rec: dict, full: bool = False) -> dict:
     cfg, rt = rec["config"], rec["runtime"]
     start = float((rt.get("state") or {}).get("start_balance") or cfg.get("account", {}).get("size") or 50_000.0)
     trades = rec.get("trades", [])
-    m = compute_metrics(trades, start)
+    m = _metrics_for(cfg["id"], trades, start)
     out = {"config": cfg, "runtime": rt, "metrics": m, "objective_name": OBJECTIVE_NAMES.get(cfg.get("objective"), cfg.get("objective")),
            "running": runner.is_running(cfg["id"]), "n_trades": len(trades)}
+    try:
+        from app.bots.models import BotRuntime
+        out["replay"] = runner.replay_state(BotConfig.from_dict(cfg), BotRuntime.from_dict(rt))
+    except Exception:  # noqa: BLE001
+        out["replay"] = {}
     if full:
         out["trades"] = list(reversed(trades))[:500]
         out["events"] = list(reversed(rec.get("events", [])))[:120]
@@ -74,7 +93,7 @@ def trading_bots_page():
         demo_view = {"status": a.status, "balance": a.balance, "size": a.size}
     except Exception:  # noqa: BLE001
         demo_view = {"status": "active", "balance": 50_000.0, "size": 50_000.0}
-    return render_template("trading_bots.html", mode=get_mode(), demo=demo_view, sim_months=SIM_MONTHS)
+    return render_template("trading_bots.html", mode=get_mode(), demo=demo_view, sim_months=SIM_MONTHS, default_months=DEFAULT_SIM_MONTHS)
 
 
 @bots_bp.route("/trading-bots/api/directive")
@@ -87,12 +106,12 @@ def api_directive():
 
 @bots_bp.route("/trading-bots/api/bots")
 def api_list():
-    return jsonify({"ok": True, "bots": [_public(r) for r in store.list_bots()]})
+    return jsonify({"ok": True, "bots": [_public(r) for r in store.read_bots()]})
 
 
 @bots_bp.route("/trading-bots/api/bot/<bot_id>")
 def api_get(bot_id):
-    rec = store.get_bot(bot_id)
+    rec = store.read_bot(bot_id)
     if rec is None:
         return jsonify({"ok": False, "error": "Unknown bot."}), 404
     return jsonify({"ok": True, "bot": _public(rec, full=True)})
@@ -115,9 +134,10 @@ def api_accounts():
 
 @bots_bp.route("/trading-bots/api/history")
 def api_history():
+    """Span of the bundled price history (NQ for the legacy fields) and, per instrument, how many days it is behind today."""
     try:
         lo, hi = runner.history_span("NQ")
-        return jsonify({"ok": True, "from": str(lo.date()), "to": str(hi.date())})
+        return jsonify({"ok": True, "from": str(lo.date()), "to": str(hi.date()), "instruments": runner.history_overview()})
     except Exception as exc:  # noqa: BLE001
         return jsonify({"ok": False, "error": str(exc)}), 500
 
@@ -162,7 +182,7 @@ def api_stats_csv(bot_id):
 def api_active():
     """Bots that are running right now (for the 'open the bot page' links on the Deploy pages): id, name, account, trades and P&L so far."""
     out = []
-    for r in store.list_bots():
+    for r in store.read_bots():
         cfg = r["config"]
         if not runner.is_running(cfg["id"]):
             continue
@@ -202,11 +222,12 @@ def api_start(bot_id):
         res = runner.start_feed(bot_id, adapter, live_ok=True)
     else:
         try:
-            months = _clamp(body.get("months", 3), 0.25, 36)
+            months = _clamp(body.get("months", DEFAULT_SIM_MONTHS), 0.25, MAX_SIM_MONTHS)
         except (TypeError, ValueError):
-            months = 3.0
+            months = float(DEFAULT_SIM_MONTHS)
         speed = body.get("speed") if body.get("speed") in runner.SIM_SPEEDS else "fast"
-        res = runner.start_simulation(bot_id, months=months, speed=speed, from_date=(body.get("from_date") or None))
+        res = runner.start_simulation(bot_id, months=months, speed=speed, from_date=(body.get("from_date") or None),
+                                   fresh=str(body.get("fresh", "")).lower() in ("1", "true", "yes"))
     return jsonify({"ok": bool(res.get("ok")), "message": res.get("message", ""), "error": None if res.get("ok") else res.get("message"),
                     "url": f"/trading-bots?bot={bot_id}&tab=trades"}), (200 if res.get("ok") else 409)
 

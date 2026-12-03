@@ -93,21 +93,26 @@ def _daily_cap(strategy) -> Optional[int]:
 
 
 class PrecomputedSignals:
-    def __init__(self, strategy, df_1m: pd.DataFrame, tf_minutes: int):
+    def __init__(self, strategy, df_1m: pd.DataFrame, tf_minutes: int, keep_from: Optional[pd.Timestamp] = None):
         idx, sig, stop, tp = _generate(strategy, df_1m)
         self.max_trades_per_day = _daily_cap(strategy)
         self.tf = max(1, int(tf_minutes))
-        # key by the leg-bar CLOSE time (bar start + tf) in UTC
+        # key by the leg-bar CLOSE time (bar start + tf) in UTC, as int64 nanoseconds in a sorted array (a binary search, not a dict of a million entries)
         close = (idx + pd.Timedelta(minutes=self.tf))
         if close.tz is None:
             close = close.tz_localize("UTC")
-        self._close = close
-        self._pos = {t.value: i for i, t in enumerate(close)}
-        self._sig, self._stop, self._tp = sig, stop, tp
+        ns = close.as_unit("ns").asi8
+        if keep_from is not None:           # the warm-up bars were only needed to compute the signals: nothing ever asks for them again
+            k = int(np.searchsorted(ns, pd.Timestamp(keep_from).value, side="left"))
+            ns, sig, stop, tp = ns[k:], sig[k:], stop[k:], tp[k:]
+        self._ns = np.ascontiguousarray(ns)
+        self._sig, self._stop, self._tp = sig.copy(), stop.copy(), tp.copy()
+        del idx, close
 
     def at(self, bar_close: pd.Timestamp) -> Optional[LegSignal]:
-        i = self._pos.get(pd.Timestamp(bar_close).value)
-        if i is None:
+        key = pd.Timestamp(bar_close).value
+        i = int(np.searchsorted(self._ns, key))
+        if i >= len(self._ns) or self._ns[i] != key:
             return None
         return LegSignal(int(self._sig[i]), float(self._stop[i]), float(self._tp[i]), pd.Timestamp(bar_close))
 

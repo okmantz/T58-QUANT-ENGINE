@@ -76,10 +76,11 @@
     <button class="tb-btn" id="b-reset" type="button">Reset run</button>
     <span id="sim-opts" class="tb-row" style="margin:0">
       <label class="lc-muted" style="font-size:12px">Replay last</label>
-      <select class="tb-sel" id="o-months">{% for m in sim_months %}<option value="{{ m }}" {{ 'selected' if m == 3 }}>{{ m }} month{{ 's' if m != 1 }}</option>{% endfor %}</select>
+      <select class="tb-sel" id="o-months">{% for m in sim_months %}<option value="{{ m }}" {{ 'selected' if m == default_months }}>{{ m }} month{{ 's' if m != 1 }}</option>{% endfor %}</select>
       <select class="tb-sel" id="o-speed"><option value="instant">Instant</option><option value="fast" selected>Fast</option><option value="watch">Watch live</option></select>
     </span>
   </div>
+  <div class="tb-note" id="d-dataend" style="margin:4px 0"></div>
   <div class="tb-stats" id="d-stats"></div>
   <div id="d-progress"></div>
   <svg id="d-eq" viewBox="0 0 800 160" preserveAspectRatio="none" style="width:100%; height:170px; margin-top:6px"></svg>
@@ -201,7 +202,8 @@
     $('d-obj').textContent=b.objective_name; $('d-name').textContent=c.name; $('d-desc').textContent=c.description||'';
     var st=b.running?'running':rt.status; $('d-dot').className='tb-dot '+st; $('d-status').textContent=statusLabel(b);
     var why=(rt.halted_reason||'')||rt.next_decision||rt.message||''; $('d-why').innerHTML='<b>Right now:</b> '+esc(why)+(rt.last_bar_time?' <span class="lc-muted">· last bar '+esc(String(rt.last_bar_time).slice(0,16).replace('T',' '))+' UTC</span>':'');
-    $('b-start').disabled=b.running||rt.status==='halted'||rt.status==='complete'; $('b-start').textContent=rt.replay_cursor&&!b.running?'Resume':(c.account.venue==='broker'?'Start live':'Start');
+    var rp=b.replay||{}; $('b-start').disabled=b.running||rt.status==='halted'||rt.status==='complete'; $('b-start').textContent=rp.at_end&&!b.running?'Replay again':(rt.replay_cursor&&!b.running?'Resume':(c.account.venue==='broker'?'Start live':'Start')); $('b-start')._fresh=!!rp.at_end;
+    $('d-dataend').textContent=(c.account.venue!=='broker'&&rp.data_end)?('Replay data ends '+rp.data_end+(HIST&&HIST.days_behind>30?' ('+HIST.days_behind+' days ago): a simulation cannot trade past that date. Import newer 1-minute data to extend it.':'.')):'';
     $('b-stop').disabled=!b.running; $('sim-opts').style.display=c.account.venue==='broker'?'none':'flex';
     var stats=[['Net P&L',money(m.net_pnl,true),cls(m.net_pnl)],['Balance',S.balance!=null?money(S.balance):'–',''],['Today',money(S.day_pnl,true),cls(S.day_pnl)],['Loss floor',S.floor!=null?money(S.floor):'–',''],['Cushion',S.cushion!=null?money(S.cushion):'–',''],
       ['Trades',m.trades,''],['Win rate',m.win_rate==null?'–':m.win_rate+'%',''],['Profit factor',m.profit_factor==null?'–':m.profit_factor,''],['Avg win',money(m.avg_win),'up'],['Avg loss',money(m.avg_loss),'down'],
@@ -257,9 +259,9 @@
   $('s-dup').onclick=function(){api('bot/'+cur+'/duplicate',{}).then(function(r){toast(r.ok?'Duplicated.':r.error); loadList()})};
   $('s-del').onclick=function(){if(!confirm('Delete this bot?'))return; api('bot/'+cur+'/delete',{}).then(function(r){toast(r.ok?'Deleted.':r.error); if(r.ok){cur=null;$('tb-detail').hidden=true;loadList()}})};
   $('b-start').onclick=function(){
-    var body={months:$('o-months').value, speed:$('o-speed').value};
+    var body={months:$('o-months').value, speed:$('o-speed').value, fresh:!!$('b-start')._fresh};
     refreshCfg(function(c){ if(c.account.venue==='broker'){ var t=prompt('This trades REAL money on '+c.account.account_id+'. Type DEPLOY LIVE to confirm.'); if(t===null)return; body.confirm_text=t; }
-      api('bot/'+cur+'/start',body).then(function(r){toast(r.ok?(r.message||'Started.'):(r.error||r.message||'Could not start.')); refresh(false); loadList()}) });
+      api('bot/'+cur+'/start',body).then(function(r){anyRunning=true; lastTick=0; toast(r.ok?(r.message||'Started.'):(r.error||r.message||'Could not start.')); refresh(false); loadList()}) });
   };
   function refreshCfg(cb){api('bot/'+cur).then(function(r){if(r.ok)cb(r.bot.config)})}
   $('b-stop').onclick=function(){api('bot/'+cur+'/stop',{}).then(function(){toast('Stopped.'); refresh(false); loadList()})};
@@ -352,7 +354,16 @@
   $('tb-new').onclick=function(){wzOpen(null)};
   $('s-edit').onclick=function(){refreshCfg(function(c){wzOpen(c)})};
   api('accounts').then(function(r){accounts=r.accounts||[]; return loadList()});
-  timer=setInterval(function(){ loadList(); if(cur) refresh(false); }, 2500);
+  var HIST=null; fetch('/trading-bots/api/history').then(function(r){return r.json()}).then(function(j){ if(j&&j.ok&&j.instruments&&j.instruments.NQ) HIST=j.instruments.NQ; }).catch(function(){});
+  // Poll fast only while a bot is running and the tab is visible; an idle or hidden page asks for almost nothing.
+  var anyRunning=false, lastTick=0;
+  function tick(){
+    if(document.hidden) return;
+    var now=Date.now(); if(!anyRunning && now-lastTick<15000) return; lastTick=now;
+    loadList().then(function(){ anyRunning=!!document.querySelector('.tb-dot.running'); }); if(cur) refresh(false);
+  }
+  timer=setInterval(tick, 2500);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden){ lastTick=0; tick(); } });
 })();
 </script>
 </body>

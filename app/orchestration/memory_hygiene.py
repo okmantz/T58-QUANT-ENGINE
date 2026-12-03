@@ -227,6 +227,11 @@ def _clear_pure_caches() -> list[str]:
         from app.ai import market_intelligence
         market_intelligence._LOCAL_DATASET_CACHE.clear()
 
+    def _bot_history():
+        from app.bots import runner
+        runner.release_history()
+
+    attempt("bot price history", _bot_history)
     attempt("resampled bars", _resample)
     attempt("replay buffers", _replay)
     attempt("indicator results", _indicators)

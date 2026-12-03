@@ -46,6 +46,9 @@ RAW_DATA_EXTENSIONS = (".csv", ".tsv", ".txt", ".parquet") + tuple(SUPPORTED_ARC
 _BASE_CACHE: Path | None = None
 
 
+_DEV_BASE = Path(__file__).resolve().parents[2]
+
+
 def get_app_base_dir() -> Path:
     """Return a writable persistent application-data root.
 
@@ -54,7 +57,7 @@ def get_app_base_dir() -> Path:
     the install folder now, probes writability once, and caches the answer; the lifecycle watchdog ends the process when the folder goes."""
     global _BASE_CACHE
     if not getattr(sys, "frozen", False):
-        return Path(__file__).resolve().parents[2]
+        return _DEV_BASE            # resolved once: this is called on every demo-account and bot-store access (hundreds of thousands of times in a replay)
     preferred = Path(sys.executable).resolve().parent
     if _BASE_CACHE is not None:
         return _BASE_CACHE
