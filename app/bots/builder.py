@@ -449,7 +449,8 @@ def build_config(payload: dict, *, existing: Optional[BotConfig] = None) -> tupl
     if existing is None:
         a.venue = "paper"
     venue = str(acc_in.get("venue") or a.venue)
-    if venue not in ("demo", "paper", "broker"):
+    on_desk = venue == "signal" and existing is not None and existing.account.venue == "signal"
+    if venue not in ("demo", "paper", "broker") and not on_desk:
         errors.append("Where it trades must be the T58 demo account, the bot sandbox or a connected broker account.")
         venue = "paper"
     a.venue = venue
@@ -457,6 +458,8 @@ def build_config(payload: dict, *, existing: Optional[BotConfig] = None) -> tupl
         a.account_id = "t58-demo"
         a.preset_key = a.preset_key or "lucid_50k"
         a.size = 50_000.0
+    elif on_desk:
+        pass                                    # account, plan and size are set on the Signal Desk and kept as they are
     elif venue == "broker":
         aid = str(acc_in.get("account_id") or a.account_id or "")
         if not aid or aid == "t58-demo":
@@ -464,7 +467,7 @@ def build_config(payload: dict, *, existing: Optional[BotConfig] = None) -> tupl
         a.account_id = aid
     else:
         a.account_id = a.account_id or "sandbox"
-    if venue != "demo":
+    if venue != "demo" and not on_desk:
         if existing is None and not a.preset_key and "preset_key" not in acc_in and goal in ("A", "B"):
             a.preset_key = "lucid_50k"
         if "size" in acc_in and acc_in["size"] not in (None, ""):

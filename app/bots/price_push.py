@@ -1,0 +1,230 @@
+"""Live prices pushed into the app (TradingView alerts or a CSV), for bots that have no broker data connection.
+
+The Signal desk needs 1-minute bars but a firm like Alpha Futures offers no API. A TradingView alert set to "Once Per Bar Close" on a 1-minute
+chart posts each finished bar to ``/webhook/tradingview/<token>/bars``; bars are kept in ``data/config/live_bars.sqlite`` and served to the bot
+through ``PushFeed``, which looks like a (read-only) broker connection to the feed loop.
+
+NQ / MNQ, ES / MES and GC / MGC trade at the same prices, so each pair is stored once under NQ, ES, GC.
+"""
+from __future__ import annotations
+
+import csv
+import io
+import math
+import re
+import secrets
+import sqlite3
+import threading
+import time
+from pathlib import Path
+from typing import Optional
+
+import pandas as pd
+
+from app.data.storage import get_app_base_dir
+
+ROOTS = ("NQ", "ES", "GC")
+STALE_SECONDS = 200                 # a 1-minute bar should arrive about every 60 s while the market is open
+KEEP_MINUTE_DAYS = 560              # the longest warm-up a shipped strategy asks for is 500 days
+MAX_BODY = 4_096
+_LOCK = threading.RLock()
+_SYM = re.compile(r"^(MNQ|MES|MGC|NQ|ES|GC)(?=$|[0-9!]|[FGHJKMNQUVXZ]\d)")
+
+
+def normalize_symbol(raw: str) -> Optional[str]:
+    """"CME_MINI:MNQ1!", "@MES", "GCZ6" ... -> "NQ" / "ES" / "GC" (None when it is none of those)."""
+    s = str(raw or "").strip().upper().split(":")[-1].lstrip("@/")
+    m = _SYM.match(s)
+    if not m:
+        return None
+    root = m.group(1)
+    return root[1:] if root.startswith("M") else root
+
+
+def _path() -> Path:
+    d = get_app_base_dir() / "data" / "config"
+    d.mkdir(parents=True, exist_ok=True)
+    return d / "live_bars.sqlite"
+
+
+def _connect() -> sqlite3.Connection:
+    cx = sqlite3.connect(str(_path()), timeout=15)
+    cx.execute("PRAGMA journal_mode=WAL")
+    cx.execute("PRAGMA synchronous=NORMAL")
+    cx.executescript(
+        "CREATE TABLE IF NOT EXISTS bars(symbol TEXT NOT NULL, tf INTEGER NOT NULL, ts INTEGER NOT NULL, o REAL, h REAL, l REAL, c REAL, v REAL,"
+        " PRIMARY KEY(symbol, tf, ts));"
+        "CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);")
+    return cx
+
+
+def token() -> str:
+    """The secret in the alert URL (made once, kept until ``new_token``)."""
+    with _LOCK:
+        cx = _connect()
+        try:
+            row = cx.execute("SELECT v FROM meta WHERE k='token'").fetchone()
+            if row:
+                return row[0]
+            t = secrets.token_urlsafe(24)
+            with cx:
+                cx.execute("INSERT OR REPLACE INTO meta(k, v) VALUES('token', ?)", (t,))
+            return t
+        finally:
+            cx.close()
+
+
+def new_token() -> str:
+    with _LOCK:
+        cx = _connect()
+        try:
+            with cx:
+                cx.execute("DELETE FROM meta WHERE k='token'")
+        finally:
+            cx.close()
+    return token()
+
+
+def _ts(value) -> int:
+    """Bar-open time as unix seconds from ISO text, seconds or milliseconds."""
+    s = str(value).strip()
+    if re.fullmatch(r"\d+(\.\d+)?", s):
+        n = float(s)
+        return int(n / 1000.0 if n > 1e11 else n)
+    t = pd.Timestamp(s)
+    t = t.tz_localize("UTC") if t.tzinfo is None else t.tz_convert("UTC")
+    return int(t.timestamp())
+
+
+def _row(sym: str, tf: int, ts: int, o, h, l, c, v=0.0) -> tuple:
+    o, h, l, c = (float(x) for x in (o, h, l, c))
+    v = float(v or 0.0)
+    if not all(math.isfinite(x) and x > 0 for x in (o, h, l, c)) or h < max(o, c, l) - 1e-9 or l > min(o, c, h) + 1e-9:
+        raise ValueError("bar prices are not a valid open/high/low/close")
+    return (sym, tf, ts, o, h, l, c, v if math.isfinite(v) else 0.0)
+
+
+def _insert(rows: list) -> None:
+    with _LOCK:
+        cx = _connect()
+        try:
+            with cx:
+                cx.executemany("INSERT OR REPLACE INTO bars(symbol, tf, ts, o, h, l, c, v) VALUES(?,?,?,?,?,?,?,?)", rows)
+                cx.execute("DELETE FROM bars WHERE tf=1 AND ts < ?", (int(time.time()) - KEEP_MINUTE_DAYS * 86400,))
+        finally:
+            cx.close()
+
+
+def add_alert(body: dict) -> dict:
+    """One bar from a TradingView alert: {"symbol", "interval", "time", "open", "high", "low", "close", "volume"}. Raises ValueError."""
+    sym = normalize_symbol(body.get("symbol"))
+    if sym is None:
+        raise ValueError("symbol must be NQ/MNQ, ES/MES or GC/MGC")
+    interval = str(body.get("interval", "1")).upper()
+    tf = {"1": 1, "1M": 1, "D": 1440, "1D": 1440}.get(interval)
+    if tf is None:
+        raise ValueError("set the alert on a 1-minute chart (or a daily chart for history)")
+    try:
+        ts = _ts(body["time"])
+        row = _row(sym, tf, ts, body["open"], body["high"], body["low"], body["close"], body.get("volume", 0))
+    except (KeyError, TypeError) as exc:
+        raise ValueError(f"missing field {exc}") from exc
+    if ts > time.time() + 300:
+        raise ValueError("the bar time is in the future")
+    _insert([row])
+    return {"symbol": sym, "tf": tf, "ts": ts}
+
+
+def import_csv_text(symbol: str, text: str) -> dict:
+    """A chart export (columns time/open/high/low/close[/volume]): 1-minute or daily, detected from the spacing."""
+    sym = normalize_symbol(symbol)
+    if sym is None:
+        raise ValueError("symbol must be NQ, ES or GC")
+    rd = csv.DictReader(io.StringIO(text.lstrip("﻿")))
+    cols = {str(c).strip().lower(): c for c in (rd.fieldnames or [])}
+    tkey = next((cols[k] for k in ("time", "timestamp", "datetime", "date") if k in cols), None)
+    if tkey is None or any(k not in cols for k in ("open", "high", "low", "close")):
+        raise ValueError("the file needs columns: time, open, high, low, close")
+    raw = []
+    for r in rd:
+        try:
+            raw.append((_ts(r[tkey]), r[cols["open"]], r[cols["high"]], r[cols["low"]], r[cols["close"]],
+                        r.get(cols.get("volume", ""), 0) or 0))
+        except (ValueError, TypeError):
+            continue
+    if len(raw) < 2:
+        raise ValueError("no readable rows in that file")
+    raw.sort()
+    gaps = sorted(b[0] - a[0] for a, b in zip(raw, raw[1:]) if b[0] > a[0])
+    step = gaps[len(gaps) // 2] if gaps else 60
+    if step <= 90:
+        tf = 1
+    elif step >= 20 * 3600 and step <= 4 * 86400:
+        tf = 1440
+    else:
+        raise ValueError("export 1-minute or daily bars (this file is neither)")
+    rows = []
+    for x in raw:
+        try:
+            rows.append(_row(sym, tf, *x))
+        except ValueError:
+            continue
+    _insert(rows)
+    return {"symbol": sym, "tf": tf, "rows": len(rows)}
+
+
+def _frame(sym: str, tf: int, count: int) -> pd.DataFrame:
+    cx = _connect()
+    try:
+        rows = cx.execute("SELECT ts, o, h, l, c, v FROM bars WHERE symbol=? AND tf=? ORDER BY ts DESC LIMIT ?", (sym, tf, int(count))).fetchall()
+    finally:
+        cx.close()
+    rows.reverse()
+    df = pd.DataFrame(rows, columns=["ts", "open", "high", "low", "close", "volume"])
+    df.insert(0, "timestamp", pd.to_datetime(df.pop("ts"), unit="s", utc=True))
+    return df
+
+
+def market_open(now_utc: Optional[pd.Timestamp] = None) -> bool:
+    """CME index / metals Globex hours, New York time: closed 17:00-18:00 daily and from Friday 17:00 to Sunday 18:00. Holidays are not modelled."""
+    now = pd.Timestamp.now(tz="UTC") if now_utc is None else pd.Timestamp(now_utc)
+    et = now.tz_convert("America/New_York")
+    mod, dow = et.hour * 60 + et.minute, et.weekday()
+    if dow == 5 or (dow == 4 and mod >= 17 * 60) or (dow == 6 and mod < 18 * 60):
+        return False
+    return not (17 * 60 <= mod < 18 * 60 + 3)
+
+
+def status() -> dict:
+    """Per instrument: age of the newest 1-minute bar and how many days of history are stored."""
+    out = {}
+    cx = _connect()
+    try:
+        for sym in ROOTS:
+            lo, hi, n = cx.execute("SELECT MIN(ts), MAX(ts), COUNT(*) FROM bars WHERE symbol=? AND tf=1", (sym,)).fetchone()
+            d = cx.execute("SELECT COUNT(*) FROM bars WHERE symbol=? AND tf=1440", (sym,)).fetchone()[0]
+            out[sym] = {"bars": int(n or 0), "daily_bars": int(d or 0), "age_seconds": None if hi is None else int(time.time() - hi - 60),
+                        "days": 0 if lo is None else round((hi - lo) / 86400.0, 1)}
+    finally:
+        cx.close()
+    return out
+
+
+class PushFeed:
+    """The pushed bars behind the two methods the feed loop uses. It cannot place orders: it has no order methods at all."""
+    name = "TradingView alerts"
+
+    local_bars = True
+
+    def fetch_completed_bars(self, symbol: str, timeframe_minutes: int, count: int) -> pd.DataFrame:
+        sym = normalize_symbol(symbol)
+        if sym is None:
+            return pd.DataFrame(columns=["timestamp", "open", "high", "low", "close", "volume"])
+        if int(timeframe_minutes) >= 1440:
+            return _frame(sym, 1440, count)
+        df = _frame(sym, 1, count)
+        if len(df) and market_open():
+            age = time.time() - df["timestamp"].iloc[-1].timestamp() - 60
+            if age > STALE_SECONDS:
+                raise RuntimeError(f"no new {sym} bar for {age:.0f}s: check the TradingView alert")
+        return df

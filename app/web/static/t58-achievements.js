@@ -1,7 +1,7 @@
 /* Achievement unlock toasts. Runs on every page (loaded from _sidebar.html): one tiny request a couple of seconds after load,
    shows at most 3 toasts, then marks them seen. Silent when nothing is new or the request fails. */
 (function () {
-  if (location.pathname.indexOf('/job/') >= 0) return;
+  if (location.pathname.indexOf('/job/') >= 0 || location.pathname === '/trading-bots/signal-desk') return;   // nothing may cover a trade ticket
   var TIER = { easy: '#35e0b0', medium: '#4d90ff', hard: '#9b8cff', elite: '#f5b83d' };
   function toast(a, i) {
     var el = document.createElement('div');

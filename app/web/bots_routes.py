@@ -37,10 +37,19 @@ def _metrics_for(bot_id: str, trades: list, start: float) -> dict:
     return m
 
 
+def _ledger(rec: dict) -> list:
+    """The bot's closed trades. On the signal desk the person's real fills replace the model's."""
+    trades = rec.get("trades", [])
+    if (rec["config"].get("account") or {}).get("venue") != "signal":
+        return trades
+    from app.bots.signal_desk import list_tickets, overlay_trades
+    return overlay_trades(trades, list_tickets(rec["config"]["id"], limit=1000))
+
+
 def _public(rec: dict, full: bool = False) -> dict:
     cfg, rt = rec["config"], rec["runtime"]
     start = float((rt.get("state") or {}).get("start_balance") or cfg.get("account", {}).get("size") or 50_000.0)
-    trades = rec.get("trades", [])
+    trades = _ledger(rec)
     m = _metrics_for(cfg["id"], trades, start)
     out = {"config": cfg, "runtime": rt, "metrics": m, "objective_name": OBJECTIVE_NAMES.get(cfg.get("objective"), cfg.get("objective")),
            "running": runner.is_running(cfg["id"]), "n_trades": len(trades)}
@@ -104,9 +113,17 @@ def api_directive():
     return jsonify({"ok": True, "engine_directive": ENGINE_DIRECTIVE, "objectives": {k: asdict(v) for k, v in DIRECTIVES.items()}})
 
 
+def _live_json(payload: dict):
+    """JSON the pages poll: unchanged since the last poll answers 304 with no body, which matters on a phone."""
+    resp = jsonify(payload)
+    resp.headers["Cache-Control"] = "no-cache"
+    resp.add_etag()
+    return resp.make_conditional(request)
+
+
 @bots_bp.route("/trading-bots/api/bots")
 def api_list():
-    return jsonify({"ok": True, "bots": [_public(r) for r in store.read_bots()]})
+    return _live_json({"ok": True, "bots": [_public(r) for r in store.read_bots()]})
 
 
 @bots_bp.route("/trading-bots/api/bot/<bot_id>")
@@ -114,7 +131,7 @@ def api_get(bot_id):
     rec = store.read_bot(bot_id)
     if rec is None:
         return jsonify({"ok": False, "error": "Unknown bot."}), 404
-    return jsonify({"ok": True, "bot": _public(rec, full=True)})
+    return _live_json({"ok": True, "bot": _public(rec, full=True)})
 
 
 @bots_bp.route("/trading-bots/api/accounts")
@@ -163,7 +180,7 @@ def api_trades_csv(bot_id):
     rec = store.get_bot(bot_id)
     if rec is None:
         return jsonify({"ok": False, "error": "Unknown bot."}), 404
-    return _csv_download(ex.bot_csv(rec.get("trades", [])), f"t58-bot-{_safe_stem(rec['config'].get('name'))}-trades")
+    return _csv_download(ex.bot_csv(_ledger(rec)), f"t58-bot-{_safe_stem(rec['config'].get('name'))}-trades")
 
 
 @bots_bp.route("/trading-bots/api/bot/<bot_id>/stats.csv")
@@ -175,7 +192,7 @@ def api_stats_csv(bot_id):
         return jsonify({"ok": False, "error": "Unknown bot."}), 404
     cfg, rt = rec["config"], rec["runtime"]
     start = float((rt.get("state") or {}).get("start_balance") or cfg.get("account", {}).get("size") or 50_000.0)
-    return _csv_download(ex.bot_stats_csv(rec.get("trades", []), start), f"t58-bot-{_safe_stem(cfg.get('name'))}-stats")
+    return _csv_download(ex.bot_stats_csv(_ledger(rec), start), f"t58-bot-{_safe_stem(cfg.get('name'))}-stats")
 
 
 @bots_bp.route("/trading-bots/api/active")
@@ -186,7 +203,7 @@ def api_active():
         cfg = r["config"]
         if not runner.is_running(cfg["id"]):
             continue
-        trades = r.get("trades", [])
+        trades = _ledger(r)
         out.append({"id": cfg["id"], "name": cfg.get("name"), "venue": (cfg.get("account") or {}).get("venue"),
                     "message": (r["runtime"] or {}).get("next_decision") or (r["runtime"] or {}).get("message", ""),
                     "n_trades": len(trades), "net_pnl": round(sum(float(t.get("pnl") or 0) for t in trades), 2),
@@ -201,7 +218,13 @@ def api_start(bot_id):
         return jsonify({"ok": False, "error": "Unknown bot."}), 404
     body = request.get_json(silent=True) or request.form
     cfg = BotConfig.from_dict(rec["config"])
+    if cfg.account.venue == "signal":
+        return jsonify({"ok": False, "error": "This bot is on the signal desk. Start it there.", "url": "/trading-bots/signal-desk"}), 409
     if cfg.account.venue == "broker":
+        from app.prop.automation_policy import account_ban_reason
+        banned = account_ban_reason(cfg.account.account_id, preset_key=cfg.account.preset_key)
+        if banned:
+            return jsonify({"ok": False, "error": banned, "url": "/trading-bots/signal-desk"}), 409
         guard = _live_guard()
         if guard:
             return guard
@@ -266,6 +289,10 @@ def api_copier(bot_id):
             return jsonify({"ok": False, "error": "size_value, account_size, loss_floor and daily_loss_limit must be numbers."}), 400
         if val < 0 or size < 0 or floor < 0 or dll < 0 or (mode != "risk" and val <= 0):
             return jsonify({"ok": False, "error": "size_value must be positive."}), 400
+        from app.prop.automation_policy import account_ban_reason
+        banned = account_ban_reason(aid)
+        if banned:
+            return jsonify({"ok": False, "error": banned}), 409
         seen.add(aid)
         clean.append({"account_id": aid, "size_mode": mode, "size_value": val, "account_size": size, "enabled": bool(it.get("enabled", True)),
                       "loss_floor": floor, "daily_loss_limit": dll})
@@ -342,7 +369,9 @@ def api_settings(bot_id):
     if isinstance(acc, dict):
         a = cfg.account
         venue = acc.get("venue", a.venue)
-        if venue not in ("demo", "paper", "broker"):
+        if venue == "signal":
+            venue = a.venue if a.venue == "signal" else "invalid"          # set up on the signal desk, kept (not changed) here
+        if venue not in ("demo", "paper", "broker", "signal"):
             return jsonify({"ok": False, "error": "Venue must be demo, paper or broker."}), 400
         a.venue = venue
         if venue == "demo":
@@ -355,7 +384,7 @@ def api_settings(bot_id):
             a.size = _clamp(acc["size"], 1_000, 5_000_000)
         if acc.get("broker_symbol"):
             a.broker_symbol = str(acc["broker_symbol"])[:12]
-        if "preset_key" in acc:
+        if "preset_key" in acc and venue != "signal":
             a.preset_key = str(acc["preset_key"] or "")
         if "floor_at_start" in acc:
             try:

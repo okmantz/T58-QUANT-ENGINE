@@ -20,6 +20,7 @@
     { "src": "/static/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
+    { "name": "Signal Desk", "short_name": "Signals", "url": "/trading-bots/signal-desk", "icons": [{ "src": "/static/icon-192.png", "sizes": "192x192" }] },
     { "name": "Dashboard", "short_name": "Dashboard", "url": "/dashboard", "icons": [{ "src": "/static/icon-192.png", "sizes": "192x192" }] },
     { "name": "Trading Journal", "short_name": "Journal", "url": "/journal", "icons": [{ "src": "/static/icon-192.png", "sizes": "192x192" }] },
     { "name": "Strategy Library", "short_name": "Library", "url": "/library", "icons": [{ "src": "/static/icon-192.png", "sizes": "192x192" }] },

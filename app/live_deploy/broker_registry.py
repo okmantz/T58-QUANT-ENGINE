@@ -60,7 +60,38 @@ def _parse_symbol_overrides(raw) -> dict:
     return out
 
 
+_ORDER_METHODS = ("place_market_order", "place_limit_order", "place_stop_order", "place_order", "close_position", "modify_order",
+                  "modify_position_stops", "cancel_order")
+
+
+def apply_automation_ban(adapter, reason: str):
+    """Make every order-sending method of this adapter refuse. Reading (balance, positions, bars) still works.
+
+    This is the last line of defence behind the page-level checks: whatever code path built the adapter, an account at a firm that bans
+    automation cannot be sent an order through it."""
+    from app.live_deploy.broker_base import OrderResult
+
+    def refuse(*_a, **_k):
+        return OrderResult(False, reason)
+
+    for name in _ORDER_METHODS:
+        setattr(adapter, name, refuse)
+    adapter.close_all = lambda *_a, **_k: [OrderResult(False, reason)]
+    adapter.cancel_all_orders = lambda *_a, **_k: 0
+    adapter.place_protective_orders = lambda *_a, **_k: (OrderResult(False, reason), OrderResult(False, reason))
+    adapter.automation_ban = reason
+    return adapter
+
+
 def build_adapter(account: LiveAccount) -> BrokerAdapter:
+    """A connector for ``account``; its order methods are disabled when the account's firm bans automation (see ``apply_automation_ban``)."""
+    from app.prop.automation_policy import ban_reason
+    adapter = _build_adapter(account)
+    reason = ban_reason(account)
+    return apply_automation_ban(adapter, reason) if reason else adapter
+
+
+def _build_adapter(account: LiveAccount) -> BrokerAdapter:
     """Raises ValueError for an unknown/unsupported platform string, or
     KeyError-style ValueError if a platform-specific required field is
     missing from account.extra_credentials -- both are meant to surface

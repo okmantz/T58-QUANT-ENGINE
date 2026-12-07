@@ -299,6 +299,45 @@ def notify_job_finished(webhook_url: str | None, job_kind: str, summary: str, jo
         _send_telegram_notification(settings, job_kind, summary, job_url)
 
 
+def send_alert(title: str, text: str) -> None:
+    """A short time-critical message (a signal-desk trade ticket) to every configured channel: Telegram, Discord and email. Never raises or blocks."""
+    settings = load_notification_settings()
+    message = f"T58 | {title}\n{text}"
+
+    def _post() -> None:
+        import urllib.parse
+        import urllib.request
+        if settings.telegram_is_usable:
+            try:
+                data = urllib.parse.urlencode({"chat_id": settings.telegram_chat_id.strip(), "text": message}).encode("utf-8")
+                urllib.request.urlopen(urllib.request.Request(
+                    f"https://api.telegram.org/bot{settings.telegram_bot_token.strip()}/sendMessage", data=data, method="POST"), timeout=10)
+            except Exception:  # noqa: BLE001 -- best effort, like every channel here
+                pass
+        if settings.discord_is_usable:
+            try:
+                urllib.request.urlopen(urllib.request.Request(
+                    settings.discord_webhook_url.strip(), data=json.dumps({"content": message}).encode("utf-8"),
+                    headers={"Content-Type": "application/json", "User-Agent": "T58"}, method="POST"), timeout=10)
+            except Exception:  # noqa: BLE001
+                pass
+        if settings.is_usable:
+            try:
+                msg = EmailMessage()
+                msg["Subject"], msg["From"], msg["To"] = f"T58 | {title}", settings.smtp_from.strip(), settings.notify_email.strip()
+                msg.set_content(text)
+                with smtplib.SMTP(settings.smtp_host.strip(), int(settings.smtp_port or 587), timeout=15) as server:
+                    server.starttls()
+                    if settings.smtp_username.strip():
+                        server.login(settings.smtp_username.strip(), settings.smtp_password)
+                    server.send_message(msg)
+            except Exception:  # noqa: BLE001
+                pass
+
+    if settings.telegram_is_usable or settings.discord_is_usable or settings.is_usable:
+        threading.Thread(target=_post, daemon=True).start()
+
+
 def _send_telegram_notification(settings: NotificationSettings, job_kind: str, summary: str, job_url: str | None) -> None:
     """Fires a Telegram Bot API message in a background thread -- never
     blocks or raises into the caller, matching send_job_notification's

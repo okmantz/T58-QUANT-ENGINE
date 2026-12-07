@@ -89,6 +89,10 @@ UNSUPPORTED_PLATFORM_NOTES: dict[str, str] = {
     "TopStepX / ProjectX": "ProjectX/TopstepX is not connectable yet. If your account can also be routed through "
                            "Tradovate, use that.",
     "TradingView": "TradingView is a charting front-end, not an order API this app can drive.",
+    "AlphaTrader": "Alpha Futures' own platform has no order API, and Alpha bans automation. Use the Signal desk.",
+    "WealthCharts": "No connector. For Alpha Futures use the Signal desk and place trades yourself.",
+    "Quantower": "No connector. For Alpha Futures use the Signal desk and place trades yourself.",
+    "DeepChart": "No connector. For Alpha Futures use the Signal desk and place trades yourself.",
 }
 
 
@@ -309,7 +313,11 @@ def preflight_checklist(
     # Firm automation policy
     presets = _firm_presets(account.firm_name)
     needs_ack = False
-    if presets:
+    from app.prop.automation_policy import ban_reason
+    outright = ban_reason(account, preset_key=preset_key)
+    if outright:
+        items.append({"key": "policy", "level": "block", "title": "This firm bans automated trading", "detail": outright})
+    elif presets:
         banned = [p for p in presets if not p.algo_trading_allowed]
         if banned:
             needs_ack = True

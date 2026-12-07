@@ -1339,6 +1339,31 @@ def _load_stamp_overrides() -> dict:
 _BASE_STAMPS = dict(_VERIFIED_STAMPS)
 
 # Firm rules pages used when an in-app acknowledgement is recorded for a preset that has no source URL of its own yet.
+# 2026-12-07: Alpha Futures' other sizes, and two rules read on Alpha's own pages that day: the end-of-day trailing MLL stops at the starting
+# balance on every account (help.alpha-futures.com/en/articles/9491999) and trades must be closed by 4:20 pm ET (alpha-futures.com).
+# Rows stay UNSTAMPED, and automation stays banned.
+_ALPHA_NOTE = (" [2026-12-07] MLL locks at the starting balance (help.alpha-futures.com/en/articles/9491999-maximum-loss-limit-mll); flat by "
+               "4:20 pm ET; targets / MLL / contract limits per alpha-futures.com/how-it-works.")
+for _k in ("alpha_zero_50k", "alpha_standard_50k", "alpha_advanced_50k"):
+    _q = _find_preset(_k)
+    _replace_preset(_k, trailing_lock=True, trailing_lock_offset_pct=0.0, flatten_time_ct="15:20", as_of="2026-12-07",
+                    source_note=_q.source_note + _ALPHA_NOTE)
+for _k, _base, _size, _target, _mll, _dll, _mc in (
+        ("alpha_zero_25k", "alpha_zero_50k", 25_000, 1_500, 1_000, 500, 1),
+        ("alpha_zero_100k", "alpha_zero_50k", 100_000, 6_000, 3_000, 2_000, 6),
+        ("alpha_standard_100k", "alpha_standard_50k", 100_000, 6_000, 3_000, None, 10),
+        ("alpha_standard_150k", "alpha_standard_50k", 150_000, 9_000, 4_500, None, 15),
+        ("alpha_advanced_100k", "alpha_advanced_50k", 100_000, 8_000, 3_500, None, 10),
+        ("alpha_advanced_150k", "alpha_advanced_50k", 150_000, 12_000, 5_250, None, 15)):
+    _plan = _base.split("_")[1].title()
+    PROP_FIRM_PRESETS.append(_dc.replace(
+        _find_preset(_base), key=_k, label=f"Alpha Futures - ${_size // 1000}k {_plan}", account_size=_size,
+        evaluation_profit_target_pct=_target / _size * 100.0, max_drawdown_pct=_mll / _size * 100.0,
+        daily_loss_limit_pct=100.0 if _dll is None else _dll / _size * 100.0, max_contracts=_mc,
+        source_note=f"Added 2026-12-07, UNSTAMPED and NOT re-verified for READY use (read from Alpha's public pages only; never READY-eligible). {_plan} {_size // 1000}K: ${_target:,} target, ${_mll:,} MLL." + _ALPHA_NOTE))
+del _k, _q
+
+
 FIRM_RULES_URLS = {
     "FTMO": "https://ftmo.com/en/trading-objectives/",
     "Apex Trader Funding": "https://apextraderfunding.com/help-center/evaluation-accounts-ea/",
@@ -1715,6 +1740,15 @@ for _n, _price in ((10, 79.0), (25, 153.0), (50, 263.0)):
         automation_policy=_find_preset(_k).algo_policy_note, written_confirmation=False, source_tier="primary",
         notes="Price read on tradeify.com (2026-11-15); 80/10/10 split (10% to Live Funds); no reset fee shown.", activation_fee=0.0, monthly_subscription=False)
 del _k
+
+
+for _k, _price in (("alpha_zero_25k", 89.0), ("alpha_zero_100k", 279.0), ("alpha_standard_100k", 239.0), ("alpha_standard_150k", 349.0),
+                   ("alpha_advanced_100k", 349.0), ("alpha_advanced_150k", 489.0)):
+    FIRM_FEES[_k] = FirmFeeInfo(
+        preset_key=_k, challenge_price=_price, reset_price=None, profit_split_pct=90.0, source_url="https://alpha-futures.com/how-it-works",
+        date_checked="2026-12-07", automation_policy=_find_preset(_k).algo_policy_note, written_confirmation=False, source_tier="secondary",
+        notes="Monthly list price on alpha-futures.com/how-it-works; confirm at checkout.", activation_fee=0.0, monthly_subscription=True)
+del _k, _price
 
 
 def get_fee_info(preset_key: str) -> FirmFeeInfo | None:

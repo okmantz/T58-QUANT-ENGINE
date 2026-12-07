@@ -47,6 +47,10 @@ CREATE TABLE IF NOT EXISTS day_ledger(account_key TEXT NOT NULL, day TEXT NOT NU
     realised REAL NOT NULL DEFAULT 0, PRIMARY KEY(account_key, day));
 CREATE TABLE IF NOT EXISTS arbiter_positions(account_key TEXT NOT NULL, bot_id TEXT NOT NULL, leg TEXT NOT NULL, symbol TEXT NOT NULL,
     direction INTEGER NOT NULL, qty REAL NOT NULL, risk_dollars REAL NOT NULL, opened TEXT NOT NULL, PRIMARY KEY(account_key, bot_id, leg));
+CREATE TABLE IF NOT EXISTS tickets(id TEXT PRIMARY KEY, bot_id TEXT NOT NULL, status TEXT NOT NULL, created TEXT NOT NULL, body TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS tickets_by_bot ON tickets(bot_id, created);
+CREATE TABLE IF NOT EXISTS learning(key TEXT PRIMARY KEY, leg TEXT NOT NULL, symbol TEXT NOT NULL, r REAL, slip REAL, at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS learning_by_leg ON learning(leg, at);
 """
 
 
@@ -126,7 +130,7 @@ def _seed(cx: sqlite3.Connection) -> None:
                 and (old_rt.get("status") or "stopped") in ("stopped", "complete", "halted"):
             new_cfg = cfg.to_dict()
             # the user's own wiring survives a recipe update: the account the bot trades (a connected broker account, its loss floor) and its followers
-            if isinstance(old_cfg.get("account"), dict) and old_cfg["account"].get("venue") == "broker":
+            if isinstance(old_cfg.get("account"), dict) and old_cfg["account"].get("venue") in ("broker", "signal"):
                 new_cfg["account"] = {**new_cfg["account"], **old_cfg["account"]}
             if old_cfg.get("copier"):
                 new_cfg["copier"] = old_cfg["copier"]
@@ -273,6 +277,7 @@ def delete_bot(bot_id: str) -> bool:
             for t in ("bots", "trades", "events"):
                 cx.execute(f"DELETE FROM {t} WHERE {'id' if t == 'bots' else 'bot_id'}=?", (bot_id,))
             cx.execute("DELETE FROM arbiter_positions WHERE bot_id=?", (bot_id,))
+            cx.execute("DELETE FROM tickets WHERE bot_id=?", (bot_id,))
             return True
 
 
@@ -293,4 +298,5 @@ def reset_bot(bot_id: str, *, keep_config: bool = True) -> Optional[dict]:
             rec = {"config": cfg, "runtime": BotRuntime().to_dict(), "trades": [], "events": []}
             _put(cx, rec)
             cx.execute("DELETE FROM arbiter_positions WHERE bot_id=?", (bot_id,))
+            cx.execute("DELETE FROM tickets WHERE bot_id=?", (bot_id,))
             return rec

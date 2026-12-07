@@ -16,6 +16,7 @@ from __future__ import annotations
 import threading
 import time
 import traceback
+from dataclasses import replace
 from pathlib import Path
 from typing import Optional
 
@@ -29,6 +30,7 @@ from app.bots.reconcile import reconcile
 from app.bots.engine import BotEngine, rules_for_account
 from app.bots.models import BotConfig, BotRuntime, now_iso
 from app.bots.signals import PrecomputedSignals, RollingSignals, load_strategy, strategy_timeframe_minutes
+from app.bots import learning, signal_desk
 from app.bots.venues import BrokerVenue, venue_for
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -498,6 +500,11 @@ def start_feed(bot_id: str, adapter, *, live_ok: bool, poll_seconds: float = 15.
             return {"ok": False, "message": "Unknown bot."}
         cfg = BotConfig.from_dict(rec["config"])
         rt = BotRuntime.from_dict(rec["runtime"])
+        if cfg.account.venue == "broker":
+            from app.prop.automation_policy import account_ban_reason
+            banned = getattr(adapter, "automation_ban", None) or account_ban_reason(cfg.account.account_id, preset_key=cfg.account.preset_key)
+            if banned:
+                return {"ok": False, "message": banned}
         if cfg.account.venue == "broker" and not live_ok:
             return {"ok": False, "message": "Live trading is locked. Unlock Deploy Live first (password and enable phrase)."}
         if rt.status in ("halted", "complete"):
@@ -594,10 +601,14 @@ def _warm_window(adapter, cfg: BotConfig, sym: str, need_days: float, events: li
     if live is None or not len(live):
         return None
     try:
-        bundle = load_history(sym)
         cut = pd.Timestamp(live["timestamp"].iloc[0])
         cut = cut.tz_localize("UTC") if cut.tzinfo is None else cut.tz_convert("UTC")
-        bundle = bundle[bundle["timestamp"] >= cut - pd.Timedelta(days=need_days + 2)]
+        path = _history_path(sym)
+        span = _parquet_span(path) if path is not None and path.exists() else None
+        if span is not None and (cut - _utc(span[1])).total_seconds() > MAX_GAP_DAYS * 86400.0:
+            bundle = None                                          # the bundle ends too long ago to be joined: do not read it at all
+        else:
+            bundle = load_history_range(sym, cut - pd.Timedelta(days=need_days + 2))
     except Exception:  # noqa: BLE001 -- the bundle is optional
         bundle = None
     win, info = splice_history(bundle, live)
@@ -779,15 +790,29 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
         if not sources:
             raise ValueError("None of this bot's strategies could be loaded. Open Settings and pick strategies that exist in the library.")
         venue = venue_for(cfg.account, adapter=adapter) if cfg.account.venue == "broker" else venue_for(cfg.account)
+        signal = cfg.account.venue == "signal"
+        if signal:
+            venue.bind(cfg)
+            cfg.flatten_hhmm_et = _desk_flatten_time(cfg)
         if hasattr(venue, "symbol_map"):
             venue.symbol_map = {sym: _broker_symbol(cfg, sym) for sym in bot_symbols(cfg)}
         rules, mx, mm = rules_for_account(cfg.account, objective=cfg.objective)
+        if signal and cfg.account.stage == "funded" and cfg.account.preset_key.startswith("alpha_standard"):
+            rules = replace(rules, soft_daily_limit=rules.account_size * 0.02)      # Standard Qualified accounts gain a daily loss guard
         copier = None
         if cfg.copier and cfg.account.venue == "broker":
             from app.bots.copier import BotCopier
             copier = BotCopier.from_config(cfg, leader_adapter=adapter, restore=rt.state.get("copier"), symbol_map=dict(getattr(venue, "symbol_map", {}) or {}))
+        fresh_run = not rt.state
+        on_trade = None
+        if cfg.account.venue == "broker":
+            on_trade = lambda row: _quietly(learning.record_trade, cfg.id, row)       # noqa: E731
         eng = BotEngine(cfg, rt, trades, events, venue, sources, rules=rules, max_minis=mx, max_micros=mm,
-                        arbiter=Arbiter.persistent(account_key(cfg.account)), copier=copier)
+                        arbiter=Arbiter.persistent(account_key(cfg.account)), copier=copier, on_trade=on_trade)
+        if signal and fresh_run:
+            _seed_desk_account(eng, cfg)
+        eng.leg_gate = _leg_gate(eng, cfg, windows, history_matters=signal)
+        eng.extra_slip = learning.extra_slip if signal else (lambda _s: 0.0)
         if copier is not None:
             copier.on_log = lambda lvl, msg: eng._event(lvl if lvl in ("info", "warn", "error") else "info", msg)
         reconcile(eng, venue)                       # a restart must not forget open positions or today's trades, and must trust the broker over its memory
@@ -816,14 +841,23 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
         for sym, w in windows.items():
             lt = rt.last_bar_time if (sym == prim and rt.last_bar_time) else None
             last_t[sym] = pd.Timestamp(lt).tz_convert("UTC") if lt and pd.Timestamp(lt).tzinfo else (pd.Timestamp(lt, tz="UTC") if lt else pd.Timestamp(w["timestamp"].iloc[-1]))
+        eng.no_entries_before = max((pd.Timestamp(w["timestamp"].iloc[-1]) for w in windows.values()), default=None)
         rt.data_status, rt.last_poll = "ok", now_iso()
         eng._event("info", "Live feed armed: " + ", ".join(f"{s} @ {t.isoformat()}" for s, t in last_t.items()))
+        rt.message = "Running: watching for the next setup."
+        _persist(bot_id, cfg, rt, trades, events)      # the pages show "armed" at once, not only after the first new bar
         outage_since: Optional[float] = None
         outage_flat = False
         last_fetch_minute: Optional[int] = None
         next_fetch = 0.0
         while not stop.is_set() and rt.status == "running":
             now = time.time()
+            if signal:
+                try:
+                    if signal_desk.settle_engine(eng):
+                        _persist(bot_id, cfg, rt, trades, events)
+                except Exception as e:  # noqa: BLE001
+                    events.append({"t": now_iso(), "kind": "error", "text": f"booking your fill failed: {type(e).__name__}: {e}"})
             try:
                 eng.on_clock(pd.Timestamp.now(tz="UTC"))
             except Exception as e:  # noqa: BLE001
@@ -914,6 +948,8 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                     next_fetch = time.time() + (15.0 if outage_flat else min(5.0, max(1.0, poll_seconds)))
                     if outage_flat:
                         _persist(bot_id, cfg, rt, trades, events)
+                elif getattr(adapter, "local_bars", False):
+                    next_fetch = time.time() + 1.0           # pushed bars sit in a local file: looking is free, and a ticket should be quick
                 else:
                     next_fetch = time.time() + _next_poll_delay(time.time(), last_minute=last_fetch_minute)
             stop.wait(min(2.0, max(0.2, next_fetch - time.time())))
@@ -939,6 +975,67 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                 pass
     finally:
         _persist(bot_id, cfg, rt, trades, events)
+
+
+def _quietly(fn, *args) -> None:
+    try:
+        fn(*args)
+    except Exception:  # noqa: BLE001 -- bookkeeping must never stop a bot
+        pass
+
+
+DESK_FLATTEN_LEAD_MIN = 10        # a person needs time to act before the firm's flat-by time
+
+
+def _desk_flatten_time(cfg: BotConfig) -> str:
+    """The earlier of the bot's flat-by time and (the firm's flat-by time minus the lead), New York "HH:MM"."""
+    best = cfg.flatten_hhmm_et
+    try:
+        from app.prop.presets import get_preset
+        ct = get_preset(cfg.account.preset_key).flatten_time_ct
+        if ct:
+            h, m = (int(x) for x in ct.split(":"))
+            et = (h + 1) * 60 + m - DESK_FLATTEN_LEAD_MIN
+            best = min(best, f"{et // 60:02d}:{et % 60:02d}")
+    except Exception:  # noqa: BLE001 -- no preset: the bot's own time
+        pass
+    return best
+
+
+def _seed_desk_account(eng, cfg: BotConfig) -> None:
+    """A new signal-desk run starts from the account as it really is: balance, loss floor and stage as typed in at setup."""
+    a, r = eng.acct, eng.rules
+    link = cfg.account
+    bal = float(link.balance_at_start or r.account_size)
+    a.balance = a.day_start = a.last_payout_balance = bal
+    a.peak_equity = max(bal, a.start_balance)
+    if r.profit_target < 1e11:
+        lock = a.start_balance + r.lock_floor_offset
+        a.floor = float(link.floor_at_start or min(bal - r.loss_limit, lock))
+        a.eod_high = max(a.start_balance, a.floor + r.loss_limit)
+    if link.stage == "funded":
+        a.phase = "funded"
+    eng._persist_state()
+
+
+def _leg_gate(eng, cfg: BotConfig, windows: dict, *, history_matters: bool):
+    """label -> (size multiplier, reason). 0 = do not enter: on the signal desk a strategy without enough price history is not the strategy
+    that was tested. Otherwise the multiplier is what the bot has learned from real results (never above 1)."""
+    by_label = {lg.label: lg for lg in cfg.legs}
+
+    def gate(label: str) -> tuple:
+        lg = by_label[label]
+        if history_matters:
+            w = windows.get(lg.symbol)
+            have = 0.0 if w is None or not len(w) else (w["timestamp"].iloc[-1] - w["timestamp"].iloc[0]).total_seconds() / 86400.0
+            if have + 1 < lg.lookback_days * 0.6:
+                return 0.0, f"waiting for price history ({have:.0f} of {lg.lookback_days} days)"
+        try:
+            return learning.leg_multiplier(label)
+        except Exception:  # noqa: BLE001
+            return 1.0, ""
+
+    return gate
 
 
 def sync_account_floor(eng, cfg: BotConfig, events: list) -> None:
@@ -1051,6 +1148,13 @@ def resume_bots(adapter_builder=None, *, live_enabled=None) -> dict:
         msg = ""
         try:
             cfg = BotConfig.from_dict(rec["config"])
+            if cfg.account.venue == "signal":
+                adapter = desk_feed(cfg, adapter_builder)
+                r = start_feed(bid, adapter, live_ok=False, poll_seconds=float(res.get("poll_seconds", 5.0)))
+                if not r.get("ok"):
+                    raise RuntimeError(r.get("message", ""))
+                out[bid] = "resumed"
+                continue
             if cfg.account.venue != "broker":
                 msg = "not a broker bot"
             else:
@@ -1075,6 +1179,14 @@ def resume_bots(adapter_builder=None, *, live_enabled=None) -> dict:
             r["events"].append({"t": now_iso(), "kind": "error", "text": "Restart: " + m})
         store.update_bot(bid, fn)
     return out
+
+
+def desk_feed(cfg: BotConfig, adapter_builder=None):
+    """The read-only price source of a signal-desk bot: pushed bars, or a saved broker account used for data only."""
+    from app.bots.price_push import PushFeed
+    if not cfg.account.feed or cfg.account.feed == "push":
+        return PushFeed()
+    return (adapter_builder or _default_adapter_builder)(cfg.account.feed)
 
 
 def _live_enabled_default() -> bool:

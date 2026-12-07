@@ -84,12 +84,18 @@ PROP_FIRMS: list[PropFirm] = [
         "MT4/MT5 accounts work with the mature connector.",
     ),
     PropFirm(
+        "Alpha Futures", ["AlphaTrader", "TradingView", "WealthCharts", "Quantower", "DeepChart"], "Futures",
+        "!! Alpha bans bots, AI and automated order placement on every account type, so T58 sends it no orders. Use Trading Bots -> "
+        "Signal desk: the bots give you each trade, you place it yourself in your Alpha platform and log the fill. None of Alpha's "
+        "current platforms has a connector here (Alpha ended its NinjaTrader / Tradovate connection in July 2026).",
+    ),
+    PropFirm(
         "Apex Trader Funding", ["Tradovate", "Rithmic", "NinjaTrader", "TradingView"], "Futures",
         "Tradovate-based accounts are connectable via the Tradovate adapter -- untested against a "
         "live account, start on the demo environment. Rithmic and NinjaTrader accounts are NOT "
         "connectable (see module docstring). !! Apex's own prohibited-activities page (checked "
-        "2026-10-05) says NO automation or algorithm usage is allowed -- connecting a bot to an Apex "
-        "account can get it terminated. Only continue with Apex's written permission for your exact setup.",
+        "2026-10-05) says NO automation or algorithm usage is allowed, so T58 sends Apex accounts no orders. "
+        "Use Trading Bots -> Signal desk and place the trades yourself.",
     ),
     PropFirm(
         "Lucid Trading", ["Tradovate", "Rithmic", "NinjaTrader", "TradingView"], "Futures",

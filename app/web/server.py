@@ -771,6 +771,22 @@ def _inject_login_id():
     return {"t58_login_id": session.get("t58_login_id") or _new_login_id()}
 
 
+# 2026-12-07: the one-click tunnel exists so TradingView can reach the webhooks. It forwards to 127.0.0.1, so without this a stranger who had the
+# tunnel address would have the WHOLE app, looking like a local user. Through a public tunnel only the secret-token webhooks answer.
+_TUNNEL_HOST_SUFFIXES = (".trycloudflare.com", ".lhr.life", ".localhost.run", ".ngrok-free.app", ".ngrok-free.dev", ".ngrok.app", ".ngrok.io")
+
+
+@app.before_request
+def _public_tunnel_gate():
+    host = (request.host or "").split(":")[0].lower()
+    if not (host.endswith(_TUNNEL_HOST_SUFFIXES) or request.headers.get("Tailscale-Funnel-Request")):
+        return None
+    path = request.path or ""
+    if path.startswith("/webhook/tradingview/") or path == "/health" or os.environ.get("T58_ALLOW_PUBLIC_UI") == "1":
+        return None
+    return jsonify({"ok": False, "error": "This public address only receives TradingView alerts. Open the app on your computer, or from your phone through Tailscale."}), 403
+
+
 @app.before_request
 def _csrf_check():
     if request.method not in ("POST", "PUT", "PATCH", "DELETE"):
@@ -1168,6 +1184,9 @@ app.register_blueprint(vault_bp)
 # Trading Bots (Deploy section): three calibrated bots + custom ones -- see app/web/bots_routes.py.
 from app.web.bots_routes import bots_bp  # noqa: E402
 app.register_blueprint(bots_bp)
+# Signal desk (bots decide, you place the trade) and its price-bar webhook -- see app/web/signal_desk_routes.py.
+from app.web.signal_desk_routes import signal_desk_bp  # noqa: E402
+app.register_blueprint(signal_desk_bp)
 # Trade-log CSV exports (Trading Journal, T58 demo account) -- see app/web/trade_log_routes.py.
 from app.web.trade_log_routes import trade_log_bp  # noqa: E402
 app.register_blueprint(trade_log_bp)

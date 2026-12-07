@@ -38,12 +38,15 @@ class BotLeg:
 @dataclass
 class AccountLink:
     """Where the bot trades. Default = the T58 demo account (simulated prop evaluation, no money)."""
-    venue: str = "demo"                # demo | paper | broker
+    venue: str = "demo"                # demo | paper | broker | signal (signal desk: you place the trades)
     account_id: str = "t58-demo"       # live_settings account id when venue == "broker"
     size: float = 50_000.0
     broker_symbol: str = "MNQ"         # symbol the broker knows the micro contract by
     preset_key: str = "lucid_50k"      # prop-firm rule set the governor protects (limits, floor, targets)
     floor_at_start: float = 0.0        # broker accounts: the account's CURRENT loss floor (liquidation threshold) as the prop firm shows it; 0 = unknown
+    balance_at_start: float = 0.0      # signal desk: the account's balance when the run starts; 0 = a fresh account (the account size)
+    stage: str = "evaluation"          # signal desk: evaluation | funded
+    feed: str = "push"                 # signal desk price source: "push" (TradingView alerts) or a saved broker account id used for data only
 
     @classmethod
     def from_dict(cls, d: dict) -> "AccountLink":

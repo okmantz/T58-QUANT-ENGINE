@@ -290,6 +290,8 @@ def bot_account_label(cfg: dict) -> str:
         return f"T58 Demo ${float(acct.get('size') or 0) / 1000:,.0f}K"
     if venue == "paper":
         return "Bot sandbox (paper)"
+    if venue == "signal":
+        return f"Signal desk: {acct.get('account_id', '')}".strip()
     try:
         from app.live_deploy.live_settings import load_accounts
         a = next((x for x in load_accounts() if x.id == acct.get("account_id")), None)
@@ -323,6 +325,10 @@ def bot_trade_entry(cfg: dict, row: dict, *, mode: str = "simulation") -> dict:
 
 def capture_bot_trades(cfg: dict, rows: list[dict], *, mode: str = "simulation") -> int:
     """Journal a batch of closed bot trades with a single file write. Hand-typed notes / tags / checklists on an earlier capture are kept."""
+    if ((cfg or {}).get("account") or {}).get("venue") == "signal":        # only what YOU filled is a real trade
+        from app.bots.signal_desk import list_tickets, overlay_trades
+        rows = [r for r in overlay_trades(rows, list_tickets(str(cfg.get("id")), limit=1000)) if r.get("filled") == "yours"]
+        mode = "signal desk"
     if not rows:
         return 0
     have = _existing_by_external()

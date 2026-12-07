@@ -24,6 +24,7 @@ class Venue:
     label = "Bot sandbox"
     simulated_fills = True
     supports_sync = False
+    immediate = False                  # True: act on a signal the moment the bar closes and run the session clock (the signal desk)
     anchors_protection = False         # True: the venue sets entry / stop / target from the real fill (the engine then leaves them alone)
     equity: Optional[float] = None     # net liquidation value incl. open P&L when the venue knows it (live broker accounts)
 
@@ -471,6 +472,9 @@ def mini_factor(symbol: str) -> float:
 
 def venue_for(cfg_account, *, adapter=None) -> Venue:
     """Venue for a bot's AccountLink. ``adapter`` is only needed for the broker venue (the caller builds + connects it)."""
+    if cfg_account.venue == "signal":
+        from app.bots.signal_desk import SignalVenue
+        return SignalVenue(account_label=cfg_account.account_id)
     if cfg_account.venue == "demo":
         return DemoVenue()
     if cfg_account.venue == "broker":

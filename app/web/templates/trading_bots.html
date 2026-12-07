@@ -59,6 +59,7 @@
   <span class="tb-pill">Demo account: ${{ '{:,.0f}'.format(demo.balance) }} · {{ demo.status }}</span>
   <button class="tb-btn go" id="tb-new" type="button">+ New bot</button>
   <button class="tb-btn stop" id="tb-kill" type="button">Stop all bots</button>
+  <a class="tb-btn" href="/trading-bots/signal-desk" title="For firms that ban bots: the bot gives you the trade, you place it">Signal desk</a>
   <span class="lc-muted" style="font-size:12px">Backtests and simulations are not promises: results are from past data with a small effective sample.</span>
 </div>
 
@@ -98,6 +99,7 @@
     <div class="tb-field"><label>Name</label><input class="tb-in" id="s-name"></div>
     <div class="tb-field"><label>Where it trades</label><select class="tb-sel" id="s-acct"></select></div>
     <div class="tb-field" id="s-size-row"><label>Account size ($)</label><input class="tb-in" id="s-size" type="number" min="1000" step="1000"></div>
+    <div class="tb-field" id="s-rules-row" style="display:none"><label>This account's plan (rules to protect)</label><select class="tb-sel" id="s-rules"><option value="lucid_50k">Lucid Trading - $50k Evaluation</option></select></div>
     <div class="tb-field" id="s-floor-row" style="display:none"><label>Current loss floor ($)</label><input class="tb-in" id="s-floor" type="number" min="0" step="1" placeholder="from your prop dashboard, e.g. 48650" title="The account's liquidation threshold (trailing drawdown level) as your prop firm shows it today. Blank: the bot assumes it is at least today's balance minus the loss limit."></div>
     <div class="tb-field"><label>Risk per trade (% of account)</label><input class="tb-in" id="s-risk" type="number" step="0.05" min="0.05" max="3"><span class="tb-note">The bot scales this up or down on its own with progress, cushion and drawdown.</span></div>
     <div class="tb-field"><label>Daily stop (share of the daily limit)</label><input class="tb-in" id="s-day" type="number" step="0.05" min="0.05" max="1"></div>
@@ -166,7 +168,10 @@
     return '<polyline fill="none" stroke="'+(up?'#3ed685':'#f0596a')+'" stroke-width="2" points="'+pts.join(' ')+'"/>';
   }
   function statusLabel(b){var s=b.runtime.status; return b.running?'Running':(s==='halted'?'Halted':s==='complete'?'Complete':s==='paused'?'Paused':'Stopped')}
+  var cardsSig='';
   function renderCards(list){
+    var sg=cur+'|'+JSON.stringify(list.map(function(b){var m=b.metrics;return [b.config.id,b.config.name,b.running,b.runtime.status,m.trades,m.net_pnl,m.win_rate,m.max_drawdown,b.config.tagline]}));
+    if(sg===cardsSig) return; cardsSig=sg;        // nothing changed: leave the page alone
     $('tb-cards').innerHTML=list.map(function(b){
       var m=b.metrics, rt=b.runtime, st=b.running?'running':rt.status, c=b.config;
       return '<div class="tb-card'+(cur===c.id?' sel':'')+'" data-id="'+esc(c.id)+'">'+
@@ -197,6 +202,7 @@
     if(!cur) return;
     return api('bot/'+cur).then(function(r){ if(!r.ok) return; draw(r.bot, fill); });
   }
+  var tradeSig='';
   function draw(b, fill){
     var c=b.config, rt=b.runtime, m=b.metrics, S=rt.state||{};
     $('tb-detail').hidden=false;
@@ -215,7 +221,8 @@
     var eq=m.equity||[]; $('d-eq').innerHTML=eq.length>1?(function(){var mn=Math.min.apply(null,eq),mx=Math.max.apply(null,eq),rg=(mx-mn)||1,p=[];eq.forEach(function(v,i){p.push((i/(eq.length-1)*800).toFixed(1)+','+(150-(v-mn)/rg*140).toFixed(1))});return '<polyline fill="none" stroke="'+(eq[eq.length-1]>=eq[0]?'#3ed685':'#f0596a')+'" stroke-width="2" points="'+p.join(' ')+'"/>'})():'<text x="10" y="80" fill="#8a93a6" font-size="14">The equity curve appears after the first trade.</text>';
     $('x-trades').href='/trading-bots/api/bot/'+encodeURIComponent(c.id)+'/trades.csv'; $('x-stats').href='/trading-bots/api/bot/'+encodeURIComponent(c.id)+'/stats.csv';
     $('d-tradecount').textContent=(b.n_trades||0)+' trade'+((b.n_trades||0)===1?'':'s')+' taken'+((b.n_trades||0)>(b.trades||[]).length?' (newest '+(b.trades||[]).length+' shown; the export has them all)':'')+'. Each one is also saved to the Trading Journal.';
-    $('d-trades').innerHTML=(b.trades||[]).map(function(t){return '<tr><td>'+esc(String(t.entry_time||'').slice(0,16).replace('T',' '))+'</td><td>'+esc(String(t.exit_time||'').slice(0,16).replace('T',' '))+'</td><td>'+esc(t.leg)+'</td><td>'+esc(t.side)+'</td><td class="r">'+t.qty+' '+esc(t.kind||'')+'</td><td class="r">'+t.entry+'</td><td class="r">'+t.exit+'</td><td class="r '+cls(t.pnl)+'">'+money(t.pnl,true)+'</td><td class="r">'+(t.r_multiple==null?'–':t.r_multiple)+'</td><td>'+esc(t.reason||t.exit_reason||'')+'</td></tr>'}).join('')||'<tr><td colspan="10" class="lc-muted">No trades yet. Press Start.</td></tr>';
+    var tsig=c.id+'|'+(b.n_trades||0)+'|'+(m.net_pnl)+'|'+((b.trades||[])[0]||{}).exit_time;
+    if(tsig!==tradeSig){ tradeSig=tsig; $('d-trades').innerHTML=(b.trades||[]).map(function(t){return '<tr><td>'+esc(String(t.entry_time||'').slice(0,16).replace('T',' '))+'</td><td>'+esc(String(t.exit_time||'').slice(0,16).replace('T',' '))+'</td><td>'+esc(t.leg)+'</td><td>'+esc(t.side)+'</td><td class="r">'+t.qty+' '+esc(t.kind||'')+'</td><td class="r">'+t.entry+'</td><td class="r">'+t.exit+'</td><td class="r '+cls(t.pnl)+'">'+money(t.pnl,true)+'</td><td class="r">'+(t.r_multiple==null?'–':t.r_multiple)+'</td><td>'+esc(t.reason||t.exit_reason||'')+'</td></tr>'}).join('')||'<tr><td colspan="10" class="lc-muted">No trades yet. Press Start.</td></tr>'; }
     $('d-legs').innerHTML=(c.legs||[]).map(function(l){var x=(m.by_leg||[]).filter(function(y){return y.leg===l.label})[0]||{trades:0,pnl:0,win_rate:null};return '<tr><td><b>'+esc(l.label)+'</b><div class="lc-muted">'+esc(l.note||'')+'</div></td><td class="r">'+x.trades+'</td><td class="r">'+(x.win_rate==null?'–':x.win_rate+'%')+'</td><td class="r '+cls(x.pnl)+'">'+money(x.pnl,true)+'</td></tr>'}).join('');
     $('d-legnote').textContent=(c.legs||[]).some(function(l){return l.lookback_days>=400})?'Context Drive needs about 500 days of history, so it runs in simulation but not on a short live feed.':'';
     $('d-events').innerHTML=(b.events||[]).map(function(e){return '<tr><td style="white-space:nowrap">'+esc(String(e.t).slice(0,16).replace('T',' '))+'</td><td>'+esc(e.kind)+'</td><td>'+esc(e.text)+'</td></tr>'}).join('')||'<tr><td class="lc-muted">Nothing yet.</td></tr>';
@@ -223,7 +230,6 @@
     [].forEach.call(document.querySelectorAll('.tb-card'),function(el){el.classList.toggle('sel',el.getAttribute('data-id')===cur)});
     $('s-del').style.display=c.preset_key?'none':'inline-block';
     $('s-live').hidden=c.account.venue!=='broker';
-    $('s-cush-row').style.display=c.objective==='NET'&&false?'none':'grid';
   }
   function legsEditor(c){
     var box=$('s-legs'); if(!box) return;
@@ -244,24 +250,26 @@
   function fillSettings(c){
     legsEditor(c);
     var g=c.governor||{}; $('s-name').value=c.name; $('s-risk').value=g.base_risk_pct; $('s-day').value=g.day_stop_frac; $('s-cush').value=g.cushion_risk_frac==null?'':g.cushion_risk_frac; $('s-mtd').value=c.max_trades_per_day; $('s-size').value=c.account.size; $('s-floor').value=c.account.floor_at_start?c.account.floor_at_start:'';
-    var sel=$('s-acct'); sel.innerHTML=accounts.map(function(a){return '<option value="'+esc(a.id)+'" data-kind="'+a.kind+'">'+esc(a.name)+(a.kind==='demo'?' (default)':' · '+esc(a.platform||'broker'))+'</option>'}).join('')+'<option value="__paper" data-kind="paper">Paper sandbox (no rules)</option>';
-    sel.value=c.account.venue==='paper'?'__paper':c.account.account_id;
-    $('s-size-row').style.display=c.account.venue==='broker'?'none':'grid'; $('s-floor-row').style.display=c.account.venue==='broker'?'grid':'none';
+    var sel=$('s-acct'); sel.innerHTML=accounts.map(function(a){return '<option value="'+esc(a.id)+'" data-kind="'+a.kind+'">'+esc(a.name)+(a.kind==='demo'?' (default)':' · '+esc(a.platform||'broker'))+'</option>'}).join('')+'<option value="__paper" data-kind="paper">Paper sandbox (no rules)</option>'+(c.account.venue==='signal'?'<option value="__signal" data-kind="signal">Signal desk · '+esc(c.account.account_id)+'</option>':'');
+    sel.value=c.account.venue==='paper'?'__paper':(c.account.venue==='signal'?'__signal':c.account.account_id);
+    $('s-size-row').style.display=c.account.venue==='broker'?'none':'grid'; $('s-floor-row').style.display=c.account.venue==='broker'?'grid':'none'; $('s-rules-row').style.display=c.account.venue==='broker'?'grid':'none';
+    loadBuilder().then(function(){ if(!B) return; $('s-rules').innerHTML=B.rule_sets.map(function(r){return '<option value="'+esc(r.key)+'">'+esc(r.label)+'</option>'}).join(''); $('s-rules').value=c.account.preset_key||'lucid_50k'; });
   }
   function acctPayload(){var o=$('s-acct').options[$('s-acct').selectedIndex], k=o?o.getAttribute('data-kind'):'demo';
-    return {venue:k==='broker'?'broker':(k==='paper'?'paper':'demo'), account_id:k==='broker'?o.value:undefined, size:parseFloat($('s-size').value)||undefined, preset_key:k==='paper'?'':'lucid_50k', floor_at_start:k==='broker'?(parseFloat($('s-floor').value)||0):undefined} }
+    if(k==='signal') return {venue:'signal'};
+    return {venue:k==='broker'?'broker':(k==='paper'?'paper':'demo'), account_id:k==='broker'?o.value:undefined, size:parseFloat($('s-size').value)||undefined, preset_key:k==='paper'?'':(k==='broker'?$('s-rules').value:'lucid_50k'), floor_at_start:k==='broker'?(parseFloat($('s-floor').value)||0):undefined} }
   function save(extra){
     var body={name:$('s-name').value, base_risk_pct:$('s-risk').value, day_stop_frac:$('s-day').value, cushion_risk_frac:$('s-cush').value, max_trades_per_day:$('s-mtd').value, account:acctPayload(), legs:legsPayload()};
     return api('bot/'+cur+'/settings',body).then(function(r){toast(r.ok?'Saved.':(r.error||'Could not save.')); if(r.ok){draw(r.bot,true); loadList()} return r});
   }
   $('s-save').onclick=function(){save()};
-  $('s-acct').onchange=function(){var b=acctPayload().venue==='broker'; $('s-size-row').style.display=b?'none':'grid'; $('s-floor-row').style.display=b?'grid':'none'};
+  $('s-acct').onchange=function(){var b=acctPayload().venue==='broker'; $('s-size-row').style.display=b?'none':'grid'; $('s-floor-row').style.display=b?'grid':'none'; $('s-rules-row').style.display=b?'grid':'none'};
   $('s-defaults').onclick=function(){api('bot/'+cur+'/reset',{restore_defaults:true}).then(function(r){toast(r.ok?'Restored shipped settings (run cleared).':r.error); if(r.ok){draw(r.bot,true);loadList()}})};
   $('s-dup').onclick=function(){api('bot/'+cur+'/duplicate',{}).then(function(r){toast(r.ok?'Duplicated.':r.error); loadList()})};
   $('s-del').onclick=function(){if(!confirm('Delete this bot?'))return; api('bot/'+cur+'/delete',{}).then(function(r){toast(r.ok?'Deleted.':r.error); if(r.ok){cur=null;$('tb-detail').hidden=true;loadList()}})};
   $('b-start').onclick=function(){
     var body={months:$('o-months').value, speed:$('o-speed').value, fresh:!!$('b-start')._fresh};
-    refreshCfg(function(c){ if(c.account.venue==='broker'){ var t=prompt('This trades REAL money on '+c.account.account_id+'. Type DEPLOY LIVE to confirm.'); if(t===null)return; body.confirm_text=t; }
+    refreshCfg(function(c){ if(c.account.venue==='signal'){ location.href='/trading-bots/signal-desk'; return; } if(c.account.venue==='broker'){ var t=prompt('This trades REAL money on '+c.account.account_id+'. Type DEPLOY LIVE to confirm.'); if(t===null)return; body.confirm_text=t; }
       api('bot/'+cur+'/start',body).then(function(r){anyRunning=true; lastTick=0; toast(r.ok?(r.message||'Started.'):(r.error||r.message||'Could not start.')); refresh(false); loadList()}) });
   };
   function refreshCfg(cb){api('bot/'+cur).then(function(r){if(r.ok)cb(r.bot.config)})}
@@ -271,7 +279,7 @@
   [].forEach.call(document.querySelectorAll('.tb-tab'),function(t){
     function pick(){[].forEach.call(document.querySelectorAll('.tb-tab'),function(x){x.classList.toggle('on',x===t); x.setAttribute('aria-selected',x===t?'true':'false')}); ['trades','legs','log','settings'].forEach(function(k){$('t-'+k).hidden=(k!==t.getAttribute('data-t'))})}
     t.onclick=pick; t.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick() } } });
-  ['s-name','s-risk','s-day','s-cush','s-mtd','s-size','s-floor'].forEach(function(i){$(i).oninput=function(){$('s-name')._dirty=true}});
+  ['s-name','s-risk','s-day','s-cush','s-mtd','s-size','s-floor','s-rules'].forEach(function(i){$(i).oninput=function(){$('s-name')._dirty=true}});
 
   /* ---------------------------------------------------------------- bot builder wizard */
   var B=null, W=null, ptimer=null;
@@ -295,10 +303,11 @@
     [].forEach.call($('wz-strats').querySelectorAll('input[type=checkbox]'),function(el){el.onchange=function(){var r=B.strategies[+el.getAttribute('data-i')]; if(el.checked) W.strats[r.id]=W.strats[r.id]||{weight:1}; else delete W.strats[r.id]; wzRender(); wzPreview()}});
     [].forEach.call($('wz-strats').querySelectorAll('input[data-w]'),function(el){el.onchange=function(){var r=B.strategies[+el.getAttribute('data-w')]; if(W.strats[r.id]) W.strats[r.id].weight=parseFloat(el.value)||1; wzPreview()}});
     $('wz-acct').innerHTML='<option value="__paper">Bot sandbox (own account, nothing else touched)</option><option value="__demo">T58 demo account (books trades to it)</option>'+accounts.filter(function(a){return a.kind==='broker'}).map(function(a){return '<option value="'+esc(a.id)+'">'+esc(a.name)+' · '+esc(a.platform||'broker')+'</option>'}).join('');
-    $('wz-acct').value=W.venue==='broker'?W.account_id:(W.venue==='demo'?'__demo':'__paper');
+    if(W.venue==='signal') $('wz-acct').innerHTML='<option value="__signal">Signal desk (set up on the Signal Desk page)</option>';
+    $('wz-acct').value=W.venue==='signal'?'__signal':(W.venue==='broker'?W.account_id:(W.venue==='demo'?'__demo':'__paper'));
     $('wz-rules').innerHTML='<option value="">No prop-firm rules (net profit only)</option>'+B.rule_sets.map(function(r){return '<option value="'+esc(r.key)+'">'+esc(r.label)+'</option>'}).join('');
     $('wz-rules').value=W.preset_key||'';
-    var demo=W.venue==='demo', brk=W.venue==='broker';
+    var demo=W.venue==='demo', brk=W.venue==='broker'||W.venue==='signal';
     $('wz-size-row').style.display=(demo||brk)?'none':'grid'; $('wz-rules-row').style.display=demo?'none':'grid';
   }
   function wzPayload(){
@@ -358,10 +367,12 @@
   var HIST=null; fetch('/trading-bots/api/history').then(function(r){return r.json()}).then(function(j){ if(j&&j.ok&&j.instruments&&j.instruments.NQ) HIST=j.instruments.NQ; }).catch(function(){});
   // Poll fast only while a bot is running and the tab is visible; an idle or hidden page asks for almost nothing.
   var anyRunning=false, lastTick=0;
+  var polling=false;
   function tick(){
-    if(document.hidden) return;
+    if(document.hidden||polling) return;
     var now=Date.now(); if(!anyRunning && now-lastTick<15000) return; lastTick=now;
-    loadList().then(function(){ anyRunning=!!document.querySelector('.tb-dot.running'); }); if(cur) refresh(false);
+    polling=true;
+    Promise.all([loadList(), cur?refresh(false):null]).then(function(){ anyRunning=!!document.querySelector('.tb-dot.running'); polling=false; }, function(){ polling=false; });
   }
   timer=setInterval(tick, 2500);
   document.addEventListener('visibilitychange', function(){ if(!document.hidden){ lastTick=0; tick(); } });

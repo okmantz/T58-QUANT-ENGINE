@@ -84,13 +84,13 @@ def test_connect_flow_validation_and_roundtrip():
     assert cf.account_is_live(acct) is False
 
 
-def test_preflight_requires_ack_for_firm_banning_automation():
+def test_preflight_blocks_firm_banning_automation():
     from app.live_deploy import connect_flow as cf
     vals = {"login": "u", "password": "p", "app_id": "a", "app_secret": "s", "cid": "1", "sec": "x", "is_live": "false"}
     acct = cf.account_from_values(platform="Tradovate", firm_name="Apex Trader Funding", nickname="n", values=vals)
     acct.id = "x"
     res = cf.preflight_checklist(acct)
-    assert res["needs_ack"] is True and res["can_deploy"] is True
+    assert res["can_deploy"] is False          # an outright ban is a block, not a tick box
     assert cf.preflight_checklist(None)["can_deploy"] is False
 
 

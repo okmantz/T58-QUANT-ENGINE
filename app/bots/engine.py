@@ -128,6 +128,10 @@ class BotEngine:
         self.cfg, self.rt, self.trades, self.events, self.venue, self.sources = cfg, rt, trades, events, venue, sources
         self.copier = copier                                  # app.bots.copier.BotCopier: follower accounts that mirror this bot's broker trades (None = none)
         self.live = not bool(getattr(venue, "simulated_fills", True))          # a real broker: orders go out the moment the signal is known, the clock matters
+        self.immediate = self.live or bool(getattr(venue, "immediate", False))  # signal desk: same urgency, a person carries it out
+        self.leg_gate: Optional[Callable[[str], tuple]] = None     # label -> (size multiplier 0..1, reason): warm-up readiness and live learning
+        self.extra_slip: Callable[[str], float] = lambda _sym: 0.0  # learned entry slippage in points, added to the sizing
+        self.no_entries_before: Optional[pd.Timestamp] = None      # bars up to here are history being caught up: they may exit, never enter
         self._last_clock_poll = 0.0
         self._close_failures = 0
         # Simulation speed: the account state is serialised only when the runner asks (``flush_state``) instead of on every bar, and the New York
@@ -169,6 +173,9 @@ class BotEngine:
             if sym in self.lanes and sym != self.primary:
                 self.lanes[sym].pos = OpenPos.from_dict(d["position"]) if d.get("position") else None
                 self.lanes[sym].pending = d.get("pending")
+        for sym, label, dkey, n in ((rt.state or {}).get("leg_day_trades") or []):     # one-shot-per-day strategies stay used after a restart
+            if sym in self.lanes:
+                self.lanes[sym].leg_day_trades[(label, dkey)] = int(n)
         self.detached = bool(rt.state.get('detached')) if rt.state else False   # funded simulation: no longer mirrors the demo account
         # ---- swing (Gate 27) state: open tranches and the monthly cycle
         self.swing_pos: list = [OpenPos.from_dict(d) for d in ((rt.state or {}).get("swing_pos") or [])]
@@ -211,7 +218,7 @@ class BotEngine:
     def _restore(self, d: dict) -> None:
         a = self.acct
         for k in ("phase", "balance", "start_balance", "floor", "eod_high", "day_start", "day", "peak_equity", "trades_today", "stopped_today",
-                  "last_payout_balance", "cycle_days", "start_day", "recent_r", "loss_streak", "day_high", "eval_days"):
+                  "last_payout_balance", "cycle_days", "start_day", "recent_r", "loss_streak", "day_high", "eval_days", "payouts_total", "eq_eod_peak"):
             if k in d:
                 setattr(a, k, d[k])
 
@@ -225,6 +232,9 @@ class BotEngine:
         others = {s: {"position": ln.pos.to_dict() if ln.pos else None, "pending": ln.pending} for s, ln in self.lanes.items() if s != self.primary}
         if others:
             self.rt.state["lanes"] = others
+        used = [[s, label, dkey, n] for s, ln in self.lanes.items() for (label, dkey), n in ln.leg_day_trades.items() if dkey == self.rt.day_key]
+        if used:
+            self.rt.state["leg_day_trades"] = used
         if self.copier is not None:
             self.rt.state["copier"] = self.copier.snapshot()
         if self.swing_legs:
@@ -345,7 +355,7 @@ class BotEngine:
     def _broker_closed(self, lane: "Lane", info: dict, estimate: float, t: pd.Timestamp) -> None:
         """The broker no longer holds the lane's position (its stop / target filled, or someone closed it): book it at the broker's own fill."""
         px = info.get("exit_price") if isinstance(info, dict) else None
-        why = "closed at the broker (stop / target)"
+        why = (info.get("why") if isinstance(info, dict) else None) or "closed at the broker (stop / target)"
         if isinstance(info, dict) and info.get("reversed"):
             why = "the broker now holds the OPPOSITE side: the position was closed and reversed outside the bot"
             self._event("error", f"{lane.symbol}: {why}. Check the account.", t)
@@ -359,7 +369,7 @@ class BotEngine:
           * a stop / target filled at the broker is noticed within seconds, so the slot, the day counters and the sizing see it at once;
           * the account guard: net liquidation (open P&L included) against the prop floor and the daily limit.
         """
-        if not self.live or self.rt.status != "running":
+        if not self.immediate or self.rt.status != "running":
             return
         now = pd.Timestamp(now)
         now = now.tz_localize("UTC") if now.tzinfo is None else now.tz_convert("UTC")
@@ -458,7 +468,7 @@ class BotEngine:
         return self.flatten_min <= mod < self.reopen_min
 
     def _entries_allowed(self, et: pd.Timestamp) -> bool:
-        return not self._in_flatten_zone(et, float(self.cfg.flatten_lead_seconds) if self.live else 0.0)
+        return not self._in_flatten_zone(et, float(self.cfg.flatten_lead_seconds) if self.immediate else 0.0)
 
     # -------------------------------------------------------------------------------------------------------------- decisions
     def _decide(self, reported: dict, et: pd.Timestamp, bar_end: pd.Timestamp) -> None:
@@ -506,16 +516,30 @@ class BotEngine:
                 self._event("skip", f"{cands[0][1]} signal skipped: hedge guard (opposite NQ / ES position open)", bar_end)
                 return
             cands = kept
+        if self.no_entries_before is not None and bar_end <= self.no_entries_before + _ONE_MIN:
+            self.rt.next_decision = "Catching up on missed bars: no entry on an old signal."
+            return
+        gate = {}
+        if self.leg_gate is not None:
+            gate = {c[1]: self.leg_gate(c[1]) for c in cands}
+            held = [c for c in cands if gate[c[1]][0] <= 0]
+            cands = [c for c in cands if gate[c[1]][0] > 0]
+            if not cands:
+                self.rt.next_decision = f"{held[0][1]}: {gate[held[0][1]][1]}."
+                self._event("skip", f"{held[0][1]} signal skipped: {gate[held[0][1]][1]}", bar_end)
+                return
         _prio, label, ls = cands[0]
         lg = self.leg_by_label[label]
+        learned, learned_why = gate.get(label, (1.0, ""))
         if not math.isfinite(ls.stop) or ls.stop <= 0:
             self.rt.next_decision = f"{lg.label}: strategy gave no stop distance, skipped."
             return
         if self.venue.supports_sync and not self.detached:
             self.venue.sync_state(self.acct)
         cs0 = self.costs[lg.symbol]
-        micro_risk = (ls.stop + 2.0 * cs0.slip) * cs0.pv_micro + cs0.comm_micro          # what ONE micro contract of this trade can lose at its stop
-        dec = decide_risk(self.acct, self.gov, open_risk=self._open_risk(exclude=lane), weight=float(lg.weight), micro_risk=micro_risk)
+        slip_add = max(float(self.extra_slip(lg.symbol)), 0.0)
+        micro_risk = (ls.stop + 2.0 * cs0.slip + slip_add) * cs0.pv_micro + cs0.comm_micro          # what ONE micro contract of this trade can lose at its stop
+        dec = decide_risk(self.acct, self.gov, open_risk=self._open_risk(exclude=lane), weight=float(lg.weight) * min(float(learned), 1.0), micro_risk=micro_risk)
         if not dec.allow:
             self.rt.next_decision = f"Standing down: {dec.reason}."
             self._event("skip", f"{lg.label} signal skipped: {dec.reason}", bar_end)
@@ -523,7 +547,7 @@ class BotEngine:
         cs = self.costs[lg.symbol]
         risk = dec.risk_dollars                      # already includes the leg's weight, and every cap was applied after it
         kind, n = contracts_for_risk(risk, ls.stop, cs.pv_mini, cs.pv_micro, self.max_minis, self.max_micros,
-                                     cost_per_contract=cs.comm_mini, slip_points=2.0 * cs.slip, cost_per_micro=cs.comm_micro,
+                                     cost_per_contract=cs.comm_mini, slip_points=2.0 * cs.slip + slip_add, cost_per_micro=cs.comm_micro,
                                      prefer_micros=bool(self.cfg.size_in_micros))
         if n < 1:
             self.rt.next_decision = f"{lg.label}: risk ${risk:,.0f} is below one micro contract at a {ls.stop:,.1f}-point stop, skipped."
@@ -546,6 +570,8 @@ class BotEngine:
         lane.pending = {"type": "entry", "leg": lg.label, "symbol": lg.symbol, "direction": int(ls.sig), "stop": float(ls.stop),
                         "tp": float(ls.tp) if math.isfinite(ls.tp) and ls.tp > 0 else None, "kind": kind, "qty": int(n),
                         "risk": float(risk), "mult": float(dec.multiplier), "why": dec.reason}
+        if learned < 1.0:
+            self._event("info", f"{lg.label}: {learned_why}.", bar_end)
         self.rt.next_decision = f"Entering {'long' if ls.sig > 0 else 'short'} {n} {kind} on {lg.label} at the next open (risk ${risk:,.0f})."
         self._execute_now(lane, bar_end)
 
@@ -591,7 +617,7 @@ class BotEngine:
     def _execute_now(self, lane: "Lane", bar_end: pd.Timestamp) -> None:
         """Live broker: the "next open" of the backtest is NOW. The bar that just closed reached the bot a few seconds after its close, so the order
         goes out immediately at the market instead of waiting a whole bar for the next one to complete (which would fill a minute late)."""
-        if not self.live or not lane.pending or self.rt.status != "running":
+        if not self.immediate or not lane.pending or self.rt.status != "running":
             return
         et_exec = bar_end.tz_convert(ET)
         self._fill_pending(lane, lane.last_price, bar_end, et_exec)
@@ -712,6 +738,8 @@ class BotEngine:
                         self.copier.mirror_stop(p, p.stop_price)
                     return
                 self._event("warn", f"{p.leg}: the broker refused the stop move; the bot manages the locked stop itself.", None)
+            elif self.immediate:
+                self.venue.update_stop(p, float(new))                    # the person is told to move their own stop
             p.stop_price, p.locked = float(new), lock
 
     def _soft_stop(self, h: float, l: float, t: pd.Timestamp) -> None:
@@ -776,6 +804,8 @@ class BotEngine:
                "qty": p.qty, "kind": p.kind, "entry_time": p.entry_time, "exit_time": t.isoformat(), "entry": round(p.entry_price, 2),
                "exit": round(price, 2), "pnl": round(pnl, 2), "r_multiple": round(pnl / p.risk_dollars, 2) if p.risk_dollars else None,
                "risk": round(p.risk_dollars, 2), "reason": reason, "mult": round(p.mult, 2)}
+        if self.venue.kind == "signal":
+            row["ticket"] = p.ticket
         self.rt.day_realised += pnl
         self.arbiter.on_close(self.cfg.id, p.leg, pnl, self.rt.day_key)
         row["day"] = session_day(t.tz_convert(ET))
@@ -828,8 +858,10 @@ class BotEngine:
                 for ln in self.lanes.values():
                     self._drop_pending(ln)
                 self._event("pass", f"Evaluation PASSED at ${a.balance:,.2f}. Pick what happens next on the Deploy page (funded demo account, or a fresh evaluation).", t)
-            elif self._objective == "A":
+            elif self._objective == "A" or self.venue.kind == "signal":     # a real funded account is a new account: set it up again
                 self.rt.status, self.rt.message = "complete", "Evaluation passed. Objective complete."
+                if self.venue.kind == "signal":
+                    self.rt.message = "Evaluation passed (check it on your firm's dashboard). Set the desk up again for the funded account."
                 for ln in self.lanes.values():
                     self._drop_pending(ln)
                 self._event("pass", f"Evaluation PASSED at ${a.balance:,.2f}: objective A complete.", t)

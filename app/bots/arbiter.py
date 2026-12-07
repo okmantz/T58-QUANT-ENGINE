@@ -173,6 +173,10 @@ class Arbiter:
         self._b.drop(self.account, bot_id, leg)
         self._b.add_trade(self.account, day, float(realised), 0)
 
+    def adjust(self, day: str, realised: float) -> None:
+        """Correct the day's realised P&L (a signal-desk fill that differed from the model)."""
+        self._b.add_trade(self.account, day, float(realised), 0)
+
     def ensure_day(self, day: str, trades: int, realised: float) -> None:
         """Restart: make sure today's ledger is at least what this bot's own persisted runtime says it did (never lowers a larger shared figure)."""
         t, r = self._b.day(self.account, day)
