@@ -25,6 +25,7 @@ from pathlib import Path
 from app.data.storage import get_app_base_dir
 
 FLAG_NAME = "web_onboarding.json"
+TOUR_VERSION = 2            # bump when the tour changes enough that everyone should see it once more (2: bots, Signal Desk, phone)
 
 
 def _flag_path() -> Path:
@@ -42,7 +43,7 @@ def tour_seen() -> bool:
         data = json.loads(path.read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001 -- corrupt flag: treat as seen, never nag
         return True
-    return bool(data.get("tour_seen"))
+    return bool(data.get("tour_seen")) and int(data.get("version") or 1) >= TOUR_VERSION
 
 
 def should_autostart_tour() -> bool:
@@ -52,7 +53,7 @@ def should_autostart_tour() -> bool:
 def mark_tour_seen(how: str = "done") -> None:
     try:
         _flag_path().write_text(
-            json.dumps({"tour_seen": True, "how": str(how)[:32],
+            json.dumps({"tour_seen": True, "version": TOUR_VERSION, "how": str(how)[:32],
                         "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}),
             encoding="utf-8",
         )

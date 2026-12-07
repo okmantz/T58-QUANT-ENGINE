@@ -109,6 +109,30 @@ def _bot_view(rec: dict, tickets: list) -> dict:
     return out
 
 
+def _with_live_price(tickets: list) -> list:
+    """For a ticket still waiting for your entry: where the price is now and whether entering is still inside the plan."""
+    prices: dict = {}
+    for t in tickets:
+        if t.get("status") != "live" or t.get("practice") or t.get("your_entry") is not None or t.get("your_pnl") is not None or t.get("skipped"):
+            continue
+        sym = t.get("symbol")
+        if sym not in prices:
+            prices[sym] = price_push.last_price(sym)
+        got = prices[sym]
+        if got is None or got[1] > price_push.STALE_SECONDS:
+            t["entry_check"] = "unknown"
+            continue
+        last, d = got[0], int(t["direction"])
+        t["last_price"] = round(last, 2)
+        if d * (last - float(t["stop"])) <= 0:
+            t["entry_check"] = "stopped"            # price already traded back to the stop: the idea is dead
+        elif d * (last - float(t["chase_limit"])) > 0:
+            t["entry_check"] = "late"
+        else:
+            t["entry_check"] = "ok"
+    return tickets
+
+
 def _feed_status() -> dict:
     """Feed ages rounded to whole minutes once stale, so an idle desk answers "unchanged"."""
     out = price_push.status()
@@ -126,7 +150,7 @@ def api_desk():
     from app.webhook_relay import config as relay_config
     public = relay_config.get_public_url()
     ready = bool(public) and not relay_config.check_public_url(public)[1]
-    resp = jsonify({"ok": True, "bots": bots, "tickets": [t for t in tickets if not t.get("sync")][:60],
+    resp = jsonify({"ok": True, "bots": bots, "tickets": _with_live_price([t for t in tickets if not t.get("sync")][:60]),
                     "feed": {"status": _feed_status(), "market_open": price_push.market_open(),
                              "url": f"{public}/webhook/tradingview/{price_push.token()}/bars" if ready else "",
                              "message": '{"symbol":"{{ticker}}","interval":"{{interval}}","time":"{{time}}","open":{{open}},"high":{{high}},'
@@ -176,7 +200,7 @@ def api_desk_setup():
     a.account_id = re.sub(r"[^A-Za-z0-9 #_.-]", "", str(b.get("account_label") or "")).strip()[:40] or f"desk-{bot_id}"
     a.balance_at_start, a.floor_at_start = float(bal or 0.0), float(floor or 0.0)
     a.stage = "funded" if b.get("stage") == "funded" else "evaluation"
-    a.feed = str(b.get("feed") or "push")
+    a.feed = str(b.get("feed") or "push")[:64]
     cfg.hedge_guard = True                       # opposite NQ / ES positions count as hedging at prop firms
     cfg.copier = []
     store.reset_bot(bot_id)
@@ -193,12 +217,15 @@ def api_desk_start():
     cfg = BotConfig.from_dict(rec["config"])
     if cfg.account.venue != "signal":
         return _err("Set this bot up on the signal desk first.", 409)
-    if (cfg.account.feed or "push") == "push":
+    if cfg.account.feed == "delayed":
+        missing = []
+    elif (cfg.account.feed or "push") == "push":
         feed = price_push.status()
         need = sorted({lg.symbol for lg in cfg.legs if lg.kind != "gate27"})
         prim = cfg.legs[0].symbol
         if not feed.get(prim, {}).get("bars"):
-            return _err(f"No {prim} prices have arrived yet. Set up the TradingView alert (Price feed, below), wait for one bar, then press Start.", 409)
+            return jsonify({"ok": False, "can_practice": True,
+                            "error": f"No {prim} prices have arrived yet. Set up the TradingView alert (Price feed, below), wait for one bar, then press Start."}), 409
         missing = [s for s in need if not feed.get(s, {}).get("bars")]
         if price_push.market_open() and (feed[prim]["age_seconds"] or 0) > price_push.STALE_SECONDS:
             return _err(f"The newest {prim} bar is {feed[prim]['age_seconds']}s old. Check that the TradingView alert is still active.", 409)
@@ -218,11 +245,17 @@ def api_desk_start():
     if not res.get("ok"):
         return _err(res.get("message", "Could not start."), 409)
     note = f" No prices yet for {', '.join(missing)}: strategies on it wait." if missing else ""
+    if cfg.account.feed == "delayed":
+        return jsonify({"ok": True, "message": "PRACTICE mode running on delayed prices. Do not trade these signals."})
     return jsonify({"ok": True, "message": "Signal desk running." + note})
 
 
 def _after_record(ticket: dict) -> None:
     """Book a finished result everywhere it belongs: the bot's account, the learning memory and the Trading Journal."""
+    if ticket.get("practice"):                      # a practice fill teaches nothing and is not a trade
+        if not runner.is_running(ticket["bot_id"]):
+            signal_desk.settle_stopped(ticket["bot_id"])
+        return
     try:
         learning.record_ticket(ticket)
     except Exception:  # noqa: BLE001
@@ -298,6 +331,18 @@ def api_desk_history():
     except ValueError as exc:
         return _err(str(exc))
     return jsonify({"ok": True, **got})
+
+
+@signal_desk_bp.route("/trading-bots/api/desk/auto-history", methods=["POST"])
+def api_desk_auto_history():
+    """Warm up the strategies from the free source: no key, no CSV export. Real TradingView bars already stored are kept."""
+    from app.bots import free_feed
+    got = free_feed.load_history()
+    failed = [f"{s}: {r['error']}" for s, r in got.items() if "error" in r]
+    if len(failed) == len(got):
+        return _err("Could not load history. " + failed[0], 502)
+    added = {s: r for s, r in got.items() if "error" not in r}
+    return jsonify({"ok": True, "added": added, "message": "History loaded for " + ", ".join(added) + (". Failed: " + "; ".join(failed) if failed else ".")})
 
 
 @signal_desk_bp.route("/trading-bots/api/desk/new-url", methods=["POST"])

@@ -31,7 +31,7 @@
   // (2026-10-06): Owen reinstalled and never saw the tour -- his browser
   // profile still carried the v1 "seen" flag from his first run weeks
   // earlier, and a truly fresh install is exactly when it should pop.
-  var STORE_KEY = "t58-tour-v3";
+  var STORE_KEY = "t58-tour-v4";
   var Z = 10050;
   var MOBILE_QUERY = "(max-width: 760px)";
 
@@ -70,9 +70,36 @@
       title: "Welcome to T58 \uD83D\uDC4B",
       text: [
         "T58 answers one question: **if you trade this strategy under your prop firm's rules, what are your odds of passing the evaluation and reaching a payout?**",
-        "This tour points at the real buttons, one stop at a time, so you know exactly where everything lives. It takes about a minute."
+        "This tour points at the real buttons, one stop at a time, so you know exactly where everything lives. It takes about two minutes."
       ],
-      chips: ["Data", "Create", "Test", "Optimize", "Validate", "Deploy"]
+      chips: ["Trade", "Data", "Create", "Test", "Validate", "Deploy"]
+    },
+    {
+      title: "Trading Bots: A, B and C",
+      text: [
+        "**Trading Bots** (highlighted) is where the three ready-made bots live: **A** passes an evaluation, **B** aims for payouts, **C** is for net profit on your own money.",
+        "Start one on the **demo account** or replay history first. Each bot's page shows its trades, P&L and settings."
+      ],
+      target: function () { return navLink("/trading-bots"); },
+      action: { label: "Open Trading Bots", href: "/trading-bots" }
+    },
+    {
+      title: "Signal Desk: you place the trade",
+      text: [
+        "Some firms, **Alpha Futures** among them, ban bots. The **Signal Desk** (highlighted) lets the bot decide and **you** place the order in your firm's platform, then log your fill.",
+        "No setup yet? **Practice mode** shows how it works on delayed prices."
+      ],
+      target: function () { return navLink("/trading-bots/signal-desk"); },
+      action: { label: "Open Signal Desk", href: "/trading-bots/signal-desk" }
+    },
+    {
+      title: "Your phone, live",
+      text: [
+        "**Mobile Access** (highlighted) puts this same app on your phone: scan the code, then add it to your home screen.",
+        "Bots, trades and P&L update live on both screens, and a gold **ACT NOW** bar appears on any page when a trade is waiting for you. Your computer must stay on."
+      ],
+      target: function () { return navLink("/mobile-access"); },
+      action: { label: "Set up my phone", href: "/mobile-access" }
     },
     {
       title: "Add your market data",
@@ -267,24 +294,27 @@
       ".t58-tour-spot:not(.t58-tour-nospot){animation:t58-tour-pulse 1.8s ease-in-out infinite;}",
       ".t58-tour-spot.t58-tour-nospot{box-shadow:0 0 0 9999px rgba(3,6,10,.74);width:0;height:0;top:50%;left:50%;}",
       ".t58-tour-card{position:fixed;z-index:" + Z + ";width:min(380px,calc(100vw - 24px));box-sizing:border-box;",
-      "  background:var(--pop-bg,#10141c);color:var(--text,#e7ebf2);border:1px solid var(--teal,#35e0b0);",
-      "  border-radius:14px;padding:16px 18px 14px;box-shadow:0 18px 50px rgba(0,0,0,.55);",
-      "  font-size:13.5px;line-height:1.55;transition:top .28s ease,left .28s ease;}",
+      "  background:linear-gradient(160deg,rgba(var(--teal-rgb,53,224,176),.10),transparent 42%),var(--pop-bg,#10141c);color:var(--text,#e7ebf2);",
+      "  border:1px solid rgba(var(--teal-rgb,53,224,176),.42);border-radius:18px;padding:22px 22px 18px;overflow:hidden;",
+      "  box-shadow:0 30px 80px rgba(0,0,0,.62),0 2px 10px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);",
+      "  font-size:13.5px;line-height:1.6;transition:top .28s ease,left .28s ease;animation:t58-tour-in .32s cubic-bezier(.2,.8,.2,1);}",
+      "@keyframes t58-tour-in{from{opacity:0;transform:translateY(10px) scale(.98);}to{opacity:1;transform:none;}}",
+      ".t58-tour-bar{position:absolute;left:0;top:0;height:3px;background:linear-gradient(90deg,var(--teal,#35e0b0),#7aa8ff);transition:width .3s ease;}",
       ".t58-tour-card *{box-sizing:border-box;}",
       ".t58-tour-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}",
       ".t58-tour-step{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--teal,#35e0b0);}",
       ".t58-tour-x{background:none;border:0;color:var(--text-muted,#8a93a6);font-size:20px;line-height:1;cursor:pointer;padding:0 2px;}",
       ".t58-tour-x:hover{color:var(--text,#e7ebf2);}",
-      ".t58-tour-title{margin:0 0 8px;font-size:16px;font-weight:700;color:var(--text,#e7ebf2);}",
+      ".t58-tour-title{margin:0 0 10px;font-size:19px;line-height:1.3;font-weight:800;letter-spacing:-.01em;color:var(--text,#e7ebf2);}",
       ".t58-tour-card p{margin:0 0 9px;color:var(--text,#e7ebf2);}",
       ".t58-tour-card strong{color:var(--teal,#35e0b0);font-weight:700;}",
       ".t58-tour-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 10px;}",
       ".t58-tour-chip{padding:4px 10px;border-radius:999px;border:1px solid var(--border-light,#2a3242);",
       "  background:var(--panel-3,#151a24);font-size:12px;font-weight:600;}",
       ".t58-tour-arrow{color:var(--text-muted,#8a93a6);font-size:12px;}",
-      ".t58-tour-dots{display:flex;gap:6px;margin:12px 0 12px;}",
-      ".t58-tour-dot{width:8px;height:8px;border-radius:50%;padding:0;border:0;cursor:pointer;background:var(--border-light,#2a3242);}",
-      ".t58-tour-dot.on{background:var(--teal,#35e0b0);box-shadow:0 0 8px rgba(var(--teal-rgb,53,224,176),.7);}",
+      ".t58-tour-dots{display:flex;flex-wrap:wrap;gap:5px;margin:14px 0;}",
+      ".t58-tour-dot{width:7px;height:7px;min-height:0;min-width:0;flex:0 0 auto;line-height:0;font-size:0;border-radius:999px;padding:0;border:0;cursor:pointer;background:var(--border-light,#2a3242);transition:width .2s ease;}",
+      ".t58-tour-dot.on{width:20px;background:var(--teal,#35e0b0);box-shadow:0 0 8px rgba(var(--teal-rgb,53,224,176),.7);}",
       ".t58-tour-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}",
       ".t58-tour-actions .t58-tour-spacer{flex:1;}",
       ".t58-tour-btn{font:inherit;font-size:12.5px;font-weight:700;padding:8px 14px;border-radius:9px;cursor:pointer;",
@@ -460,6 +490,10 @@
     var last = state.i === STEPS.length - 1;
     var card = state.els.card;
     while (card.firstChild) card.removeChild(card.firstChild);
+
+    var bar = el("div", "t58-tour-bar");
+    bar.style.width = ((state.i + 1) / STEPS.length * 100) + "%";
+    card.appendChild(bar);
 
     var top = el("div", "t58-tour-top");
     top.appendChild(el("span", "t58-tour-step", "Step " + (state.i + 1) + " of " + STEPS.length));

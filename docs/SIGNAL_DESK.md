@@ -3,6 +3,12 @@
 Alpha Futures, Apex, Take Profit Trader, Leeloo and Top One Futures ban automated order placement. T58 sends them no orders.
 The bot works out the trade, you place it yourself, and your fills are tracked.
 
+## Try it with no setup
+
+Signal Desk > put a bot on the desk > **Start**. With no price feed yet it offers **Practice mode**: free CME data about 10 minutes late.
+Practice tickets are labelled, send no phone alerts and are kept out of the journal and the learning. **Do not trade them.**
+The free source is unofficial and can refuse or change; TradingView alerts (below) are the live feed.
+
 ## Setup (once)
 
 1. **Phone**: open Workspace > Mobile Access on the computer and follow it (Tailscale). Turn on HTTPS there, then install the app on the phone.
@@ -10,16 +16,29 @@ The bot works out the trade, you place it yourself, and your fills are tracked.
 3. **Public address**: open Deploy > Webhook Relay and start the tunnel (TradingView has to reach your computer).
 4. **Price feed**: Signal Desk > Price feed. In TradingView, on a 1-minute chart of MNQ1!, MES1! and MGC1!, create an alert with
    "Once Per Bar Close", paste the webhook URL and the alert message. Needs a TradingView plan with webhooks and real-time CME data.
-5. **History**: export chart data from TradingView (1-minute, and daily) and upload it under "Warm-up history". A strategy stays idle until it
+5. **History**: press **Load history automatically** (free), or export chart data from TradingView (1-minute, and daily) and upload it under "Warm-up history". A strategy stays idle until it
    has at least 60% of the history it was tested with. The long ones need 200 days (gold) and 500 days (Context Drive Long) of daily bars.
 6. **Each account**: Put the bot on the desk, pick the plan, type the balance and loss floor from your firm's dashboard, press Start.
 
 ## Each trade
 
+- A waiting ticket says **Still good**, **Too late, skip it** or **Do not enter**, from the newest price.
+- A gold **ACT NOW** bar appears on every T58 page while a ticket waits.
+- **Set platform link** adds an "Open my platform" button. T58 stores only the web address, never your login. **Keep screen on** stops a phone sleeping.
+
 - A ticket shows side, size, entry, the worst price worth chasing, stop and target. Place it with a bracket in your platform.
 - Tap **I am in** with your fill price. When the ticket says **GET OUT**, close it and log the exit (or type the P&L the platform shows).
 - Did not take it? Press **I did not take it**, so the account and the statistics stay true.
 - If the balance drifts from the firm's dashboard, press **Match my account**.
+
+## Automatic, signals, or both (per bot)
+
+| You want | Do this |
+| --- | --- |
+| Automatic orders (firms that allow bots) | Trading Bots > Settings > Where it trades: your broker account |
+| Automatic orders plus a message on each entry and exit | The same, and tick **Also message me** |
+| Signals you place yourself | Put the bot on the Signal Desk |
+| One bot automatic and also by hand elsewhere | Duplicate the bot: one copy on the broker account, one on the desk |
 
 ## Limits
 

@@ -11880,6 +11880,28 @@ def deploy_live_status():
         })
 
 
+def _bot_pnl_rows() -> list:
+    """Trading bots running right now (replays excluded), so their P&L follows you to every page and to the phone."""
+    from app.bots import runner, store
+    rows = []
+    if not any(t.is_alive() for t in list(runner._THREADS.values())):    # nothing running: do not touch the database on every page's poll
+        return rows
+    for rec in store.read_bots():
+        cfg, rt = rec["config"], rec["runtime"]
+        if rt.get("mode") == "simulation" or not runner.is_running(cfg["id"]):
+            continue
+        st, venue = rt.get("state") or {}, (cfg.get("account") or {}).get("venue")
+        bal, eq, start = st.get("balance"), st.get("equity"), st.get("start_balance")
+        floating = (eq - bal) if (bal is not None and eq is not None) else None
+        rows.append({
+            "kind": "live" if venue == "broker" else "bot", "label": f"{'Practice' if (cfg.get('account') or {}).get('feed') == 'delayed' else 'Bot'} \u00b7 {cfg.get('name')}", "href": "/trading-bots/signal-desk" if venue == "signal" else "/trading-bots",
+            "running": True, "connected": rt.get("data_status", "ok") == "ok", "balance": bal, "equity": eq if eq is not None else bal,
+            "floating": floating, "net_pnl": (bal - start) if (bal is not None and start is not None) else 0.0,
+            "n_trades_closed": rt.get("trades_total", 0), "win_rate": None, "halted_reason": None, "alert": None, "drift_flag": None,
+        })
+    return rows
+
+
 def _pnl_row(kind: str, label: str, s) -> dict:
     bal, eq = s.balance, s.equity
     floating = (eq - bal) if (bal is not None and eq is not None) else None
@@ -12054,7 +12076,16 @@ def api_live_pnl():
         sess = _FORWARD_TEST_SESSION["session"]
         if sess is not None and (sess.status.running or sess.status.halted_reason):
             rows.append(_pnl_row("demo", "Demo forward test", sess.status))
-    return jsonify({"sessions": rows})
+    payload = {"sessions": rows}
+    try:                                                    # bots and signal tickets are extras: the widget still works if either fails
+        rows.extend(_bot_pnl_rows())
+        from app.bots.signal_desk import pending_summary
+        signals = pending_summary()
+        if signals["count"]:
+            payload["signals"] = signals
+    except Exception:  # noqa: BLE001
+        pass
+    return jsonify(payload)
 
 
 @app.route("/api/data-pack")

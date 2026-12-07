@@ -793,6 +793,7 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
         signal = cfg.account.venue == "signal"
         if signal:
             venue.bind(cfg)
+            venue.practice = bool(getattr(adapter, "delayed", False))
             cfg.flatten_hhmm_et = _desk_flatten_time(cfg)
         if hasattr(venue, "symbol_map"):
             venue.symbol_map = {sym: _broker_symbol(cfg, sym) for sym in bot_symbols(cfg)}
@@ -848,6 +849,7 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
         _persist(bot_id, cfg, rt, trades, events)      # the pages show "armed" at once, not only after the first new bar
         outage_since: Optional[float] = None
         outage_flat = False
+        alerts = TradeAlerts(cfg, eng, trades) if (cfg.account.venue == "broker" and cfg.alerts) else None
         last_fetch_minute: Optional[int] = None
         next_fetch = 0.0
         while not stop.is_set() and rt.status == "running":
@@ -862,6 +864,8 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                 eng.on_clock(pd.Timestamp.now(tz="UTC"))
             except Exception as e:  # noqa: BLE001
                 events.append({"t": now_iso(), "kind": "error", "text": f"clock step failed: {type(e).__name__}: {e}"})
+            if alerts is not None:
+                alerts.check()
             if rt.status != "running":
                 break
             if now >= next_fetch:
@@ -940,6 +944,8 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                     eng.on_bars(t, merged[t])
                     if (len(trades), tuple(sorted((x.symbol, x.ticket) for x in eng.open_positions()))) != before:
                         _persist(bot_id, cfg, rt, trades, events)      # a fill or a close hits the database at once, not at the end of the poll
+                    if alerts is not None:
+                        alerts.check()
                     if rt.status != "running":
                         break
                 if merged:
@@ -975,6 +981,43 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                 pass
     finally:
         _persist(bot_id, cfg, rt, trades, events)
+
+
+class TradeAlerts:
+    """"Auto trade AND tell me": a message for every position a broker bot opens or closes. Read-only: it can never place or change an order."""
+
+    def __init__(self, cfg: BotConfig, eng, trades: list):
+        self.cfg, self.eng, self.trades = cfg, eng, trades
+        self._open = self._positions()
+        self._done = {self._key(r) for r in trades}           # what happened before this start is old news
+
+    @staticmethod
+    def _key(row: dict) -> tuple:
+        return (row.get("leg"), row.get("entry_time"), row.get("exit_time"))
+
+    def _positions(self) -> dict:
+        return {(p.symbol, p.leg, p.entry_time): p for p in self.eng.open_positions()}
+
+    def _send(self, title: str, text: str) -> None:
+        try:
+            from app.web.notifications import send_alert
+            send_alert(f"{self.cfg.name}: {title}", text)
+        except Exception:  # noqa: BLE001 -- an alert channel problem must never stop the bot
+            pass
+
+    def check(self) -> None:
+        now = self._positions()
+        for k, p in now.items():
+            if k not in self._open:
+                self._send("BOT ENTERED", f"{'LONG' if p.direction > 0 else 'SHORT'} {p.qty} {p.kind} {p.symbol} at {p.entry_price:,.2f}, "
+                                          f"stop {p.stop_price:,.2f}. Placed automatically: do not enter it again by hand.")
+        self._open = now
+        for row in self.trades[-20:]:
+            k = self._key(row)
+            if k not in self._done:
+                self._done.add(k)
+                self._send("BOT EXITED", f"{row.get('leg')}: {row.get('side')} closed at {row.get('exit')}, "
+                                         f"P&L ${float(row.get('pnl') or 0):+,.2f} ({row.get('reason', '')}).")
 
 
 def _quietly(fn, *args) -> None:
@@ -1182,8 +1225,11 @@ def resume_bots(adapter_builder=None, *, live_enabled=None) -> dict:
 
 
 def desk_feed(cfg: BotConfig, adapter_builder=None):
-    """The read-only price source of a signal-desk bot: pushed bars, or a saved broker account used for data only."""
+    """The read-only price source of a signal-desk bot: pushed bars, a saved broker account used for data only, or free delayed data (practice)."""
     from app.bots.price_push import PushFeed
+    if cfg.account.feed == "delayed":
+        from app.bots.free_feed import DelayedFeed
+        return DelayedFeed()
     if not cfg.account.feed or cfg.account.feed == "push":
         return PushFeed()
     return (adapter_builder or _default_adapter_builder)(cfg.account.feed)

@@ -292,10 +292,13 @@ class CTraderBrokerAdapter(BrokerAdapter):
 
     def get_open_positions(self, symbol: Optional[str] = None) -> list[OpenPosition]:
         try:
-            raw = self._reconcile()
-            self._ensure_symbol_cache()
+            return self.get_open_positions_strict(symbol)
         except Exception:
             return []
+
+    def get_open_positions_strict(self, symbol: Optional[str] = None) -> list[OpenPosition]:
+        raw = self._reconcile()
+        self._ensure_symbol_cache()
         out = []
         for pos in raw:
             sid = int(pos.tradeData.symbolId)

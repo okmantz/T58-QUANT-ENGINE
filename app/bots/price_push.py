@@ -173,6 +173,41 @@ def import_csv_text(symbol: str, text: str) -> dict:
     return {"symbol": sym, "tf": tf, "rows": len(rows)}
 
 
+def add_history(symbol: str, tf: int, df: pd.DataFrame) -> int:
+    """Add warm-up bars from another source. A bar already stored (a real TradingView bar or your own upload) is kept as it is."""
+    sym = normalize_symbol(symbol)
+    if sym is None or tf not in (1, 1440) or df is None or not len(df):
+        return 0
+    rows = []
+    for r in df.itertuples():
+        try:
+            rows.append(_row(sym, tf, int(pd.Timestamp(r.timestamp).timestamp()), r.open, r.high, r.low, r.close, r.volume))
+        except ValueError:
+            continue
+    with _LOCK:
+        cx = _connect()
+        try:
+            before = cx.total_changes
+            with cx:
+                cx.executemany("INSERT OR IGNORE INTO bars(symbol, tf, ts, o, h, l, c, v) VALUES(?,?,?,?,?,?,?,?)", rows)
+            return cx.total_changes - before
+        finally:
+            cx.close()
+
+
+def last_price(symbol: str) -> Optional[tuple]:
+    """(close, age in seconds) of the newest stored 1-minute bar, or None."""
+    sym = normalize_symbol(symbol)
+    if sym is None:
+        return None
+    cx = _connect()
+    try:
+        row = cx.execute("SELECT ts, c FROM bars WHERE symbol=? AND tf=1 ORDER BY ts DESC LIMIT 1", (sym,)).fetchone()
+    finally:
+        cx.close()
+    return None if row is None else (float(row[1]), max(int(time.time() - row[0] - 60), 0))
+
+
 def _frame(sym: str, tf: int, count: int) -> pd.DataFrame:
     cx = _connect()
     try:

@@ -80,6 +80,29 @@ class DXtradeBrokerAdapter(BrokerAdapter):
             balance=summary.get("balance"), equity=summary.get("equity"), currency=summary.get("currency"),
         )
 
+    def _request(self, method: str, path: str, **kw):
+        """One authenticated call. A DXtrade session token expires: on a 401 / 403 log in again once and repeat, so a bot does not go blind mid-day."""
+        url = f"{self.base_url}{path}"
+        resp = getattr(self._session, method)(url, **kw)
+        if getattr(resp, "status_code", 200) in (401, 403) and self.connect_session():
+            resp = getattr(self._session, method)(url, **kw)
+        return resp
+
+    def connect_session(self) -> bool:
+        """Log in and store the session token (no account lookup)."""
+        try:
+            resp = self._session.post(f"{self.base_url}/login", json={
+                "username": self.username, "domain": self.domain, "password": self.password}, timeout=15)
+            data = resp.json()
+            token = data.get("sessionToken") or data.get("token") or resp.headers.get("Authorization")
+        except Exception:  # noqa: BLE001
+            return False
+        if not token:
+            return False
+        self.token = token
+        self._session.headers.update({"Authorization": f"DXAPI {token}"})
+        return True
+
     def disconnect(self) -> None:
         self.token = None
         self._session.headers.pop("Authorization", None)
@@ -88,7 +111,7 @@ class DXtradeBrokerAdapter(BrokerAdapter):
         if not self.token:
             return False
         try:
-            r = self._session.get(f"{self.base_url}/accounts/{self.account_id}", timeout=10)
+            r = self._request("get", f"/accounts/{self.account_id}", timeout=10)
             return r.status_code == 200
         except Exception:
             return False
@@ -97,7 +120,7 @@ class DXtradeBrokerAdapter(BrokerAdapter):
         if not self.token:
             return None
         try:
-            acc = self._session.get(f"{self.base_url}/accounts/{self.account_id}", timeout=15).json()
+            acc = self._request("get", f"/accounts/{self.account_id}", timeout=15).json()
             return {
                 "login": self.account_id, "server": self.base_url,
                 "balance": acc.get("balance"), "equity": acc.get("equity", acc.get("balance")),
@@ -110,7 +133,7 @@ class DXtradeBrokerAdapter(BrokerAdapter):
         resolution = _RESOLUTION_MAP.get(timeframe_minutes)
         if resolution is None:
             raise ValueError(f"Unsupported timeframe: {timeframe_minutes} minutes. Supported: {sorted(_RESOLUTION_MAP)}.")
-        resp = self._session.get(f"{self.base_url}/marketdata/{symbol}/candles", params={
+        resp = self._request("get", f"/marketdata/{symbol}/candles", params={
             "resolution": resolution, "count": count + 1,
         }, timeout=20)
         data = resp.json()
@@ -125,10 +148,19 @@ class DXtradeBrokerAdapter(BrokerAdapter):
 
     def get_open_positions(self, symbol: Optional[str] = None) -> list[OpenPosition]:
         try:
-            resp = self._session.get(f"{self.base_url}/accounts/{self.account_id}/positions", timeout=15).json()
-            positions = resp.get("positions", resp) if isinstance(resp, dict) else resp
+            return self.get_open_positions_strict(symbol)
         except Exception:
             return []
+
+    def get_open_positions_strict(self, symbol: Optional[str] = None) -> list[OpenPosition]:
+        r = self._request("get", f"/accounts/{self.account_id}/positions", timeout=15)
+        status = getattr(r, "status_code", 200)
+        if isinstance(status, int) and status >= 400:
+            raise RuntimeError(f"DXtrade positions unavailable (HTTP {status})")
+        resp = r.json()
+        positions = resp.get("positions") if isinstance(resp, dict) else resp
+        if not isinstance(positions, list):
+            raise RuntimeError("DXtrade position list unavailable")
         out = []
         for p in positions:
             sym = p.get("symbol") or p.get("instrument")
@@ -178,7 +210,7 @@ class DXtradeBrokerAdapter(BrokerAdapter):
                 body["stopLoss"] = sl_price
             if tp_price:
                 body["takeProfit"] = tp_price
-            resp = self._session.post(f"{self.base_url}/orders", json=body, timeout=20)
+            resp = self._request("post", "/orders", json=body, timeout=20)
             data = resp.json()
             if resp.status_code >= 400:
                 return OrderResult(ok=False, message=str(data))
@@ -188,7 +220,7 @@ class DXtradeBrokerAdapter(BrokerAdapter):
 
     def close_position(self, ticket: str, comment: str = "T58 Live close") -> OrderResult:
         try:
-            resp = self._session.post(f"{self.base_url}/positions/{ticket}/close", json={"comment": comment}, timeout=20)
+            resp = self._request("post", f"/positions/{ticket}/close", json={"comment": comment}, timeout=20)
             if resp.status_code >= 400:
                 return OrderResult(ok=False, message=resp.text)
             return OrderResult(ok=True, message="Closed.", ticket=ticket)
@@ -213,7 +245,7 @@ class DXtradeBrokerAdapter(BrokerAdapter):
                 body["stopLoss"] = sl_price
             if tp_price:
                 body["takeProfit"] = tp_price
-            resp = self._session.post(f"{self.base_url}/orders", json=body, timeout=20)
+            resp = self._request("post", "/orders", json=body, timeout=20)
             data = resp.json()
             if resp.status_code >= 400:
                 return OrderResult(ok=False, message=str(data))
@@ -231,7 +263,7 @@ class DXtradeBrokerAdapter(BrokerAdapter):
 
     def cancel_order(self, order_id: str) -> OrderResult:
         try:
-            resp = self._session.delete(f"{self.base_url}/orders/{order_id}", timeout=20)
+            resp = self._request("delete", f"/orders/{order_id}", timeout=20)
             if resp.status_code >= 400:
                 return OrderResult(ok=False, message=resp.text)
             return OrderResult(ok=True, message="Cancelled.", ticket=str(order_id))
@@ -242,7 +274,7 @@ class DXtradeBrokerAdapter(BrokerAdapter):
         body = {k: v for k, v in {"limitPrice": price, "stopPrice": stop_price, "quantity": volume, "stopLoss": sl_price, "takeProfit": tp_price}.items()
                 if v is not None}
         try:
-            resp = self._session.put(f"{self.base_url}/orders/{order_id}", json=body, timeout=20)
+            resp = self._request("put", f"/orders/{order_id}", json=body, timeout=20)
             if resp.status_code >= 400:
                 return OrderResult(ok=False, message=resp.text)
             return OrderResult(ok=True, message="Modified.", ticket=str(order_id))
@@ -251,7 +283,7 @@ class DXtradeBrokerAdapter(BrokerAdapter):
 
     def get_pending_orders(self, symbol=None) -> list[PendingOrder]:
         try:
-            resp = self._session.get(f"{self.base_url}/accounts/{self.account_id}/orders", timeout=15).json()
+            resp = self._request("get", f"/accounts/{self.account_id}/orders", timeout=15).json()
             rows = resp.get("orders", resp) if isinstance(resp, dict) else resp
         except Exception:  # noqa: BLE001
             return []

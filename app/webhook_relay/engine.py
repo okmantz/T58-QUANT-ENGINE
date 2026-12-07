@@ -21,6 +21,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+from app.live_deploy.broker_base import open_positions_strict
 from app.webhook_relay import journal
 from app.webhook_relay.config import RelayConfig, root_symbol
 from app.webhook_relay.paper import PaperLedger
@@ -194,7 +195,7 @@ def _broker_leg(relay: RelayConfig, root: str, target: str, qty: float, alert_pr
             _drop_adapter(account.id)
             return {"state": "failed", "ok": False, "message": f"Broker connection failed: {conn.message}"}
         orders: list[str] = []
-        positions = [p for p in adapter.get_open_positions(symbol)]
+        positions = open_positions_strict(adapter, symbol)
         want = {"long": 1, "short": -1}.get(target, 0)
 
         def close(p, why: str) -> bool:

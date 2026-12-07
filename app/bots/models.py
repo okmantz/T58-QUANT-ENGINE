@@ -64,6 +64,7 @@ class BotConfig:
     legs: list = field(default_factory=list)       # list[BotLeg]
     governor: dict = field(default_factory=dict)   # GovernorConfig.to_dict()
     account: AccountLink = field(default_factory=AccountLink)
+    alerts: bool = False                           # broker bots: also message me on every automatic entry and exit
     daily_loss_cap_pct_of_soft: float = 40.0       # combined day stop across legs, % of the soft daily limit
     flatten_hhmm_et: str = "16:45"                 # flat by this time (Lucid-style 4:45 pm ET / 15:45 CT) ...
     reopen_hhmm_et: str = "18:00"                  # ... and no new entries until the Globex session reopens

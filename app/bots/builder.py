@@ -501,6 +501,7 @@ def build_config(payload: dict, *, existing: Optional[BotConfig] = None) -> tupl
         tagline=str(p.get("tagline") or (existing.tagline if existing else "") or SPECS[goal].question)[:140],
         description=str(p.get("description") or (existing.description if existing else "") or "")[:400],
         preset_key=(existing.preset_key if existing else ""), legs=legs, governor=gov.to_dict(), account=a,
+        alerts=(existing.alerts if existing else False),
         daily_loss_cap_pct_of_soft=day_cap, flatten_hhmm_et=flat, reopen_hhmm_et=reopen, max_trades_per_day=max_trades,
         created_at=(existing.created_at if existing else BotConfig().created_at))
     return cfg, errors, warnings

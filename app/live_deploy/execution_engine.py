@@ -48,7 +48,7 @@ import pandas as pd
 from app.backtest.execution import DEFAULT_STOP_PCT_OF_PRICE
 from app.backtest.risk import RiskConfig
 from app.forward_test.journal import ForwardTestJournal
-from app.live_deploy.broker_base import BrokerAdapter
+from app.live_deploy.broker_base import BrokerAdapter, open_positions_strict
 from app.prop.simulator import PropRules
 from app.strategy.base import Strategy
 
@@ -362,7 +362,7 @@ class LiveExecutionSession:
 
     def _reconcile_existing_position(self) -> None:
         try:
-            positions = self.broker.get_open_positions(self.cfg.symbol)
+            positions = open_positions_strict(self.broker, self.cfg.symbol)
         except Exception as exc:  # noqa: BLE001
             self._log("warn", f"Could not check for existing open positions: {exc}")
             return
@@ -403,9 +403,10 @@ class LiveExecutionSession:
         if getattr(self.cfg.prop_rules, "hedging_allowed", True):
             return False
         try:
-            existing = self.broker.get_open_positions()
-        except Exception:
-            return False
+            existing = open_positions_strict(self.broker)
+        except Exception as exc:  # noqa: BLE001
+            self._log("warn", f"Could not read positions for the no-hedging check, so no entry: {exc}")
+            return True
         return any(p.direction != signal for p in existing)
 
     def _weekend_guard_active(self, ts: pd.Timestamp) -> bool:
@@ -510,6 +511,7 @@ class LiveExecutionSession:
             results = self.broker.close_all()  # account-wide: on a safety halt, flatten everything
         except Exception as exc:  # noqa: BLE001
             self._log("error", f"Emergency flatten failed: {exc}")
+            reason = f"{reason} -- THE FLATTEN FAILED: check your platform and close positions yourself."
             results = []
         for r in results or []:
             self._log("info" if r.ok else "error", f"Emergency flatten: {r.message}")
@@ -681,7 +683,7 @@ class LiveExecutionSession:
             return False
         try:
             ts = pd.Timestamp.now(tz="UTC")
-            open_pos = self.broker.get_open_positions(self.cfg.symbol) if self.status.open_position_ticket is not None else []
+            open_pos = open_positions_strict(self.broker, self.cfg.symbol) if self.status.open_position_ticket is not None else []
             n_open = float(sum(getattr(p, "volume", 1.0) or 1.0 for p in open_pos))
             rep = self._guardian.update(self.status.balance, self.status.equity, ts, open_contracts=n_open,
                                         traded_today=self._daily_realized_pnl != 0.0 or bool(open_pos))
@@ -842,7 +844,11 @@ class LiveExecutionSession:
         ticket = self.status.open_position_ticket
         if ticket is None:
             return
-        still_open = any(p.ticket == ticket for p in self.broker.get_open_positions(self.cfg.symbol))
+        try:
+            still_open = any(p.ticket == ticket for p in open_positions_strict(self.broker, self.cfg.symbol))
+        except Exception as exc:  # noqa: BLE001 -- unreadable is not closed
+            self._log("warn", f"Could not read positions; keeping ticket {ticket} as open: {exc}")
+            return
         if still_open:
             return
         self._finalize_closed_trade(exit_price=None)

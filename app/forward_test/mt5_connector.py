@@ -742,8 +742,20 @@ class MT5Connector:
             return None
         return df["timestamp"].iloc[-1]
 
+    def get_open_positions_strict(self, symbol: Optional[str] = None) -> list[OpenPosition]:
+        """MT5 answers None when the read failed and an empty tuple when flat: keep the two apart."""
+        positions = mt5.positions_get(symbol=symbol) if symbol else mt5.positions_get()
+        if positions is None:
+            err = getattr(mt5, "last_error", lambda: "unknown error")()
+            raise RuntimeError(f"MT5 could not read positions: {err}")
+        return self._to_positions(positions)
+
     def get_open_positions(self, symbol: Optional[str] = None) -> list[OpenPosition]:
         positions = mt5.positions_get(symbol=symbol) if symbol else mt5.positions_get()
+        return self._to_positions(positions)
+
+    @staticmethod
+    def _to_positions(positions) -> list[OpenPosition]:
         out: list[OpenPosition] = []
         if not positions:
             return out

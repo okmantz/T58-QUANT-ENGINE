@@ -436,8 +436,15 @@ class BrokerVenue(Venue):
 
     def flatten_all(self) -> None:
         for root in self.roots():
+            for attempt in range(3):                     # a read that fails must not pass for "nothing to close"
+                try:
+                    self.adapter.close_all(root)
+                    break
+                except Exception as exc:  # noqa: BLE001
+                    self.last_error = f"flatten {root} failed: {exc}"
+                    if attempt < 2:
+                        self._sleep(self.confirm_delay)
             try:
-                self.adapter.close_all(root)
                 self.adapter.cancel_all_orders(root)
             except Exception:  # noqa: BLE001
                 continue

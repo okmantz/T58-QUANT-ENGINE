@@ -95,13 +95,13 @@
 
   {#- Sidebar v10 ("one glance"): five collapsible headers, all folded on first load. A header opens by itself only when the page you are on lives inside it
       (and never on the Dashboard, so a fresh start shows just the five headers). Every page that used to be in the sidebar is still here, one click deeper. -#}
-  {% set ws_pages       = ['dashboard', 'ai_assistant', 'global_events', 'journal', 'runs', 'mobile_access', 'signal_desk'] %}
+  {% set ws_pages       = ['dashboard', 'ai_assistant', 'global_events', 'journal', 'runs', 'mobile_access', 'signal_desk', 'trading_bots'] %}
   {% set create_pages   = ['market_lab', 'objective_lab', 'generate_strategies', 'research', 'research_loop', 'discover', 'overnight_autopilot', 'discovery_engine', 'start_here_create'] %}
   {% set test_pages     = ['run', 'payout_probability', 'full_pipeline', 'payout_planner'] %}
   {% set optimize_pages = ['optimize_hub', 'optimize_simple', 'rescue', 'multi_market', 'refine', 'quick_optimize', 'multi_objective', 'risk_sweep', 'cross_instrument'] %}
   {% set validate_pages = ['validate_hub', 'validate_simple', 'wfo', 'wfga', 'cpcv', 'pbo', 'sensitivity', 'parameter_robustness', 'regime_matrix'] %}
   {% set champion_pages = ['champion_simple', 'family_diversity', 'ensemble', 'portfolio', 'universe', 'compare'] %}
-  {% set deploy_pages   = ['forward_test', 'deploy_live', 'live_market', 'replay', 'webhook_relay', 'demo_account', 'trading_bots', 'start_here_deployment'] %}
+  {% set deploy_pages   = ['forward_test', 'deploy_live', 'live_market', 'replay', 'webhook_relay', 'demo_account', 'start_here_deployment'] %}
   {% set lab_pages      = create_pages + test_pages + optimize_pages + validate_pages + champion_pages + deploy_pages + ['library_research', 'graveyard', 'start_here_graveyard', 'strategy_library'] %}
   {% set quant_pages    = ['quant_lab', 'research_labs', 'options_outlook', 'hedge_fund', 'investing'] %}
   {% set prop_pages     = ['mission', 'guardian', 'accounts', 'buy_challenge', 'research_integrity'] %}
@@ -115,6 +115,15 @@
       <a href="/dashboard" class="t58-nav-item {{ 'active' if active_page == 'dashboard' else '' }}">
         <span class="t58-nav-icon"><svg class="lu"><use href="#lu-layout-dashboard"/></svg></span><span class="label">Dashboard</span>
       </a>
+      <a href="/trading-bots" class="t58-nav-item {{ 'active' if active_page == 'trading_bots' else '' }}">
+        <span class="t58-nav-icon"><svg class="lu"><use href="#lu-bot"/></svg></span><span class="label">Trading Bots</span>
+      </a>
+      <a href="/trading-bots/signal-desk" class="t58-nav-item {{ 'active' if active_page == 'signal_desk' else '' }}">
+        <span class="t58-nav-icon"><svg class="lu"><use href="#lu-play"/></svg></span><span class="label">Signal Desk</span>
+      </a>
+      <a href="/mobile-access" class="t58-nav-item {{ 'active' if active_page == 'mobile_access' else '' }}">
+        <span class="t58-nav-icon"><svg class="lu"><use href="#lu-smartphone"/></svg></span><span class="label">Mobile Access</span>
+      </a>
       <a href="/assistant" class="t58-nav-item {{ 'active' if active_page == 'ai_assistant' else '' }}">
         <span class="t58-nav-icon"><svg class="lu"><use href="#lu-bot"/></svg></span><span class="label">AI Assistant</span>
       </a>
@@ -126,12 +135,6 @@
       </a>
       <a href="/runs" class="t58-nav-item {{ 'active' if active_page == 'runs' else '' }}">
         <span class="t58-nav-icon"><svg class="lu"><use href="#lu-play"/></svg></span><span class="label">Runs</span>
-      </a>
-      <a href="/trading-bots/signal-desk" class="t58-nav-item {{ 'active' if active_page == 'signal_desk' else '' }}">
-        <span class="t58-nav-icon"><svg class="lu"><use href="#lu-bot"/></svg></span><span class="label">Signal Desk</span>
-      </a>
-      <a href="/mobile-access" class="t58-nav-item {{ 'active' if active_page == 'mobile_access' else '' }}">
-        <span class="t58-nav-icon"><svg class="lu"><use href="#lu-smartphone"/></svg></span><span class="label">Mobile Access</span>
       </a>
     </div>
   </details>

@@ -214,7 +214,7 @@ class ForwardTestSession:
         """Adopt whatever MT5 says is actually open, rather than assuming
         flat -- important after an app restart mid-position."""
         try:
-            positions = self.connector.get_open_positions(self.cfg.symbol)
+            positions = getattr(self.connector, "get_open_positions_strict", self.connector.get_open_positions)(self.cfg.symbol)
         except Exception as exc:  # noqa: BLE001
             self._log("warn", f"Could not check for existing open positions: {exc}")
             return
@@ -492,7 +492,12 @@ class ForwardTestSession:
         ticket = self.status.open_position_ticket
         if ticket is None:
             return
-        still_open = any(p.ticket == ticket for p in self.connector.get_open_positions(self.cfg.symbol))
+        read = getattr(self.connector, "get_open_positions_strict", self.connector.get_open_positions)
+        try:
+            still_open = any(p.ticket == ticket for p in read(self.cfg.symbol))
+        except Exception as exc:  # noqa: BLE001 -- unreadable is not closed
+            self._log("warn", f"Could not read positions; keeping ticket {ticket} as open: {exc}")
+            return
         if still_open:
             return
         realized = self._broker_realized(ticket)

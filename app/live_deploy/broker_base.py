@@ -30,6 +30,8 @@ funded account) is worse than an honest "not yet battle-tested" label.
 """
 from __future__ import annotations
 
+import time
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Optional
@@ -98,6 +100,12 @@ ORDER_TYPES = ("market", "limit", "stop", "stop_limit")
 def not_supported(platform: str, what: str) -> "OrderResult":
     """The honest answer of an adapter that has no implementation of ``what`` yet. Never raises, never pretends."""
     return OrderResult(ok=False, message=f"{platform} adapter does not support {what} yet. Use a market order, or a platform that does.")
+
+
+def open_positions_strict(broker, symbol: Optional[str] = None) -> list:
+    """``broker.get_open_positions_strict`` when it has one (every real adapter does), else the plain read."""
+    fn = getattr(broker, "get_open_positions_strict", None) or broker.get_open_positions
+    return list(fn(symbol) if symbol is not None else fn())
 
 
 class BrokerAdapter(ABC):
@@ -185,8 +193,23 @@ class BrokerAdapter(ABC):
     @abstractmethod
     def close_position(self, ticket: str, comment: str = "T58 Live close") -> OrderResult: ...
 
+    def get_open_positions_strict(self, symbol: Optional[str] = None) -> list[OpenPosition]:
+        """Like ``get_open_positions`` but a read that FAILED raises instead of returning [].
+
+        Every adapter that can fail a read overrides this. Anything that decides "the position is gone" or "it is safe to open" must use it:
+        an outage or an expired login must never look like a flat account."""
+        return self.get_open_positions(symbol)
+
     def close_all(self, symbol: Optional[str] = None) -> list[OrderResult]:
-        return [self.close_position(p.ticket) for p in self.get_open_positions(symbol)]
+        for attempt in range(3):                       # a flatten is urgent: ride out a brief read failure before giving up loudly
+            try:
+                positions = open_positions_strict(self, symbol)
+                break
+            except Exception:  # noqa: BLE001
+                if attempt == 2:
+                    raise
+                time.sleep(0.5)
+        return [self.close_position(p.ticket) for p in positions]
 
     @abstractmethod
     def to_broker_qty(

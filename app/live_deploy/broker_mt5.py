@@ -54,12 +54,19 @@ class MT5BrokerAdapter(BrokerAdapter):
         return self._conn.fetch_completed_bars(symbol, timeframe_minutes, count)
 
     def get_open_positions(self, symbol: Optional[str] = None) -> list[OpenPosition]:
+        return self._positions(self._conn.get_open_positions, symbol)
+
+    def get_open_positions_strict(self, symbol: Optional[str] = None) -> list[OpenPosition]:
+        return self._positions(getattr(self._conn, "get_open_positions_strict", self._conn.get_open_positions), symbol)
+
+    @staticmethod
+    def _positions(read, symbol) -> list[OpenPosition]:
         return [
             OpenPosition(
                 ticket=str(p.ticket), symbol=p.symbol, direction=p.direction, volume=p.volume,
                 open_price=p.open_price, sl=p.sl, tp=p.tp, open_time=p.open_time, profit=p.profit,
             )
-            for p in self._conn.get_open_positions(symbol)
+            for p in read(symbol)
         ]
 
     def to_broker_qty(

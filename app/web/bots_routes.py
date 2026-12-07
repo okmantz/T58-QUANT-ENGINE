@@ -339,6 +339,8 @@ def api_settings(bot_id):
                 kw[k] = _clamp(b[k], lo, hi)
             except (TypeError, ValueError):
                 return jsonify({"ok": False, "error": f"{k} must be a number."}), 400
+    if "alerts" in b:
+        cfg.alerts = bool(b["alerts"])
     if "compounding" in b:
         kw["compounding"] = bool(b["compounding"])
     cfg.governor = gov.with_(**kw).to_dict()

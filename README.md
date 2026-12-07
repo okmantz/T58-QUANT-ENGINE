@@ -49,6 +49,9 @@ Everything stays on your computer.
 `T58-Quant-Engine.exe` (keep `_internal` beside it). Market data is a separate download (**Actions → build-data-pack →
 T58-Market-Data**); extract it next to the `.exe`. Tagged releases (`v*`) attach the app zip, data zip and `.sha256` files directly.
 
+**Trading bots, the Signal Desk and phone access are in the web app,** not in this window: use `launchers\run_web.bat` below, or the
+**T58-Web-App-Windows** download from **Actions → web-cross-platform**.
+
 **Web app, any OS (Python 3.10+):**
 
 | OS | Start it |

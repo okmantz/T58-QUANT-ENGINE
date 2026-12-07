@@ -6,7 +6,8 @@
 {% include '_head_common.html' %}
 {% include '_lifecycle_css.html' %}
 <style>
-  #t58-pc-launcher,#t58-pc-panel{display:none !important}   /* nothing may cover a trade ticket */
+  #t58-pc-launcher,#t58-pc-panel,#t58-journey{display:none !important}   /* nothing may cover a trade ticket */
+  #sd-open{display:inline-flex; align-items:center; text-decoration:none} #sd-open[hidden]{display:none}
   .sd-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:12px}
   .sd-card{border:1px solid var(--lc-border); border-radius:16px; padding:14px; min-width:0}
   .sd-card h3{margin:0 0 2px; font-size:16px}
@@ -39,7 +40,8 @@
 <div class="lc-crumb">Deploy · <b>Signal Desk</b></div>
 <h1 class="lc-title">Signal Desk</h1>
 <p class="lc-sub">For accounts where bots are banned (Alpha Futures and others). The bot decides, <b>you</b> place the trade in your firm's platform, then log your fill here. T58 sends no orders from this page.</p>
-<div class="sd-row"><button class="sd-btn" id="sd-sound" type="button">Turn on sound alerts</button><span class="sd-muted" id="sd-conn">Connecting…</span></div>
+<div class="sd-row"><button class="sd-btn" id="sd-sound" type="button">Turn on sound alerts</button><button class="sd-btn" id="sd-awake" type="button" hidden>Keep screen on</button><a class="sd-btn go" id="sd-open" target="_blank" rel="noopener noreferrer" hidden>Open my platform ↗</a><button class="sd-btn" id="sd-setlink" type="button">Set platform link</button><span class="sd-muted" id="sd-conn">Connecting…</span></div>
+<div class="sd-card" id="sd-guide"><b>Three steps</b><div class="sd-muted">1. <b>Put a bot on the desk</b> below and copy your balance and loss floor from your firm. 2. <b>Load history</b>, then connect the TradingView price alert (bottom of this page), or try <b>Practice mode</b> with no setup. 3. Press <b>Start</b>. When a ticket appears, place it in your platform and log your fill. You can sign in to your platform however you like: T58 never asks for that password.</div></div>
 
 <h2>Trades to act on</h2>
 <div class="sd-grid" id="sd-active"></div>
@@ -76,6 +78,7 @@
   <div class="sd-row"><button class="sd-btn" type="button" data-copy="sd-url">Copy URL</button><button class="sd-btn" type="button" data-copy="sd-msg">Copy message</button><button class="sd-btn" type="button" id="sd-newurl">New URL</button></div>
   <h3 style="margin-top:14px">Warm-up history</h3>
   <div class="sd-muted">A strategy waits until it has enough history. Upload a chart export (TradingView “Export chart data”): 1-minute bars, and daily bars for the long-lookback strategies.</div>
+  <div class="sd-row"><button class="sd-btn go" type="button" id="sd-auto">Load history automatically</button><span class="sd-muted">Free, no account needed. Bars already received from TradingView are kept.</span></div>
   <div class="sd-row"><select class="sd-in" id="sd-hsym"><option>NQ</option><option>ES</option><option>GC</option></select><input class="sd-in" type="file" id="sd-hfile" accept=".csv,text/csv"><button class="sd-btn" type="button" id="sd-hup">Upload</button></div>
 </div>
 <div id="sd-toast"></div>
@@ -113,15 +116,26 @@
     seen=now;
   }
   function needsAction(t){return t.status==='closing'||(t.status==='live'&&!t.skipped&&t.your_pnl==null)}
+  function entry_(t){return t.your_entry!=null}
   function ticketCard(t){
     var head=t.status==='closing'?'GET OUT · '+esc(t.contract):(t.side==='long'?'BUY ':'SELL ')+t.qty+' '+esc(t.contract);
     var body=t.status==='closing'
       ? '<div class="sd-levels">The bot closed this '+esc(t.side)+' at about <b>'+px(t.model_exit)+'</b> ('+esc(t.exit_reason)+'). Close yours now if it is still open, then log your exit.</div>'
       : '<div class="sd-levels">Entry near <b>'+px(t.model_entry)+'</b> · do not chase past <b>'+px(t.chase_limit)+'</b><br>Stop <b>'+px(t.stop)+'</b> ('+t.stop_points+' pts from entry)'+(t.target?'<br>Target <b>'+px(t.target)+'</b> ('+t.target_points+' pts)':'<br>No fixed target: wait for the exit call')+'<br>Risk '+money(t.risk)+'</div>';
     var entry=t.your_entry!=null;
+    if(t.practice) head='PRACTICE · '+head;
+    var mins=Math.max(0,Math.round((Date.now()-Date.parse(t.created))/60000));
+    var check='';
+    if(t.practice) check='<div class="sd-warn">Delayed prices. This is for learning the desk: <b>do not trade it</b>.</div>';
+    else if(t.status==='live'&&!entry_(t)){
+      if(t.entry_check==='ok') check='<div class="up"><b>Still good</b> · price now '+px(t.last_price)+'</div>';
+      else if(t.entry_check==='late') check='<div class="sd-warn"><b>Too late, skip it.</b> Price is '+px(t.last_price)+', past the do-not-chase level.</div>';
+      else if(t.entry_check==='stopped') check='<div class="sd-warn"><b>Do not enter.</b> Price is '+px(t.last_price)+', already beyond the stop.</div>';
+      else check='<div class="sd-warn">No current price: check your chart before entering.</div>';
+    }
     return '<div class="sd-ticket '+(t.status==='closing'?'closing':t.side)+'" data-id="'+esc(t.id)+'">'+
-      '<div class="sd-muted">'+esc(t.bot_name)+' · '+esc(t.account)+' · '+esc(t.leg)+' · '+esc(String(t.signal_time).slice(11,16))+' UTC</div>'+
-      '<div class="sd-call">'+head+'</div>'+body+
+      '<div class="sd-muted">'+esc(t.bot_name)+' · '+esc(t.account)+' · '+esc(t.leg)+' · '+esc(String(t.signal_time).slice(11,16))+' UTC'+(isNaN(mins)?'':' · '+(mins<1?'just now':mins+' min ago'))+'</div>'+
+      '<div class="sd-call">'+head+'</div>'+check+body+
       (entry?'<div class="sd-muted">You are in at <b>'+px(t.your_entry)+'</b></div><div class="sd-row"><input class="sd-in" data-f="exit" inputmode="decimal" placeholder="your exit price" style="flex:1"><button class="sd-btn go" data-a="exit">I am out</button></div>'
             :'<div class="sd-row"><input class="sd-in" data-f="entry" inputmode="decimal" placeholder="your fill price" style="flex:1"><button class="sd-btn go" data-a="entry">I am in</button></div>')+
       '<div class="sd-row"><input class="sd-in" data-f="pnl" inputmode="decimal" placeholder="or the P&amp;L your platform shows" style="flex:1"><button class="sd-btn" data-a="pnl">Book P&amp;L</button></div>'+
@@ -132,9 +146,10 @@
     if(!act.length){ box.innerHTML='<div class="sd-muted">Nothing to do right now.</div>'; sig={}; return }
     [].forEach.call(box.children,function(el){ if(el.getAttribute('data-id')) have[el.getAttribute('data-id')]=el; else box.removeChild(el) });
     act.forEach(function(t){
-      var s=[t.status,t.stop,t.your_entry,t.model_exit].join('|'), el=have[t.id];
+      var s=[t.status,t.stop,t.your_entry,t.model_exit,t.entry_check,t.last_price,Math.floor(Date.now()/60000)].join('|'), el=have[t.id];
       if(el&&sig[t.id]===s){ delete have[t.id]; return }                 // unchanged: leave what you are typing alone
       var wrap=document.createElement('div'); wrap.innerHTML=ticketCard(t); var fresh=wrap.firstChild;
+      if(el&&el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'){ delete have[t.id]; return }   // never pull the box from under your fingers
       if(el){ [].forEach.call(el.querySelectorAll('input'),function(i){var n=fresh.querySelector('input[data-f="'+i.getAttribute('data-f')+'"]'); if(n) n.value=i.value}); box.replaceChild(fresh,el); delete have[t.id] }
       else box.appendChild(fresh);
       sig[t.id]=s;
@@ -153,14 +168,14 @@
   };
   function botCard(b){
     var s=b.state||{}, m=b.metrics||{};
-    var head='<h3>'+esc(b.name)+'</h3><div class="sd-muted">'+esc(b.objective)+(b.desk?' · '+esc(b.account.account_id)+(b.running?' · <b class="up">running</b>':' · '+esc(b.status||'stopped'))+(b.running&&b.data_status!=='ok'?' · <b class="down">price feed '+esc(b.data_status)+'</b>':''):' · not on the desk')+'</div>';
+    var head='<h3>'+esc(b.name)+'</h3><div class="sd-muted">'+esc(b.objective)+(b.desk?' · '+esc(b.account.account_id)+(b.running?' · <b class="up">running</b>':' · '+esc(b.status||'stopped'))+(b.account.feed==='delayed'?' · <b class="down">PRACTICE</b>':'')+(b.running&&b.data_status!=='ok'?' · <b class="down">price feed '+esc(b.data_status)+'</b>':''):' · not on the desk')+'</div>';
     if(!b.desk) return '<div class="sd-card">'+head+'<div class="sd-row"><button class="sd-btn" data-b="setup" data-id="'+esc(b.id)+'">Put on the signal desk</button></div></div>';
     return '<div class="sd-card">'+head+
       '<div class="sd-kv"><div><small>Balance</small><b>'+money(s.balance)+'</b></div><div><small>Today</small><b class="'+cls(s.day_pnl)+'">'+money(s.day_pnl,true)+'</b></div><div><small>Room to floor</small><b>'+money(s.cushion)+'</b></div><div><small>Phase</small><b>'+esc(s.phase||'–')+'</b></div>'+
       '<div><small>Trades</small><b>'+(m.trades||0)+'</b></div><div><small>Net P&amp;L</small><b class="'+cls(m.net_pnl)+'">'+money(m.net_pnl,true)+'</b></div><div><small>Win rate</small><b>'+(m.win_rate==null?'–':m.win_rate+'%')+'</b></div><div><small>Max DD</small><b>'+money(m.max_drawdown)+'</b></div></div>'+
       '<div class="sd-muted">'+esc(b.message)+'</div>'+
       '<div class="sd-row">'+(b.running?'<button class="sd-btn stop" data-b="stop" data-id="'+esc(b.id)+'">Stop</button>':'<button class="sd-btn go" data-b="start" data-id="'+esc(b.id)+'">Start</button>')+
-      '<button class="sd-btn" data-b="sync" data-id="'+esc(b.id)+'">Match my account</button><button class="sd-btn" data-b="setup" data-id="'+esc(b.id)+'"'+(b.running?' disabled':'')+'>Setup</button></div>'+
+      '<button class="sd-btn" data-b="sync" data-id="'+esc(b.id)+'">Match my account</button>'+(b.account.feed==='delayed'&&!b.running?'<button class="sd-btn" data-b="golive" data-id="'+esc(b.id)+'">Leave practice</button>':'')+'<button class="sd-btn" data-b="setup" data-id="'+esc(b.id)+'"'+(b.running?' disabled':'')+'>Setup</button></div>'+
       '<details><summary class="sd-muted">Recent activity</summary>'+(b.events||[]).map(function(ev){return '<div class="sd-muted">'+esc(String(ev.t).slice(5,16).replace('T',' '))+' · '+esc(ev.text)+'</div>'}).join('')+'</details></div>';
   }
   var lastBots='';
@@ -189,16 +204,36 @@
   }
   $('sd-bots').onclick=function(e){
     var a=e.target.getAttribute&&e.target.getAttribute('data-b'); if(!a) return; var id=e.target.getAttribute('data-id'), b=DATA.bots.filter(function(x){return x.id===id})[0];
-    if(a==='start') api('desk/start',{bot_id:id}).then(function(r){toast(r.ok?r.message:r.error); load()});
+    if(a==='start') api('desk/start',{bot_id:id}).then(function(r){
+      if(!r.ok&&r.can_practice&&confirm(r.error+'\n\nStart in PRACTICE mode instead? It uses free prices about 10 minutes late, so you can see how the desk works. Do not trade those signals.')) return practice(b);
+      toast(r.ok?r.message:r.error); load()});
     if(a==='stop'){ if(!confirm('Stop this bot? Any open ticket is called to close.')) return; api('bot/'+id+'/stop',{}).then(function(){toast('Stopped.'); load()}) }
     if(a==='sync'){ var bal=prompt('Balance shown on your firm dashboard now:'); if(!bal) return; var fl=prompt('Loss floor (MLL) shown now. Leave blank to keep it:')||''; api('desk/sync',{bot_id:id,balance:bal,floor:fl}).then(function(r){toast(r.ok?'Matched.':r.error); load()}) }
     if(a==='setup') openSetup(b);
+    if(a==='golive') setFeed(b,'push').then(function(r){toast(r.ok?'Live prices selected. Press Start when your TradingView alert is sending.':r.error); load()});
   };
+  function setFeed(b,feed){
+    var s=b.state||{}, a=b.account;
+    return api('desk/setup',{bot_id:b.id,preset_key:a.preset_key,account_label:a.account_id,stage:a.stage||'evaluation',balance:s.balance!=null?s.balance.toFixed(2):'',floor:s.floor!=null?s.floor.toFixed(2):'',feed:feed});
+  }
+  function practice(b){
+    setFeed(b,'delayed').then(function(r){ if(!r.ok){toast(r.error);return}
+      toast('Starting practice…'); api('desk/start',{bot_id:b.id}).then(function(x){toast(x.ok?x.message:x.error); load()}) });
+  }
+  $('sd-auto').onclick=function(){var btn=this; btn.disabled=true; btn.textContent='Loading…'; api('desk/auto-history',{}).then(function(r){btn.disabled=false; btn.textContent='Load history automatically'; toast(r.ok?r.message+' Restart a running bot to use it.':r.error); load()})};
+  function platformLink(){var u=''; try{u=localStorage.getItem('t58-platform-url')||''}catch(e){} var ok=/^https:\/\//i.test(u); $('sd-open').hidden=!ok; if(ok) $('sd-open').href=u; return u}
+  $('sd-setlink').onclick=function(){var u=prompt('Web address of your trading platform (the page you trade on, starting with https://). Leave blank to remove it.',platformLink()); if(u===null) return; u=u.trim(); if(u&&!/^https:\/\//i.test(u)){toast('The address must start with https://');return} try{localStorage.setItem('t58-platform-url',u)}catch(e){} platformLink()};
+  platformLink();
+  if(navigator.wakeLock){ var lock=null, want=false; $('sd-awake').hidden=false;
+    var hold=function(){navigator.wakeLock.request('screen').then(function(l){lock=l; $('sd-awake').textContent='Screen stays on'},function(){toast('This device would not keep the screen on.')})};
+    $('sd-awake').onclick=function(){want=!want; if(want) hold(); else { if(lock) lock.release(); $('sd-awake').textContent='Keep screen on' }};
+    document.addEventListener('visibilitychange',function(){if(want&&!document.hidden) hold()});
+  }
   function openSetup(b){
     (OPTS?Promise.resolve(OPTS):api('desk/options')).then(function(o){
       OPTS=o; setupFor=b.id; $('su-name').textContent=b.name;
       $('su-preset').innerHTML=o.rule_sets.map(function(r){return '<option value="'+esc(r.key)+'">'+esc(r.label)+'</option>'}).join('');
-      $('su-feed').innerHTML='<option value="push">TradingView alerts</option>'+o.data_accounts.map(function(a){return '<option value="'+esc(a.id)+'">'+esc(a.name)+' ('+esc(a.platform)+', prices only)</option>'}).join('');
+      $('su-feed').innerHTML='<option value="push">TradingView alerts (live)</option><option value="delayed">Practice: free delayed prices (do not trade)</option>'+o.data_accounts.map(function(a){return '<option value="'+esc(a.id)+'">'+esc(a.name)+' ('+esc(a.platform)+', prices only)</option>'}).join('');
       var a=b.account||{}; $('su-preset').value=b.desk?a.preset_key:'alpha_zero_50k'; $('su-label').value=b.desk?a.account_id:''; $('su-stage').value=a.stage||'evaluation';
       $('su-bal').value=b.desk&&b.state&&b.state.balance!=null?b.state.balance.toFixed(2):''; $('su-floor').value=b.desk&&b.state&&b.state.floor!=null?b.state.floor.toFixed(2):''; $('su-feed').value=a.feed||'push';
       $('sd-setup').hidden=false; $('sd-setup').scrollIntoView({behavior:'smooth'});

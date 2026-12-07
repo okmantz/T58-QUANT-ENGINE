@@ -100,8 +100,9 @@ class SignalVenue(Venue):
     immediate = True                 # decide and tell the person the moment the bar closes; run the session clock
     owns_payouts = True              # a real account: the person requests payouts, the bot never assumes one
 
-    def __init__(self, bot_id: str = "", bot_name: str = "", account_label: str = "", notify: bool = True):
+    def __init__(self, bot_id: str = "", bot_name: str = "", account_label: str = "", notify: bool = True, practice: bool = False):
         self.bot_id, self.bot_name, self.account_label, self.notify = bot_id, bot_name, account_label, notify
+        self.practice = practice                     # delayed prices: tickets are for learning the desk, never for trading
 
     def bind(self, cfg) -> "SignalVenue":
         self.bot_id, self.bot_name = cfg.id, cfg.name
@@ -112,13 +113,13 @@ class SignalVenue(Venue):
         return {"ok": False}
 
     def _alert(self, title: str, text: str) -> None:
-        if self.notify:
+        if self.notify and not self.practice:      # practice signals are late: they must not buzz your phone like a real one
             _notify(f"{self.bot_name}: {title}", text)
 
     def hedge_conflict(self, symbol: str, direction: int) -> str:
         """Opposite positions on correlated contracts, across any of your signal-desk accounts, are hedging: firms ban it."""
         for t in list_tickets(limit=200):
-            if t.get("status") != "live" or t.get("skipped") or t.get("your_pnl") is not None:
+            if t.get("status") != "live" or t.get("skipped") or t.get("your_pnl") is not None or bool(t.get("practice")) != self.practice:
                 continue
             if _HEDGE_GROUP.get(t["symbol"]) == _HEDGE_GROUP.get(symbol) and int(t["direction"]) == -int(direction):
                 return f"would hedge the open {t['contract']} ticket on {t['bot_name']} (firms ban opposite positions across your accounts)"
@@ -140,7 +141,7 @@ class SignalVenue(Venue):
              "target_points": round(abs(pos.tp_price - pos.entry_price), 2) if pos.tp_price else None,
              "risk": round(pos.risk_dollars, 2), "status": "live", "model_closed": False, "model_exit": None, "model_pnl": None,
              "exit_reason": "", "your_entry": None, "your_exit": None, "your_qty": None, "your_pnl": None, "skipped": False,
-             "day": "", "applied": False}
+             "day": "", "applied": False, "practice": self.practice}
         with store._Tx() as cx:
             _put(cx, t)
         self._alert("NEW TRADE", _describe_entry(t))
@@ -353,3 +354,15 @@ def overlay_trades(trades: list, tickets: list) -> list:
             r["filled"] = "model (unconfirmed)"
         out.append(r)
     return out
+
+
+def pending_summary() -> dict:
+    """What is waiting for YOU right now (a new entry, or a position to close). Shown as a banner on every page, desktop and phone."""
+    waiting = [t for t in list_tickets(limit=30) if not t.get("sync") and not t.get("practice")
+               and (t.get("status") == "closing" or (t.get("status") == "live" and not t.get("skipped") and t.get("your_pnl") is None
+                                                     and t.get("your_entry") is None))]
+    if not waiting:
+        return {"count": 0, "line": "", "id": ""}
+    t = waiting[0]
+    call = f"GET OUT of {t['contract']}" if t["status"] == "closing" else f"{'BUY' if t['direction'] > 0 else 'SELL'} {t['qty']} {t['contract']}"
+    return {"count": len(waiting), "line": f"{call} · {t.get('bot_name', '')}", "id": f"{t['id']}:{t['status']}"}

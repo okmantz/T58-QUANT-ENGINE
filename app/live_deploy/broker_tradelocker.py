@@ -268,11 +268,16 @@ class TradeLockerBrokerAdapter(BrokerAdapter):
     # ------------------------------------------------------------- positions
     def get_open_positions(self, symbol: Optional[str] = None) -> list[OpenPosition]:
         try:
-            d = self._req("GET", f"/trade/accounts/{self.account_id}/positions").get("d", {})
-            rows = d.get("positions", []) if isinstance(d, dict) else []
-            cols = self._cols("positionsConfig", _DEFAULT_POSITION_COLS)
+            return self.get_open_positions_strict(symbol)
         except Exception:
             return []
+
+    def get_open_positions_strict(self, symbol: Optional[str] = None) -> list[OpenPosition]:
+        d = self._req("GET", f"/trade/accounts/{self.account_id}/positions").get("d")
+        if not isinstance(d, dict):
+            raise RuntimeError("TradeLocker position list unavailable")
+        rows = d.get("positions", []) or []
+        cols = self._cols("positionsConfig", _DEFAULT_POSITION_COLS)
         try:
             id_to_name = {int(i["tradableInstrumentId"]): str(i.get("name"))
                           for i in self._load_instruments()}

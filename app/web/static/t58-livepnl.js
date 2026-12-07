@@ -42,6 +42,7 @@
     var sum = rows.reduce(function (a, r) { return a + total(r); }, 0);
     var bad = rows.some(function (r) { return r.alert || r.halted_reason; });
     var live = rows.some(function (r) { return r.kind === 'live'; });
+    var tag = live ? 'LIVE' : (rows.some(function (r) { return r.kind === 'bot'; }) ? 'BOTS' : 'DEMO');
 
     if (open) {
       var panel = el('div', 'pnl-panel');
@@ -51,7 +52,7 @@
         head.appendChild(el('span', 'pnl-state', r.alert ? 'ALERT' : r.halted_reason ? 'HALTED' : r.running ? (r.connected ? 'RUNNING' : 'CONNECTING') : 'STOPPED'));
         card.appendChild(head);
         var big = el('div', 'pnl-big ' + tone(total(r)), money(total(r), true)); card.appendChild(big);
-        var key2 = r.kind, h = hist[key2] || [];
+        var h = hist[r.label] || [];
         card.appendChild(spark(h));
         var grid = el('div', 'pnl-grid');
         [['Balance', money(r.balance)], ['Equity', money(r.equity)], ['Open', money(r.floating, true)], ['Closed', money(r.net_pnl, true)],
@@ -62,13 +63,14 @@
         if (note) card.appendChild(el('div', 'pnl-note', String(note)));
         panel.appendChild(card);
       });
-      var a = el('a', 'pnl-link', 'Open Deploy →'); a.href = '/deploy-live'; panel.appendChild(a);
+      var botOnly = rows.every(function (r) { return r.href; });
+      var a = el('a', 'pnl-link', botOnly ? 'Open bots →' : 'Open Deploy →'); a.href = botOnly ? rows[0].href : '/deploy-live'; panel.appendChild(a);
       host.appendChild(panel);
     }
     var pill = el('div', 'pnl-pill' + (bad ? ' bad' : ''));
     var btn = el('button', 'pnl-main'); btn.type = 'button'; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); btn.title = 'Live P&L — click for details';
     btn.appendChild(el('i', 'pnl-dot'));
-    btn.appendChild(el('span', 'pnl-tag', bad ? 'HALTED' : (live ? 'LIVE' : 'DEMO')));
+    btn.appendChild(el('span', 'pnl-tag', bad ? 'HALTED' : tag));
     btn.appendChild(el('span', 'pnl-sum ' + tone(sum), money(sum, true)));
     btn.addEventListener('click', function () { open = !open; try { sessionStorage.setItem('t58-pnl-open', open ? '1' : '0'); } catch (e) {} render(lastRows); });
     var x = el('button', 'pnl-x', '×'); x.type = 'button'; x.title = 'Hide for now'; x.setAttribute('aria-label', 'Hide live P&L');
@@ -76,14 +78,31 @@
     pill.appendChild(btn); pill.appendChild(x); host.appendChild(pill);
   }
 
+  // A trade waiting for you shows on every page (the Signal Desk has its own, bigger cards).
+  var banner = null, lastSignal = '';
+  function signal(s) {
+    var here = location.pathname.indexOf('/trading-bots/signal-desk') === 0;
+    if (!s || !s.count || here) { if (banner) banner.hidden = true; lastSignal = ''; return; }
+    if (!banner) {
+      banner = el('a', 't58-signal'); banner.href = '/trading-bots/signal-desk'; banner.setAttribute('role', 'alert');
+      banner.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9500;max-width:calc(100vw - 24px);padding:11px 18px;border-radius:12px;' +
+        'background:#d9a441;color:#1a1204;font-weight:800;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);text-decoration:none;text-align:center';
+      document.body.appendChild(banner);
+    }
+    banner.hidden = false;
+    banner.textContent = 'ACT NOW: ' + s.line + (s.count > 1 ? ' (+' + (s.count - 1) + ' more)' : '') + ' →';
+    if (s.id !== lastSignal && navigator.vibrate) { try { navigator.vibrate([300, 120, 300]); } catch (e) {} }
+    lastSignal = s.id;
+  }
   function tick() {
     clearTimeout(timer);
     if (document.hidden) { timer = setTimeout(tick, SLOW); return; }
     fetch('/api/live-pnl', { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { sessions: [] }; })
       .catch(function () { return { sessions: [] }; }).then(function (d) {
         lastRows = d.sessions || [];
-        lastRows.forEach(function (r) { var h = hist[r.kind] = hist[r.kind] || []; if (r.equity != null) { h.push(r.equity); if (h.length > MAXPTS) h.shift(); } });
-        Object.keys(hist).forEach(function (k) { if (!lastRows.some(function (r) { return r.kind === k; })) delete hist[k]; });
+        signal(d.signals);
+        lastRows.forEach(function (r) { var h = hist[r.label] = hist[r.label] || []; if (r.equity != null) { h.push(r.equity); if (h.length > MAXPTS) h.shift(); } });
+        Object.keys(hist).forEach(function (k) { if (!lastRows.some(function (r) { return r.label === k; })) delete hist[k]; });
         render(lastRows);
         timer = setTimeout(tick, lastRows.length ? FAST : SLOW);
       });

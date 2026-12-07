@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-07 - Broker read safety, no-setup practice signals, trade alerts, walkthrough
+
+- **Unreadable is not flat**: TradeLocker, DXtrade, cTrader and MT5 could report "no positions" when the read had FAILED. A bot could then book an exit
+  that never happened and enter on top of a real position. All adapters now have a strict read that raises; entries, closes, the copier, the webhook relay and
+  the forward test treat it as unknown. DXtrade logs in again when its session token expires. A flatten that cannot read retries.
+- **Signal Desk**: practice mode on free delayed data, one-click warm-up history, "still good / too late" on waiting tickets, ticket age, platform link,
+  keep-screen-on, and an ACT NOW bar on every page.
+- **Per bot**: optional message on every automatic entry and exit (broker accounts).
+- **Sync**: running bots appear in the floating P&L pill on every page, desktop and phone.
+- **Layout**: Trading Bots added to the sidebar; walkthrough covers bots, Signal Desk and phone and shows once more after updating; Quick Optimize no longer
+  scrolls sideways.
+- Order rules for firms that ban bots (Alpha Futures and others) are unchanged: no automated orders.
+
 ## 2026-12-03 - Re-audit fixes: copier, market-data login, warm-up history, contract cap, loss floor
 
 - **Copier (re-audit item 1)**: a follower now holds one copied position PER INSTRUMENT (`Follower.positions`, keyed by NQ / ES / GC), the same shape as the

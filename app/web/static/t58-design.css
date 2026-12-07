@@ -122,3 +122,6 @@ html:not([data-theme="light"]) body.db-page::before { opacity: .5; }
 html:not([data-theme="light"]) body { background-image: radial-gradient(1100px 480px at 70% 0%, rgba(var(--teal-rgb), .045), transparent 70%), linear-gradient(180deg, #04090c 0%, #03070a 50%, #020508 100%); }
 .ds-grid.cols-4 { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
 .ds-kbd-hint { right: auto; left: calc(var(--ds-sidebar-w) + 16px); }
+
+/* Decorative glows must never give a page a sideways scroll. */
+html{overflow-x:clip}

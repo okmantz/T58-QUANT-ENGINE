@@ -47,7 +47,7 @@ import pandas as pd
 
 from app.backtest.risk import RiskConfig
 from app.forward_test.journal import ForwardTestJournal
-from app.live_deploy.broker_base import BrokerAdapter
+from app.live_deploy.broker_base import BrokerAdapter, open_positions_strict
 from app.live_deploy.execution_engine import parse_blackout_windows
 from app.live_deploy.guardrails import (
     contract_size_for_symbol, futures_prop_safe_rules, resolve_units_per_lot,
@@ -389,7 +389,7 @@ class FollowerLeg:
         direction; otherwise the account is parked (never touched, never added to) until it is flat."""
         with self._lock:
             try:
-                existing = self.broker.get_open_positions(self.symbol)
+                existing = open_positions_strict(self.broker, self.symbol)
             except Exception as exc:  # noqa: BLE001
                 self.log("warn", f"Could not check for existing positions: {exc}")
                 return
@@ -446,10 +446,10 @@ class FollowerLeg:
             return "news blackout"
         if not getattr(self.rules, "hedging_allowed", True):
             try:
-                if any(p.direction != signal for p in self.broker.get_open_positions()):
+                if any(p.direction != signal for p in open_positions_strict(self.broker)):
                     return "an opposite-direction position is open on this account (hedging not allowed)"
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as exc:  # noqa: BLE001
+                return f"positions could not be read for the no-hedging check ({exc})"
         return None
 
     def _reference_price(self, leader_price: float, leader_symbol: str) -> Optional[float]:
@@ -627,7 +627,7 @@ class FollowerLeg:
                             "the rest of the group keeps trading.")
                         return
                 ticket = self.status.open_position_ticket
-                if ticket is not None and not any(p.ticket == ticket for p in self.broker.get_open_positions(self.symbol)):
+                if ticket is not None and not any(p.ticket == ticket for p in open_positions_strict(self.broker, self.symbol)):
                     self._finalize(None)
                     self.log("info", f"Position (ticket {ticket}) closed on the broker side (stop/target) since the last check.")
             except Exception as exc:  # noqa: BLE001

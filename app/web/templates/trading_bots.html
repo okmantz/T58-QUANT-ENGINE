@@ -105,6 +105,7 @@
     <div class="tb-field"><label>Daily stop (share of the daily limit)</label><input class="tb-in" id="s-day" type="number" step="0.05" min="0.05" max="1"></div>
     <div class="tb-field" id="s-cush-row"><label>Max risk as share of cushion</label><input class="tb-in" id="s-cush" type="number" step="0.05" min="0.05" max="1"></div>
     <div class="tb-field"><label>Max trades per day</label><input class="tb-in" id="s-mtd" type="number" min="1" max="50"></div>
+    <div class="tb-field"><label>Alerts</label><label style="display:flex; gap:8px; align-items:center"><input type="checkbox" id="s-alerts"> Also message me on every automatic entry and exit<span class="tb-note">Broker accounts only. Uses the Telegram, Discord or email set in Account settings. To place trades yourself instead, use the <a href="/trading-bots/signal-desk">Signal Desk</a>.</span></label></div>
     <div class="tb-field" style="align-items:start"><label>Strategy mix<span class="tb-note" style="display:block">Turn a strategy off or change how big it trades (1 = normal size). Shipped bots can be tuned here; &ldquo;Restore shipped defaults&rdquo; undoes every change.</span></label><div id="s-legs" class="tb-legs"></div></div>
     <div class="tb-row"><button class="tb-btn go" id="s-save" type="button">Save settings</button><button class="tb-btn" id="s-edit" type="button">Edit everything (strategies, goal, risk)…</button><button class="tb-btn" id="s-defaults" type="button">Restore shipped defaults</button><button class="tb-btn" id="s-dup" type="button">Duplicate as custom bot</button><button class="tb-btn stop" id="s-del" type="button">Delete</button></div>
     <div id="s-live" class="tb-warn" hidden>This bot is pointed at a real broker account and will place real orders. Starting asks for the live-deploy unlock and the phrase <b>DEPLOY LIVE</b>. The calibration is research-grade: start on the demo account first.</div>
@@ -249,7 +250,7 @@
   }
   function fillSettings(c){
     legsEditor(c);
-    var g=c.governor||{}; $('s-name').value=c.name; $('s-risk').value=g.base_risk_pct; $('s-day').value=g.day_stop_frac; $('s-cush').value=g.cushion_risk_frac==null?'':g.cushion_risk_frac; $('s-mtd').value=c.max_trades_per_day; $('s-size').value=c.account.size; $('s-floor').value=c.account.floor_at_start?c.account.floor_at_start:'';
+    var g=c.governor||{}; $('s-name').value=c.name; $('s-risk').value=g.base_risk_pct; $('s-day').value=g.day_stop_frac; $('s-cush').value=g.cushion_risk_frac==null?'':g.cushion_risk_frac; $('s-mtd').value=c.max_trades_per_day; $('s-size').value=c.account.size; $('s-floor').value=c.account.floor_at_start?c.account.floor_at_start:''; $('s-alerts').checked=!!c.alerts;
     var sel=$('s-acct'); sel.innerHTML=accounts.map(function(a){return '<option value="'+esc(a.id)+'" data-kind="'+a.kind+'">'+esc(a.name)+(a.kind==='demo'?' (default)':' · '+esc(a.platform||'broker'))+'</option>'}).join('')+'<option value="__paper" data-kind="paper">Paper sandbox (no rules)</option>'+(c.account.venue==='signal'?'<option value="__signal" data-kind="signal">Signal desk · '+esc(c.account.account_id)+'</option>':'');
     sel.value=c.account.venue==='paper'?'__paper':(c.account.venue==='signal'?'__signal':c.account.account_id);
     $('s-size-row').style.display=c.account.venue==='broker'?'none':'grid'; $('s-floor-row').style.display=c.account.venue==='broker'?'grid':'none'; $('s-rules-row').style.display=c.account.venue==='broker'?'grid':'none';
@@ -259,7 +260,7 @@
     if(k==='signal') return {venue:'signal'};
     return {venue:k==='broker'?'broker':(k==='paper'?'paper':'demo'), account_id:k==='broker'?o.value:undefined, size:parseFloat($('s-size').value)||undefined, preset_key:k==='paper'?'':(k==='broker'?$('s-rules').value:'lucid_50k'), floor_at_start:k==='broker'?(parseFloat($('s-floor').value)||0):undefined} }
   function save(extra){
-    var body={name:$('s-name').value, base_risk_pct:$('s-risk').value, day_stop_frac:$('s-day').value, cushion_risk_frac:$('s-cush').value, max_trades_per_day:$('s-mtd').value, account:acctPayload(), legs:legsPayload()};
+    var body={name:$('s-name').value, base_risk_pct:$('s-risk').value, day_stop_frac:$('s-day').value, cushion_risk_frac:$('s-cush').value, max_trades_per_day:$('s-mtd').value, account:acctPayload(), legs:legsPayload(), alerts:$('s-alerts').checked};
     return api('bot/'+cur+'/settings',body).then(function(r){toast(r.ok?'Saved.':(r.error||'Could not save.')); if(r.ok){draw(r.bot,true); loadList()} return r});
   }
   $('s-save').onclick=function(){save()};

@@ -327,7 +327,8 @@ def capture_bot_trades(cfg: dict, rows: list[dict], *, mode: str = "simulation")
     """Journal a batch of closed bot trades with a single file write. Hand-typed notes / tags / checklists on an earlier capture are kept."""
     if ((cfg or {}).get("account") or {}).get("venue") == "signal":        # only what YOU filled is a real trade
         from app.bots.signal_desk import list_tickets, overlay_trades
-        rows = [r for r in overlay_trades(rows, list_tickets(str(cfg.get("id")), limit=1000)) if r.get("filled") == "yours"]
+        real = [t for t in list_tickets(str(cfg.get("id")), limit=1000) if not t.get("practice")]
+        rows = [r for r in overlay_trades(rows, real) if r.get("filled") == "yours"]
         mode = "signal desk"
     if not rows:
         return 0
