@@ -106,19 +106,17 @@ def test_quant_lab_page_carries_the_explainer():
     assert _SECTION_START_HERE["quantlab"]["description"][:60] in body
 
 
-def test_sidebar_has_mobile_access_and_no_removed_start_here_links():
-    """v9.15: 'Phone Access (QR Code)' is renamed 'Mobile Access', and
-    the sidebar no longer links to the removed Start Here pages."""
+def test_mobile_access_is_an_account_settings_tab_and_not_a_sidebar_link():
     app.config["TESTING"] = True
     client = app.test_client()
     body = client.get("/quant-lab/").get_data(as_text=True)
-    assert "Mobile Access" in body
-    assert "Phone Access (QR Code)" not in body
+    assert 'href="/mobile-access"' not in body and "Phone Access (QR Code)" not in body
     assert 'href="/start-here/quantlab"' not in body
     assert 'href="/start-here/account"' not in body
     r = client.get("/mobile-access")
-    assert r.status_code == 200
-    assert "Mobile Access" in r.get_data(as_text=True)
+    assert r.status_code == 302 and r.headers["Location"].endswith("/settings/account?tab=mobile")
+    tab = client.get("/settings/account?tab=mobile").get_data(as_text=True)
+    assert 'href="/settings/account?tab=mobile" role="tab" aria-selected="true"' in tab and 'id="panel-phone"' in tab
 
 
 @pytest.mark.parametrize("path,section_key", [

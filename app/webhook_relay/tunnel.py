@@ -34,15 +34,21 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 from collections import deque
 from typing import Callable, Optional
 
-_URL_RE = re.compile(r"https://([a-z0-9][a-z0-9-]*)\.(trycloudflare\.com|lhr\.life|lhr\.rocks|localhost\.run)\b", re.IGNORECASE)
+# One or MORE labels before the domain: localhost.run moved to https://<id>.app.lhr.life (Nov 2026) and a single-label pattern never
+# saw it, so a working tunnel sat on "Connecting..." forever.
+_URL_RE = re.compile(r"https://((?:[a-z0-9][a-z0-9-]*\.)+)(trycloudflare\.com|lhr\.life|lhr\.rocks|localhost\.run)(?![a-z0-9.-]*[a-z0-9])",
+                     re.IGNORECASE)
 # The services' own web pages and APIs, which they mention in banners and error messages. Never a tunnel address.
 _NOT_TUNNELS = frozenset({"admin", "www", "docs", "api", "localhost", "dashboard"})
 _TAILSCALE_LINK_RE = re.compile(r"https://login\.tailscale\.com/\S+")
 _SSH_HOST = "nokey@localhost.run"
 _LABELS = {"tailscale": "Tailscale Funnel", "cloudflared": "cloudflared", "ssh": "ssh (localhost.run)"}
+# How long a tunnel may sit without an address before it is stopped and explained. Tailscale waits on a person clicking "Enable".
+START_TIMEOUT = {"ssh": 40.0, "cloudflared": 60.0, "tailscale": 300.0}
 
 _LOCK = threading.RLock()
 _PROC: Optional[subprocess.Popen] = None
@@ -51,6 +57,7 @@ _URL = ""
 _ERROR = ""
 _PROVIDER = ""
 _ACTION_URL = ""            # Tailscale: the page where the person has to click "Enable" once
+_STARTED = 0.0              # time.monotonic() of the last start
 _LOG: deque = deque(maxlen=40)
 
 
@@ -76,8 +83,8 @@ def parse_public_url(line: str, provider: str) -> str:
     """The tunnel's own https address in one line of output, or "". localhost.run prints links to its admin site before the tunnel
     address, and cloudflared names its API in errors; neither may be mistaken for the tunnel."""
     for m in _URL_RE.finditer(line or ""):
-        sub, domain = m.group(1).lower(), m.group(2).lower()
-        if sub in _NOT_TUNNELS:
+        sub, domain = m.group(1).lower().rstrip("."), m.group(2).lower()
+        if sub.split(".")[0] in _NOT_TUNNELS:
             continue
         if provider == "cloudflared" and domain != "trycloudflare.com":
             continue
@@ -112,6 +119,45 @@ def install_hint() -> str:
             "   (then restart T58)")
 
 
+def _why_no_address(provider: str, log: list[str]) -> str:
+    """A sentence the person can act on, from whatever the tunnel program printed."""
+    text = " ".join(log).lower()
+    other = " Try the Tailscale Funnel or Cloudflare button instead."
+    if provider == "ssh":
+        if "could not resolve" in text:
+            return "This computer could not look up localhost.run. Check the internet connection." + other
+        if "timed out" in text or "connection refused" in text or "network is unreachable" in text:
+            return "Your network blocks ssh (port 22), so the No-install tunnel cannot connect." + other
+        if "permission denied" in text:
+            return "localhost.run refused the free connection." + other
+        if "host key verification failed" in text or "identification has changed" in text:
+            return "ssh no longer trusts the saved key for localhost.run. Run  ssh-keygen -R localhost.run  once, then try again."
+        if "forwarding failed" in text:
+            return "localhost.run would not open the public address (their free service may be busy)." + other
+    if provider == "cloudflared" and ("failed to request quick tunnel" in text or "429" in text):
+        return "Cloudflare would not create a quick tunnel right now. Wait a minute, or use the Tailscale Funnel button."
+    tail = next((line for line in reversed(log) if line.strip()), "")
+    seen = f" Last message: {tail[:200]}" if tail else ""
+    return f"{_LABELS.get(provider, 'The tunnel')} did not give a public address." + other + seen
+
+
+def _watchdog(proc: subprocess.Popen, seconds: float) -> None:
+    """Never leave the page on "Connecting..." forever: stop a tunnel that has produced no address and say why."""
+    global _STATE, _ERROR
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        time.sleep(0.2)
+        with _LOCK:
+            if proc is not _PROC or _STATE != "starting":
+                return
+    with _LOCK:
+        if proc is not _PROC or _STATE != "starting":
+            return
+        _STATE = "error"
+        _ERROR = _why_no_address(_PROVIDER, list(_LOG))
+    _end_process(proc)
+
+
 def status() -> dict:
     with _LOCK:
         running = _PROC is not None and _PROC.poll() is None
@@ -119,13 +165,14 @@ def status() -> dict:
         # A Funnel runs inside Tailscale itself: the command that set it up exits, and that is success.
         if state in ("starting", "running") and not running and _PROVIDER != "tailscale":
             state = "stopped" if state == "running" else "error"
+        waited = int(time.monotonic() - _STARTED) if state == "starting" else 0
         return {
             "available": pick_provider() is not None, "cloudflared_available": find_binary() is not None,
             "ssh_available": find_ssh() is not None, "tailscale_available": find_tailscale() is not None,
             "provider": _PROVIDER, "install_hint": install_hint(), "state": state,
             "url": _URL if state == "running" else "", "error": _ERROR, "log": list(_LOG)[-8:],
             "action_url": _ACTION_URL if state == "starting" else "",
-            "permanent": _PROVIDER == "tailscale",
+            "permanent": _PROVIDER == "tailscale", "waited_seconds": waited,
         }
 
 
@@ -151,10 +198,11 @@ def _reader(proc: subprocess.Popen, on_url: Callable[[str], None]) -> None:
         pass
     finally:
         with _LOCK:
-            if proc is _PROC and _STATE != "stopped":
+            if proc is _PROC:
                 if _STATE == "starting":
-                    _STATE, _ERROR = "error", _ERROR or f"{_LABELS.get(_PROVIDER, 'The tunnel')} exited before it printed a public address."
-                else:
+                    reason = _why_no_address(_PROVIDER, list(_LOG))
+                    _STATE, _ERROR = "error", _ERROR or f"{_LABELS.get(_PROVIDER, 'The tunnel')} exited before it printed a public address. {reason}"
+                elif _STATE == "running":            # "error" (set by the watchdog) keeps its explanation
                     _STATE = "stopped"
 
 
@@ -211,7 +259,7 @@ def start(port: int, on_url: Callable[[str], None], provider: str = "auto") -> d
     """Start a tunnel to ``http://127.0.0.1:<port>``. Returns ``status()`` immediately; the address shows
     up in a few seconds (poll ``status()``). ``provider``: "auto" (Tailscale, else cloudflared, else ssh),
     "tailscale", "cloudflared" or "ssh"."""
-    global _PROC, _STATE, _URL, _ERROR, _PROVIDER, _ACTION_URL
+    global _PROC, _STATE, _URL, _ERROR, _PROVIDER, _ACTION_URL, _STARTED
     chosen = pick_provider(provider)
     if chosen is None:
         if (provider or "auto").lower() == "tailscale":
@@ -228,7 +276,7 @@ def start(port: int, on_url: Callable[[str], None], provider: str = "auto") -> d
         ts_url = "https://" + _tailscale_dns(binary).lower()
         cmd = [binary, "funnel", "--bg", "--https=443", f"http://127.0.0.1:{port}"]
     elif chosen == "ssh":
-        cmd = [find_ssh(), "-T", "-o", "StrictHostKeyChecking=accept-new", "-o", "BatchMode=yes",
+        cmd = [find_ssh(), "-T", "-o", "StrictHostKeyChecking=accept-new", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15",
                "-o", "ServerAliveInterval=30", "-o", "ExitOnForwardFailure=yes",
                "-R", f"80:127.0.0.1:{port}", _SSH_HOST]
     else:
@@ -240,10 +288,12 @@ def start(port: int, on_url: Callable[[str], None], provider: str = "auto") -> d
         stop()                       # switching provider: take the old tunnel down first
     with _LOCK:
         _STATE, _URL, _ERROR, _PROVIDER, _ACTION_URL = "starting", "", "", chosen, ""
+        _STARTED = time.monotonic()
         _LOG.clear()
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                text=True, bufsize=1)
+                                text=True, encoding="utf-8", errors="replace", bufsize=1,   # their banners draw QR codes
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except OSError as exc:
         with _LOCK:
             _STATE, _ERROR = "error", str(exc)
@@ -254,6 +304,7 @@ def start(port: int, on_url: Callable[[str], None], provider: str = "auto") -> d
         threading.Thread(target=_tailscale_reader, args=(proc, ts_url, on_url), daemon=True, name="t58-tunnel-reader").start()
     else:
         threading.Thread(target=_reader, args=(proc, on_url), daemon=True, name="t58-tunnel-reader").start()
+    threading.Thread(target=_watchdog, args=(proc, START_TIMEOUT[chosen]), daemon=True, name="t58-tunnel-watchdog").start()
     return status()
 
 

@@ -58,7 +58,7 @@ ENTRIES = [
     dict(id="sidebar", cat="app", title="Where is everything? (the sidebar)",
          kw=["where is", "where can i find", "where do i find", "sidebar", "menu", "navigation", "navigate", "find a page", "site map", "all pages", "all features", "what pages"],
          answer="The left sidebar has five sections:\n\n"
-                "- Workspace: Dashboard, AI Assistant, Global Events, Trading Journal, Runs, Mobile Access.\n"
+                "- Workspace: Dashboard, AI Assistant, Global Events, Trading Journal, Runs.\n- Account settings: profile, notifications, API keys, Mobile Access.\n"
                 "- Strategy Lab: Create, Test, Optimize, Validate, Champion, Deploy, Strategy Library.\n"
                 "- Quant Lab: deeper research tools, plus Investing.\n"
                 "- Prop Journey: First Payout Mission, Evaluation Guardian, Research Integrity, Accounts, Buy Challenge.\n"
@@ -136,8 +136,8 @@ ENTRIES = [
          links=[("Open Investing", "/investing")], related=["settings"]),
     dict(id="mobile", cat="setup", title="How do I use T58 on my phone?",
          kw=["phone", "mobile", "ipad", "tablet", "mobile access", "qr code", "scan", "use on my phone", "iphone", "android"],
-         answer="Open Mobile Access, scan the QR code with your phone's camera and the exact same app opens on the phone. Nothing to install. Your computer needs to stay on and on the same network. The page always shows the current address.",
-         links=[("Mobile Access", "/mobile-access")], related=["troubleshoot_login"]),
+         answer="Open Account settings, Mobile Access tab, scan the QR code with your phone's camera and the exact same app opens on the phone. Nothing to install. Your computer needs to stay on and on the same network. The page always shows the current address.",
+         links=[("Mobile Access", "/settings/account?tab=mobile")], related=["troubleshoot_login"]),
     dict(id="university", cat="app", title="Where can I learn trading and quant concepts?",
          kw=["university", "learn", "course", "education", "lessons", "teach me", "learn trading", "study", "training", "tutorial videos"],
          answer="The University (Account section) has structured lessons on strategy design, testing, risk and prop firms. The Library inside Playground holds books, research papers and a focus timer for quieter study.\n\n"
@@ -364,7 +364,7 @@ ENTRIES = [
     dict(id="troubleshoot_login", cat="help", title="I cannot log in or reach the app",
          kw=["cannot log in", "can't log in", "login", "log in", "forgot password", "reset password", "locked out", "license invalid", "not activating", "can't open", "page will not load", "blank page"],
          answer="- Use the email your license was issued to. Passwords are changed in Account settings, Security.\n- If activation fails, check your internet connection once; the license check needs it occasionally.\n- Refresh the page (Ctrl+F5). If a page is blank after an update, clear the browser cache for this site.\n- On the phone, use Mobile Access to get the current address.\n\nStill stuck? Help and Support has contact options.",
-         links=[("Help and Support", "/support"), ("Mobile Access", "/mobile-access")], related=["license", "mobile"]),
+         links=[("Help and Support", "/support"), ("Mobile Access", "/settings/account?tab=mobile")], related=["license", "mobile"]),
     dict(id="dont_know", cat="help", title="What can you help me with?",
          kw=["help", "what can you do", "what can you help with", "what do you know", "commands", "how do i use coach", "coach", "ask you"],
          answer="I can answer questions about the app, trading and strategy development without any AI service, using built-in knowledge:\n\n- Where to find anything and how to set it up.\n- What to do next, based on the page you are on.\n- How to build, test, optimize and validate a strategy.\n- Trading terms and risk concepts.\n- Prop firms, evaluations, payouts, Buy Challenge.\n- Troubleshooting.\n\nTry: 'How do I optimize without overfitting?' or 'Where do I import data?'",

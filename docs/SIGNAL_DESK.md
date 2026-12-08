@@ -11,13 +11,16 @@ The free source is unofficial and can refuse or change; TradingView alerts (belo
 
 ## Setup (once)
 
-1. **Phone**: open Workspace > Mobile Access on the computer and follow it (Tailscale). Turn on HTTPS there, then install the app on the phone.
+1. **Phone**: open Account settings > Mobile Access on the computer and follow it (Tailscale). Turn on HTTPS there, then install the app on the phone.
 2. **Alerts**: add Telegram, Discord or email under Account settings > notifications, so a ticket reaches you with the page closed.
 3. **Public address**: open Deploy > Webhook Relay and start the tunnel (TradingView has to reach your computer).
 4. **Price feed**: Signal Desk > Price feed. In TradingView, on a 1-minute chart of MNQ1!, MES1! and MGC1!, create an alert with
    "Once Per Bar Close", paste the webhook URL and the alert message. Needs a TradingView plan with webhooks and real-time CME data.
-5. **History**: press **Load history automatically** (free), or export chart data from TradingView (1-minute, and daily) and upload it under "Warm-up history". A strategy stays idle until it
-   has at least 60% of the history it was tested with. The long ones need 200 days (gold) and 500 days (Context Drive Long) of daily bars.
+5. **History**: press **Load history automatically** (free: two years of daily and hourly bars, about four weeks of 1-minute bars), or export chart data from
+   TradingView and upload it under "Warm-up history". Start Trading loads it for you. A strategy stays idle until it has the history it needs to give the
+   same signals as its backtest; the Live page names each one that is waiting.
+   **The gold strategy (Prior-day break GC) waits for about 134 full days of 1-minute bars.** It ranks today's volatility against 120 sessions, and
+   history rebuilt from hourly bars made it trade days the backtest skips. Your TradingView alerts build that history up over roughly seven months.
 6. **Each account**: Put the bot on the desk, pick the plan, type the balance and loss floor from your firm's dashboard, press Start.
 
 ## Each trade
@@ -43,7 +46,8 @@ The free source is unofficial and can refuse or change; TradingView alerts (belo
 ## Limits
 
 - The public tunnel address only accepts TradingView alerts. The app's pages are not reachable through it; use Tailscale on your phone.
-- The tunnel address changes each time you restart it. Paste the new URL into your three alerts.
+- With **No install** the tunnel address changes every few hours; with the others it changes on restart (Tailscale Funnel keeps one). When it changes, paste
+  the new URL into your three alerts, or no prices arrive.
 - The computer must be on, awake and running T58 while the market is open.
 - A ticket you never answer is counted at the model's price and labelled "model (unconfirmed)".
 - Tickets are meant to be placed by you. Do not script or auto-click them: that is automation, and the firm bans it.

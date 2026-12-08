@@ -17,7 +17,7 @@ def client(tmp_path, monkeypatch):
     return app.test_client()
 
 
-@pytest.mark.parametrize("url", ["/journal", "/gamma", "/runs", "/mobile-access", "/sw.js", "/manifest.json",
+@pytest.mark.parametrize("url", ["/journal", "/gamma", "/runs", "/settings/account?tab=mobile", "/sw.js", "/manifest.json",
                                  "/static/t58-metrics.js", "/static/t58-pwa.js"])
 def test_pages_render(client, url):
     r = client.get(url)

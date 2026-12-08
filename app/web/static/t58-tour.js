@@ -95,11 +95,11 @@
     {
       title: "Your phone, live",
       text: [
-        "**Mobile Access** (highlighted) puts this same app on your phone: scan the code, then add it to your home screen.",
+        "**Account Settings** (highlighted) has a **Mobile Access** tab that puts this same app on your phone: scan the code, then add it to your home screen.",
         "Both screens read the same data. Your computer must stay on."
       ],
-      target: function () { return navLink("/mobile-access"); },
-      action: { label: "Set up my phone", href: "/mobile-access" }
+      target: function () { return navLink("/settings/account"); },
+      action: { label: "Set up my phone", href: "/settings/account?tab=mobile" }
     },
     {
       title: "Add your market data",

@@ -114,7 +114,7 @@ def test_mobile_access_page_loads_without_tailscale(monkeypatch):
     500 just because the optional Tailscale card has nothing to show."""
     monkeypatch.setattr("app.web.server.tailscale_url", lambda: None)
     client = app.test_client()
-    r = client.get("/mobile-access")
+    r = client.get("/settings/account?tab=mobile")
     assert r.status_code == 200
     assert b"tailscale.com/download" in r.data
 
@@ -122,7 +122,7 @@ def test_mobile_access_page_loads_without_tailscale(monkeypatch):
 def test_mobile_access_page_shows_tailscale_address_when_present(monkeypatch):
     monkeypatch.setattr("app.web.server.tailscale_url", lambda: "http://100.64.0.1:5000")
     client = app.test_client()
-    r = client.get("/mobile-access")
+    r = client.get("/settings/account?tab=mobile")
     assert r.status_code == 200
     assert b"100.64.0.1" in r.data
 

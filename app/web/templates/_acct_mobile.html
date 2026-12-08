@@ -1,0 +1,206 @@
+{# Account settings > Mobile access: the QR code / address and the install help (was its own sidebar page, /mobile-access). #}
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+  
+  .ma { max-width: 980px; }
+  .ma .ma-hero h2 { font-size: 28px; margin: 0 0 4px; letter-spacing: -.01em; } .ma .ma-hero p { color: var(--text-muted); margin: 0 0 18px; max-width: 60ch; font-size: 14px; line-height: 1.55; }
+  .ma .ma-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--border); margin: 0 0 18px; }
+  .ma .ma-tab { padding: 9px 18px; border-radius: 10px; border: 0; background: none; color: var(--text-muted); cursor: pointer; font-size: 13.5px; font-weight: 600; }
+  .ma .ma-tab.on { background: var(--teal-dim); color: var(--text); }
+  .ma .ma-panel[hidden], .ma .ma-route[hidden] { display: none; }
+  .ma .card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 18px; padding: 20px 22px; margin-bottom: 14px; }
+  .ma .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); margin: 0 0 12px; }
+  .ma .ma-route-pick { display: inline-flex; gap: 4px; margin: 0 0 14px; } .ma .ma-route-pick button { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border-light); background: none; color: var(--text-muted); font-size: 12.5px; cursor: pointer; }
+  .ma .ma-route-pick button.on { border-color: var(--teal); color: var(--text); background: var(--teal-dim); }
+  .ma .ma-split { display: grid; grid-template-columns: 250px 1fr; gap: 28px; align-items: center; } @media (max-width: 760px) { .ma .ma-split { grid-template-columns: 1fr; justify-items: center; } }
+  .ma .qr-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .ma .qr-wrap img { width: 230px; height: 230px; background: #fff; padding: 10px; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+  .ma .ma-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; width: 100%; }
+  .ma .ma-steps li { display: flex; gap: 14px; align-items: flex-start; font-size: 14.5px; line-height: 1.5; }
+  .ma .ma-steps .n { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--teal-dim); border: 1px solid var(--teal); display: grid; place-items: center; font-weight: 700; font-size: 13px; color: var(--teal); }
+  .ma .ma-steps small { display: block; color: var(--text-muted); font-size: 12.5px; margin-top: 2px; }
+  .ma .url-row { display: flex; gap: 8px; margin-top: 16px; width: 100%; max-width: 460px; }
+  .ma .url-box { flex: 1; font-family: ui-monospace, Menlo, monospace; font-size: 14.5px; color: var(--teal); background: var(--panel-3); border: 1px solid var(--border-light); border-radius: 10px; padding: 10px 14px; word-break: break-all; }
+  .ma .url-box.solo { text-align: center; width: 100%; max-width: 360px; }
+  .ma .copy-btn { padding: 0 16px; border-radius: 10px; border: 1px solid var(--border-light); background: var(--panel-3); color: var(--text); font-weight: 600; cursor: pointer; }
+  .ma .warn { font-size: 13px; color: var(--amber, #f5b942); line-height: 1.5; margin-top: 10px; }
+  .ma .note { font-size: 12.5px; color: var(--t-faint); line-height: 1.6; }
+  .ma .chip-ok { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid #2f7a55; color: #8fe0b0; margin-bottom: 14px; }
+  .ma .chip-ok::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #6fd08c; }
+  .ma ol { padding-left: 20px; color: var(--t-soft); font-size: 13px; line-height: 1.7; }
+  .ma details.ma-help { background: var(--panel-2); border: 1px solid var(--border); border-radius: 18px; padding: 14px 22px; margin-bottom: 14px; } .ma details.ma-help summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  .ma details.ma-help[open] summary { margin-bottom: 10px; }
+  .ma .install-btn { padding: 11px 18px; border-radius: 10px; border: 1px solid var(--teal); background: var(--teal); color: var(--on-teal, #05070a); font-weight: 700; font-size: 14px; cursor: pointer; }
+  .ma .install-btn.alt { background: none; color: var(--teal); }
+  .ma .card { max-width: none; } .ma .card h2 { margin: 0 0 12px; } .ma .ma-hero h2 { text-transform: none; }
+</style>
+<div class="ma">
+<div class="ma-hero">
+  <h2>Use T58 on your phone</h2>
+  <p>Scan one code and the exact same app opens on your phone. Nothing to install. This page always shows the current address.</p>
+</div>
+
+<div class="ma-tabs" role="tablist">
+  <button type="button" class="ma-tab on" role="tab" data-tab="phone" id="tab-phone">Connect phone</button>
+  <button type="button" class="ma-tab" role="tab" data-tab="install" id="tab-install">Install app</button>
+</div>
+
+<div class="ma-panel" id="panel-phone" role="tabpanel">
+<div class="ma-route-pick" id="route-pick" role="group" aria-label="How to connect"><button type="button" class="on" data-route="wifi">Same Wi-Fi</button><button type="button" data-route="anywhere">From anywhere</button></div>
+<div class="ma-route" id="route-wifi">
+<div class="card">
+  <span class="chip-ok">T58 is running on this computer</span>
+  <div class="ma-split">
+    <div class="qr-wrap">
+      {% if qr_data_uri %}
+        <img src="{{ qr_data_uri }}" alt="QR code for {{ url }}">
+      {% else %}
+        <p class="warn">A QR code could not be drawn on this machine (the optional <code>qrcode</code> package may be missing). Type the address into your phone's browser instead.</p>
+      {% endif %}
+    </div>
+    <div>
+      <ol class="ma-steps">
+        <li><span class="n">1</span><div>Put your phone on the <strong>same Wi-Fi</strong> as this computer<small>Not cellular data, and not a guest or hotel network.</small></div></li>
+        <li><span class="n">2</span><div>Open your phone's <strong>camera</strong> and point it at the code<small>No camera app? Type the address below into your browser.</small></div></li>
+        <li><span class="n">3</span><div>Tap the link that appears<small>To keep it handy, choose <strong>Add to Home Screen</strong> in your browser menu.</small></div></li>
+      </ol>
+      <div class="url-row"><div class="url-box" id="ma-url">{{ url }}</div><button type="button" class="copy-btn" id="ma-copy">Copy</button></div>
+    </div>
+  </div>
+  <p class="warn">
+    Type this EXACTLY as shown: it starts with <code>http</code>, not <code>https</code> (this server doesn't speak HTTPS, so an <code>https://</code> address will always fail to connect),
+    and it is not <code>127.0.0.1</code> (that only ever means "this computer itself", so it is unreachable from your phone).
+  </p>
+</div>
+</div>
+
+<div class="ma-route" id="route-anywhere" hidden>
+<div class="card">
+  <h2>From anywhere (Tailscale)</h2>
+  {% if tailscale_url %}
+    <span class="chip-ok">Tailscale is connected</span>
+    <div class="ma-split">
+      <div class="qr-wrap">
+        {% if tailscale_qr_data_uri %}
+          <img src="{{ tailscale_qr_data_uri }}" alt="Tailscale QR code for {{ tailscale_url }}">
+        {% else %}
+          <p class="warn">Tailscale is running, but a QR code couldn't be drawn. Type the address into your phone's browser.</p>
+        {% endif %}
+      </div>
+      <div>
+        <ol class="ma-steps">
+          <li><span class="n">1</span><div>Open the <strong>Tailscale app</strong> on your phone and sign in with the same account<small>Free for personal use.</small></div></li>
+          <li><span class="n">2</span><div>Scan the code, or type the address below<small>Works on cellular, other Wi-Fi, another country.</small></div></li>
+          <li><span class="n">3</span><div>Add it to your Home Screen from <strong>this</strong> address<small>A home-screen icon is tied to the address it was made from. Use this one and it works at home and away.</small></div></li>
+        </ol>
+        <div class="url-row"><div class="url-box" id="ma-ts-url">{{ tailscale_url }}</div><button type="button" class="copy-btn" id="ma-ts-copy">Copy</button></div>
+      </div>
+    </div>
+    <p class="note" style="margin-top:12px;">No port forwarding and nothing exposed to the public internet. Already added a shortcut from the Wi-Fi address? Delete it and make a new one from the Tailscale address above.</p>
+  {% else %}
+    <p class="note" style="font-size:13px;">Tailscale is a free private link between your devices. Three steps and your phone can reach T58 from anywhere:</p>
+    <ol class="ma-steps">
+      <li><span class="n">1</span><div>Install Tailscale on <strong>this computer</strong><small><a href="https://tailscale.com/download" target="_blank" rel="noopener">tailscale.com/download</a>, then sign in (Google, Microsoft, GitHub or email).</small></div></li>
+      <li><span class="n">2</span><div>Install Tailscale on <strong>your phone</strong> and sign in with the same account<small>App Store or Play Store.</small></div></li>
+      <li><span class="n">3</span><div>Reload this page<small>A code and address appear here, and the console banner shows it next time you start T58.</small></div></li>
+    </ol>
+  {% endif %}
+</div>
+</div>
+
+<details class="ma-help">
+  <summary>Phone says "site can't be reached"?</summary>
+  <ol>
+    <li>Make sure your phone and this computer are on the <strong>same Wi-Fi network</strong> (not cellular data, and not a guest/isolated network, common in cafes, offices and hotels).</li>
+    <li>On Windows, the first time T58 runs it asks <em>"Allow python.exe to communicate on Private networks?"</em>. If you clicked Cancel, open <strong>Windows Security &rarr; Firewall &amp; network protection &rarr; Allow an app through firewall</strong> and enable it for Private networks.</li>
+    <li>Set this PC's network to <strong>Private</strong>, not Public, in Windows network settings.</li>
+    <li>Temporarily turn off any VPN on either device.</li>
+    <li>Not on this Wi-Fi at all? Use <strong>From anywhere</strong> above.</li>
+  </ol>
+  <p class="note">This computer has to stay on and T58 has to keep running. Closing this browser tab is fine; closing the window it was started from stops it.</p>
+</details>
+</div><!-- /panel-phone -->
+
+<div class="ma-panel" id="panel-install" role="tabpanel" hidden>
+<div class="card">
+  <h2>Install T58 as an app</h2>
+  <p class="note" style="font-size:13px;">Install gives you a home-screen / desktop icon that opens the backtester in its own window, with no browser address bar.
+    Install works on the device you are using right now &mdash; open this page on your phone (or on this computer) and use the button below.</p>
+  <div id="t58-install-slot" style="margin:10px 0;"></div>
+  <p class="note" id="install-reason"></p>
+</div>
+<div class="card" id="install-card">
+  <h2>Install it as an app (HTTPS)</h2>
+  <p class="note" style="font-size:13px;">
+    If Chrome says <strong>&ldquo;This app cannot be installed&rdquo;</strong>, that is because the address
+    above is plain <code>http://</code>. Chrome only installs apps from <strong>HTTPS</strong> pages. Tailscale can publish
+    this app over HTTPS for free with a real, trusted certificate &mdash; one click:
+  </p>
+  <div id="https-state" class="note" style="margin:8px 0;">Checking&hellip;</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:8px 0;">
+    <button class="submit-btn" id="https-enable" type="button" style="display:none;padding:9px 16px;border-radius:9px;border:1px solid var(--teal);background:var(--teal);color:#05070a;font-weight:700;cursor:pointer;">Enable HTTPS (Tailscale)</button>
+  </div>
+  <div id="https-result" class="url-box" style="display:none;"></div>
+  <ol>
+    <li>One-time, in the <a href="https://login.tailscale.com/admin/dns" target="_blank" rel="noopener">Tailscale admin console &rarr; DNS</a>:
+      make sure <strong>MagicDNS</strong> is on and press <strong>Enable HTTPS</strong>.</li>
+    <li>Press <strong>Enable HTTPS (Tailscale)</strong> above. It runs <code>tailscale serve --bg {{ app_port }}</code> for you.</li>
+    <li>On your phone (Tailscale connected) open the <code>https://&hellip;.ts.net</code> address shown here in Chrome &rarr;
+      <strong>&#8942; menu &rarr; Install app</strong> (or use the Install button above).</li>
+  </ol>
+  <p class="note">No Tailscale? <code>cloudflared tunnel --url http://localhost:{{ app_port }}</code> prints a free https address, or on
+    this phone only you can allow your current address in <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code>.
+    A home-screen <em>shortcut</em> works without any of this.</p>
+</div>
+<script>
+(function () {
+  var st = document.getElementById('https-state'), btn = document.getElementById('https-enable'), out = document.getElementById('https-result');
+  function show(url) {
+    out.style.display = 'block';
+    out.innerHTML = '';
+    var a = document.createElement('a'); a.href = url; a.textContent = url; a.style.color = 'var(--teal)';
+    out.appendChild(a);
+  }
+  function refresh() {
+    fetch('/api/pwa/status').then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.tailscale_installed) { st.textContent = 'Tailscale is not installed on this computer yet. Install it from tailscale.com/download and sign in, then reload this page.'; btn.style.display = 'none'; return; }
+      if (d.tailscale_https_enabled && d.tailscale_https_url) { st.textContent = 'HTTPS is ON. Open this address on your phone and install:'; btn.style.display = 'none'; show(d.tailscale_https_url); return; }
+      st.textContent = d.tailscale_https_url ? 'HTTPS is not on yet for ' + d.tailscale_https_url + '.' : 'Tailscale is installed, but this computer is not signed in / MagicDNS is off.';
+      btn.style.display = d.tailscale_https_url ? 'inline-block' : 'none';
+    }).catch(function () { st.textContent = 'Could not check Tailscale status.'; });
+  }
+  btn.addEventListener('click', function () {
+    btn.disabled = true; btn.textContent = 'Turning on HTTPS...';
+    var token = '{{ csrf_token() }}';
+    fetch('/api/pwa/enable-https', { method: 'POST', headers: { 'X-CSRF-Token': token } }).then(function (r) { return r.json(); }).then(function (d) {
+      btn.disabled = false; btn.textContent = 'Enable HTTPS (Tailscale)';
+      if (d.ok) { refresh(); } else { st.textContent = d.message || 'Tailscale did not accept the request.'; }
+    }).catch(function () { btn.disabled = false; btn.textContent = 'Enable HTTPS (Tailscale)'; st.textContent = 'Request failed.'; });
+  });
+  refresh();
+})();
+</script>
+
+</div><!-- /panel-install -->
+
+</div><!-- /ma -->
+<script>
+(function () {
+  function show(name) {
+    ['phone', 'install'].forEach(function (n) {
+      document.getElementById('panel-' + n).hidden = (n !== name);
+      document.getElementById('tab-' + n).classList.toggle('on', n === name);
+    });
+    try { history.replaceState(null, '', name === 'install' ? '#install' : location.pathname); } catch (e) {}
+    if (name === 'install' && window.t58Pwa && window.t58Pwa.paint) window.t58Pwa.paint();
+  }
+  document.querySelectorAll('#route-pick button').forEach(function (b) { b.addEventListener('click', function () {
+    document.querySelectorAll('#route-pick button').forEach(function (x) { x.classList.toggle('on', x === b); });
+    document.getElementById('route-wifi').hidden = b.dataset.route !== 'wifi'; document.getElementById('route-anywhere').hidden = b.dataset.route !== 'anywhere'; }); });
+  [['ma-copy', 'ma-url'], ['ma-ts-copy', 'ma-ts-url']].forEach(function (p) { var b = document.getElementById(p[0]); if (!b) return;
+    b.addEventListener('click', function () { try { navigator.clipboard.writeText(document.getElementById(p[1]).textContent.trim()); b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1500); } catch (e) {} }); });
+  document.getElementById('tab-phone').addEventListener('click', function () { show('phone'); });
+  document.getElementById('tab-install').addEventListener('click', function () { show('install'); });
+  if (location.hash === '#install') show('install');
+})();
+</script>

@@ -83,6 +83,19 @@ def _generate(strategy, df_1m: pd.DataFrame):
     return pd.DatetimeIndex(pd.to_datetime(d2["timestamp"])), sig, stop, tp
 
 
+def with_clock(df: pd.DataFrame, symbol: Optional[str]) -> pd.DataFrame:
+    """Tell the strategy what the timestamps mean. Live bars (TradingView, a broker, the delayed feed) arrive without the instrument's
+    clock, and a strategy with an exchange-hours filter (Ind Rule's "afternoon") then silently read UTC as exchange time and signalled
+    at a different time of day than the backtest. Bars that already carry their clock are returned unchanged."""
+    if not symbol or "source_timezone" in (df.attrs or {}):
+        return df
+    from app.data.session_clock import session_profile
+    prof = session_profile(symbol)
+    out = df.copy(deep=False)
+    out.attrs = {**(df.attrs or {}), "source_timezone": "UTC", "exchange_timezone": prof.zone, "session_kind": prof.kind, "instrument": symbol}
+    return out
+
+
 def _daily_cap(strategy) -> Optional[int]:
     """The strategy's own MAX_TRADES_PER_DAY (one-shot-per-day systems), or None."""
     try:
@@ -120,15 +133,15 @@ class PrecomputedSignals:
 class RollingSignals:
     """Real-time source: recompute over the trailing window each time a leg-bar closes."""
 
-    def __init__(self, strategy, tf_minutes: int, get_window):
-        self.strategy, self.tf, self._get = strategy, max(1, int(tf_minutes)), get_window
+    def __init__(self, strategy, tf_minutes: int, get_window, symbol: Optional[str] = None):
+        self.strategy, self.tf, self._get, self.symbol = strategy, max(1, int(tf_minutes)), get_window, symbol
         self.max_trades_per_day = _daily_cap(strategy)
 
     def at(self, bar_close: pd.Timestamp) -> Optional[LegSignal]:
         df = self._get()
         if df is None or len(df) < 50:
             return None
-        idx, sig, stop, tp = _generate(self.strategy, df)
+        idx, sig, stop, tp = _generate(self.strategy, with_clock(df, self.symbol))
         want = pd.Timestamp(bar_close) - pd.Timedelta(minutes=self.tf)
         if idx.tz is None:
             idx = idx.tz_localize("UTC")

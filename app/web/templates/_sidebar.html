@@ -93,7 +93,7 @@
          border-radius:8px;max-height:360px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,0.35);"></div>
   </div>
 
-  {#- Sidebar v11: the four things used every day are plain links (Home, Start Trading, Live, Mobile Access). Everything else folds into
+  {#- Sidebar v11: the three things used every day are plain links (Home, Start Trading, Live). Everything else folds into
       four headers; one opens by itself only when the page you are on lives inside it. -#}
   {% set create_pages   = ['market_lab', 'objective_lab', 'generate_strategies', 'research', 'research_loop', 'discover', 'overnight_autopilot', 'discovery_engine', 'start_here_create'] %}
   {% set test_pages     = ['run', 'payout_probability', 'full_pipeline', 'payout_planner'] %}
@@ -115,9 +115,6 @@
     </a>
     <a href="/live" class="t58-nav-item top-level {{ 'active' if active_page in ['live', 'signal_desk'] else '' }}">
       <span class="t58-nav-icon"><svg class="lu"><use href="#lu-play"/></svg></span><span class="label">Live</span>
-    </a>
-    <a href="/mobile-access" class="t58-nav-item top-level {{ 'active' if active_page == 'mobile_access' else '' }}">
-      <span class="t58-nav-icon"><svg class="lu"><use href="#lu-smartphone"/></svg></span><span class="label">Mobile Access</span>
     </a>
 
   <!-- Strategy Lab: Create ... Deploy plus the Strategy Library. Each step is a single link to one page with its own tools grid. -->

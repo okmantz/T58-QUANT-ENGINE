@@ -1,7 +1,18 @@
 """Tests for the /graveyard web page -- browsing the persistent, shared
 Strategy Graveyard files (see app.search.graveyard.graveyard_path_for)."""
+import pytest
+
+from app.search import graveyard
 from app.search.graveyard import GraveyardEntry, graveyard_path_for, record_rejections
 from app.web.server import app
+
+
+@pytest.fixture(autouse=True)
+def _no_bundled_seed(monkeypatch):
+    """The first graveyard page a process serves installs the bundled seed rows, which are newer than the test's file and get selected
+    instead of it. These tests passed only when something else had loaded the page first (so they depended on which worker ran them)."""
+    monkeypatch.setattr(graveyard, "_SEED_CHECKED", True)
+
 
 
 def test_graveyard_page_loads_with_no_files():

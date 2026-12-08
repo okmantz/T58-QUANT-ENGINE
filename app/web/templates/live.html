@@ -42,7 +42,7 @@
 <details class="tr-card" style="margin-top:16px"><summary style="cursor:pointer; font-weight:700">See this on your phone</summary>
   <div class="tr-row" style="align-items:flex-start">
     {% if phone_qr %}<img src="{{ phone_qr }}" alt="QR code for {{ phone_url }}" width="150" height="150" style="border-radius:10px; background:#fff; padding:6px">{% endif %}
-    <div class="tr-muted" style="flex:1; min-width:220px">On the same Wi-Fi, scan this or open <code class="tr-code">{{ phone_url }}</code>Both screens read the same data and update every couple of seconds. This computer must stay on with T58 open.{% if away_url %}Away from home (Tailscale on both devices):<code class="tr-code">{{ away_url }}</code>{% endif %}<br><a href="/mobile-access">Use it away from home, or install it as an app →</a></div>
+    <div class="tr-muted" style="flex:1; min-width:220px">On the same Wi-Fi, scan this or open <code class="tr-code">{{ phone_url }}</code>Both screens read the same data and update every couple of seconds. This computer must stay on with T58 open.{% if away_url %}Away from home (Tailscale on both devices):<code class="tr-code">{{ away_url }}</code>{% endif %}<br><a href="/settings/account?tab=mobile">Use it away from home, or install it as an app →</a></div>
   </div>
 </details>
 </div></div></div></div>
@@ -76,7 +76,7 @@
       '<div class="tr-muted">' + (b.running ? '<b class="up">● Running</b>' : b.phase === 'passed' ? '<b class="up">✓ Passed the evaluation</b>' : b.phase === 'breached' ? '<b class="down">✕ Hit the max loss</b>' : '● ' + esc(b.status === 'halted' ? 'Halted' : 'Stopped')) + (b.running && b.mode !== 'replay' && b.data_status && b.data_status !== 'ok' ? ' · <b class="down">price feed ' + esc(b.data_status) + '</b>' : '') + '</div>' +
       '<div class="lv-kv"><div><small>Net P&amp;L</small><b class="' + cls(b.net_pnl) + '">' + money(b.net_pnl, true) + '</b></div><div><small>' + (b.mode === 'replay' ? 'Replay day' : 'Today') + '</small><b class="' + cls(b.day_pnl) + '">' + money(b.day_pnl, true) + '</b></div><div><small>Balance</small><b>' + money(b.balance) + '</b></div>' +
       '<div><small>Trades</small><b>' + (b.trades || 0) + '</b></div><div><small>Win rate</small><b>' + (b.win_rate == null ? '–' : b.win_rate + '%') + '</b></div><div><small>Room to max loss</small><b>' + money(b.cushion) + '</b></div></div>' +
-      spark(b.equity) + pos + '<div class="tr-muted">' + esc(b.message) + '</div>' +
+      spark(b.equity) + pos + '<div class="tr-muted">' + esc(b.message) + '</div>' + (b.held || []).map(function (h) { return '<div class="tr-warn">' + esc(h) + '</div>'; }).join('') +
       '<div class="tr-row">' + (b.running ? '<button type="button" class="tr-btn stop" data-stop="' + esc(b.id) + '">Stop</button>' : '<a class="tr-btn go" href="/trade?bot=' + encodeURIComponent(b.id) + '">Start again</a>') +
       '<a class="tr-btn" href="/trading-bots?bot=' + encodeURIComponent(b.id) + '&amp;tab=trades">Details</a>' + (b.mode === 'signal' || b.mode === 'practice' ? '<a class="tr-btn" href="/trading-bots/signal-desk">Signal desk</a>' : '') + '</div></div>';
   }

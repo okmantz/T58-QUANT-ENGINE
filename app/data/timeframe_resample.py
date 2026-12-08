@@ -342,7 +342,10 @@ def resample_ohlcv(df: pd.DataFrame, timeframe_label: str, anchor: str = "auto")
     fp = _frame_fingerprint(df)
     if fp is None:
         return _carry_session_clock(df, _resample_ohlcv_uncached(df, timeframe_label, anchor))
-    key = (fp, str(timeframe_label), str(anchor))
+    # The clock provenance is part of the identity: the same prices with and without it resample to different columns, and a hit across the
+    # two handed a live window another frame's exchange clock (or none).
+    clock = tuple(str((df.attrs or {}).get(k)) for k in ("source_timezone", "instrument"))
+    key = (fp, clock, str(timeframe_label), str(anchor))
     with _RESAMPLE_CACHE_LOCK:
         hit = _RESAMPLE_CACHE.get(key)
         if hit is not None:

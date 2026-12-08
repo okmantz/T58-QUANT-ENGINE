@@ -14,6 +14,20 @@ def _isolated_bot_store(monkeypatch, tmp_path):
     monkeypatch.setattr(store, "get_app_base_dir", lambda: tmp_path)
 
 
+@pytest.fixture(autouse=True)
+def _recent_year_only(monkeypatch):
+    """The route, the job and every pipeline stage are what this checks, not six years of minutes: on the whole file it ran 6 minutes on its
+    own and took its CI worker down when other tests ran beside it."""
+    from app.web import server
+    real = server._resolve_dataset
+
+    def short(form, files):
+        df, *rest = real(form, files)
+        return (None if df is None else df.tail(300_000).reset_index(drop=True), *rest)
+
+    monkeypatch.setattr(server, "_resolve_dataset", short)
+
+
 def test_full_pipeline_starts_and_finishes_on_a_bot():
     c = app.test_client()
     r = c.post("/full-pipeline/start", data={

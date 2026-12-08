@@ -469,7 +469,7 @@ def startup_banner_lines(url: str, qr_path: Path | None) -> list[str]:
     lines += [
         "",
         "  To get a QR code for your phone, open the \U0001F4F1 Mobile access",
-        "  page inside the app (sidebar, or /mobile-access) -- it is not",
+        "  tab inside the app (Account settings) -- it is not",
         "  popped open separately.",
     ]
     ts_addr = get_tailscale_ip()
@@ -495,8 +495,7 @@ def startup_banner_lines(url: str, qr_path: Path | None) -> list[str]:
     lines += [
         "",
         "  This same QR code and address are also available any time from",
-        "  the running app itself, at the /mobile-access page (there's a",
-        "  \U0001F4F1 link for it in the sidebar).",
+        "  the running app itself: Account settings, Mobile Access tab.",
         "",
         "  Once it's open on your phone, use the browser menu ->",
         "  \"Add to Home Screen\" to get a real app icon.",

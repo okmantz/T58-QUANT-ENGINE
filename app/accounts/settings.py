@@ -11,7 +11,7 @@ there is no "your account" anywhere else for this to sync with.
 The optional password is a LOCAL APP LOCK, not a login to anything.
 Setting one asks for that password before this computer's browser can
 open any page of the (already-running) web app -- useful mainly for the
-Phone Access / LAN-exposed case (see mobile_access.html) where anyone on
+Phone Access / LAN-exposed case (Account settings > Mobile Access) where anyone on
 the same Wi-Fi could otherwise just open the URL. Leaving it blank (the
 default) means the app behaves exactly as before this existed: no lock,
 no prompt, nothing gating any page. See app.web.server's `_account_lock_gate`

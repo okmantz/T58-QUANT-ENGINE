@@ -176,7 +176,7 @@ def import_csv_text(symbol: str, text: str) -> dict:
 def add_history(symbol: str, tf: int, df: pd.DataFrame) -> int:
     """Add warm-up bars from another source. A bar already stored (a real TradingView bar or your own upload) is kept as it is."""
     sym = normalize_symbol(symbol)
-    if sym is None or tf not in (1, 1440) or df is None or not len(df):
+    if sym is None or tf not in (1, 60, 1440) or df is None or not len(df):
         return 0
     rows = []
     for r in df.itertuples():
@@ -257,6 +257,8 @@ class PushFeed:
             return pd.DataFrame(columns=["timestamp", "open", "high", "low", "close", "volume"])
         if int(timeframe_minutes) >= 1440:
             return _frame(sym, 1440, count)
+        if int(timeframe_minutes) == 60:                 # warm-up only: loaded history, never expected to be fresh
+            return _frame(sym, 60, count)
         df = _frame(sym, 1, count)
         if len(df) and market_open():
             age = time.time() - df["timestamp"].iloc[-1].timestamp() - 60

@@ -197,8 +197,8 @@
 <div class="t58-main">
 <div class="t58-page-header">
   <h1>Account settings</h1>
-  <p class="lede">Your profile, notifications, API keys, achievements and support, in one place. Everything is filed under your license key (and the email you signed in with), so it comes back after a reinstall.</p>
-  {% set acct_tabs = [('account','Account','user-round'),('notifications','Notifications','bell'),('api-keys','API keys','key-round'),('achievements','Achievements','trophy'),('support','Support','life-buoy')] %}
+  <p class="lede">Your profile, notifications, API keys, phone access, achievements and support, in one place. Everything is filed under your license key (and the email you signed in with), so it comes back after a reinstall.</p>
+  {% set acct_tabs = [('account','Account','user-round'),('notifications','Notifications','bell'),('api-keys','API keys','key-round'),('mobile','Mobile Access','smartphone'),('achievements','Achievements','trophy'),('support','Support','life-buoy')] %}
   <nav class="acct-tabs" role="tablist" aria-label="Account settings sections">
     {% for key, label, icon in acct_tabs %}
     <a href="/settings/account?tab={{ key }}" role="tab" {% if tab == key %}aria-selected="true" aria-current="page"{% else %}aria-selected="false"{% endif %}><svg class="lu"><use href="#lu-{{ icon }}"/></svg>{{ label }}</a>
@@ -629,6 +629,8 @@
   </div>
   {% elif tab == 'api-keys' %}
   <div class="acct-pane">{% include '_acct_api_keys.html' %}</div>
+  {% elif tab == 'mobile' %}
+  <div class="acct-pane">{% include '_acct_mobile.html' %}</div>
   {% elif tab == 'achievements' %}
   <div class="acct-pane">{% include '_acct_achievements.html' %}</div>
   {% elif tab == 'support' %}

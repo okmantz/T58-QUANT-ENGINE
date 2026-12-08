@@ -160,6 +160,7 @@ class BotRuntime:
     resume: dict = field(default_factory=dict)      # what a restart needs to pick the run up again: {"mode": "feed" | "simulation", "account_id", "poll_seconds", "armed", "speed", "months"}; {} = do not resume
     last_poll: str = ""                 # live feed: when the broker last answered (heartbeat shown on the page)
     data_status: str = ""               # live feed: "ok" | "stale" | "down" -- the price feed's health, in one word
+    held: list = field(default_factory=list)       # live feed: ["<strategy>: why it is not signalling yet"], shown on the Live page
 
     @classmethod
     def from_dict(cls, d: dict) -> "BotRuntime":

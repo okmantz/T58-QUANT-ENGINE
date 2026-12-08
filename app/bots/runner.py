@@ -682,52 +682,100 @@ def _rth_sessions(win: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"hi": g["high"].max(), "lo": g["low"].min(), "close": g["close"].last(), "n": g.size()}).reset_index()
 
 
-def _extend_with_daily(adapter, cfg: BotConfig, sym: str, win: pd.DataFrame, need_days: float, events: list) -> Optional[pd.DataFrame]:
-    """Prepend daily stub sessions (``daily_stub_sessions``) to a 1-minute warm-up window that is shorter than the legs need.
+def _hourly_sessions(hourly: Optional[pd.DataFrame]) -> pd.DataFrame:
+    """Hourly bars as one row per session holding the 09:00-15:59 ET open / high / low / close, stamped 09:30 ET so ``daily_stub_sessions``
+    reads it like a daily bar. Far closer to the 09:30-16:00 numbers the strategies measure than a whole-day bar is: in testing, the gold
+    prior-day break matched its backtest exactly on hourly history and traded on wrong days on scaled daily history. Empty when the
+    source did not really give hourly bars."""
+    from app.bots.engine import ET
+    empty = pd.DataFrame(columns=["timestamp", "open", "high", "low", "close", "volume", "day"])
+    if hourly is None or len(hourly) < 30:
+        return empty
+    h = _utc_ts(hourly)
+    if h["timestamp"].diff().median() != pd.Timedelta(hours=1):
+        return empty
+    loc = h["timestamp"].dt.tz_convert(ET)
+    rth = h[(loc.dt.hour >= 9) & (loc.dt.hour <= 15)].copy()
+    if rth.empty:
+        return empty
+    rth["day"] = loc[rth.index].dt.strftime("%Y-%m-%d")
+    g = rth.groupby("day")
+    out = pd.DataFrame({"open": g["open"].first(), "high": g["high"].max(), "low": g["low"].min(), "close": g["close"].last(),
+                        "n": g.size()}).reset_index()
+    out = out[out["n"] >= 3].copy()
+    out["timestamp"] = (pd.to_datetime(out["day"]) + pd.Timedelta(minutes=STUB_OPEN_MIN)).dt.tz_localize(ET).dt.tz_convert("UTC")
+    out["volume"] = 0.0
+    return out[empty.columns].reset_index(drop=True)
 
-    Daily bars come from the broker's CONTINUOUS contract (Tradovate: ``@MNQ``), then the front contract as a fallback. They are calibrated on the sessions
-    the 1-minute window covers in full: the price offset (continuous vs the traded contract) and the ratio of the RTH range to the daily range."""
+
+def _extend_with_daily(adapter, cfg: BotConfig, sym: str, win: pd.DataFrame, need_days: float, events: list) -> Optional[pd.DataFrame]:
+    """Prepend stub sessions (``daily_stub_sessions``) to a 1-minute warm-up window that is shorter than the legs need: built from hourly bars
+    where the source has them, from daily bars for anything older.
+
+    Bars come from the broker's CONTINUOUS contract (Tradovate: ``@MNQ``), then the front contract as a fallback. They are calibrated on the
+    sessions the 1-minute window covers in full: the price offset (continuous vs the traded contract) and, for daily bars, the ratio of the
+    RTH range to the daily range."""
     from app.bots.engine import ET, session_day
     from app.live_deploy.broker_tradovate import contract_root
     bsym = _broker_symbol(cfg, sym)
     root = contract_root(bsym)
     sessions = int(need_days * 252 / 365) + 30
-    daily = None
-    for cand in (f"@{root}", bsym):
-        try:
-            got = adapter.fetch_completed_bars(cand, 1440, sessions)
-        except Exception:  # noqa: BLE001
-            got = None
-        if got is not None and len(got) >= 30:
-            daily, used = got, cand
-            break
-    if daily is None:
+
+    def ask(tf: int, count: int, least: int):
+        for cand in (f"@{root}", bsym):
+            try:
+                got = adapter.fetch_completed_bars(cand, tf, count)
+            except Exception:  # noqa: BLE001
+                continue
+            if got is not None and len(got) >= least:
+                return got, cand
+        return None, ""
+
+    daily, used = ask(1440, sessions, 30)
+    hourly = _hourly_sessions(ask(60, sessions * 24, 30)[0])
+    if daily is None and not len(hourly):
         events.append({"t": now_iso(), "kind": "warn", "text": f"{sym}: the broker gave no daily history for {root}; long-lookback legs stay flat until the "
                                                                f"1-minute history has built up."})
         return None
-    daily = _utc_ts(daily)
-    daily["day"] = [session_day(pd.Timestamp(t).tz_convert(ET)) for t in daily["timestamp"]]
     rs = _rth_sessions(win)
     full = rs[rs["n"] >= 350]                                     # sessions the 1-minute window has (nearly) complete
-    both = full.merge(daily[["day", "high", "low", "close"]], on="day", how="inner")
-    offset, ratio = 0.0, 1.0
-    if len(both) >= 5:
-        offset = float((both["close_x"] - both["close_y"]).median())
-        dr = (both["high"] - both["low"]).astype(float)
-        ok = dr > 0
-        if ok.sum() >= 5:
-            ratio = float(((both["hi"] - both["lo"])[ok] / dr[ok]).median())
-    elif len(both) == 0:
-        events.append({"t": now_iso(), "kind": "warn", "text": f"{sym}: daily history ({used}) does not overlap the 1-minute bars; price offset not measured."})
-    stubs = daily_stub_sessions(daily, win["timestamp"].iloc[0], range_ratio=ratio, offset=offset)
-    if stubs.empty:
+
+    def calibrate(src: pd.DataFrame, average: bool = False) -> tuple:
+        both = full.merge(src[["day", "high", "low", "close"]], on="day", how="inner")
+        offset, ratio = 0.0, 1.0
+        if len(both) >= 5:
+            offset = float((both["close_x"] - both["close_y"]).median())
+            dr = (both["high"] - both["low"]).astype(float)
+            ok = dr > 0
+            if ok.sum() >= 5:
+                rr = (both["hi"] - both["lo"])[ok]
+                ratio = float(rr.sum() / dr[ok].sum()) if average else float((rr / dr[ok]).median())
+        return offset, ratio, len(both)
+
+    first_minute = win["timestamp"].iloc[0]
+    parts, said = [], []
+    if len(hourly):
+        offset, ratio, n = calibrate(hourly, average=True)              # the ratio takes out the extra 09:00-09:30 half hour
+        parts.append(daily_stub_sessions(hourly, first_minute, range_ratio=ratio, offset=offset))
+        said.append(f"{len(parts[-1]) // 2} sessions from hourly bars (offset {offset:+.2f}, range ratio {ratio:.2f}, checked on {n})")
+    if daily is not None:
+        daily = _utc_ts(daily)
+        daily["day"] = [session_day(pd.Timestamp(t).tz_convert(ET)) for t in daily["timestamp"]]
+        offset, ratio, n = calibrate(daily)
+        if not n:
+            events.append({"t": now_iso(), "kind": "warn", "text": f"{sym}: daily history ({used}) does not overlap the 1-minute bars; price offset not measured."})
+        older = daily_stub_sessions(daily, hourly["timestamp"].iloc[0] if len(hourly) else first_minute, range_ratio=ratio, offset=offset)
+        if len(older):
+            parts.insert(0, older)
+            said.append(f"{len(older) // 2} daily sessions from {used} (offset {offset:+.2f}, RTH/daily range {ratio:.2f}, calibrated on {n})")
+    parts = [p for p in parts if len(p)]
+    if not parts:
         return None
-    out = pd.concat([stubs, _utc_ts(win)[["timestamp", "open", "high", "low", "close", "volume"] if "volume" in win.columns else ["timestamp", "open", "high", "low", "close"]]],
-                    ignore_index=True)
+    cols = ["timestamp", "open", "high", "low", "close"] + (["volume"] if "volume" in win.columns else [])
+    out = pd.concat(parts + [_utc_ts(win)[cols]], ignore_index=True)
     if "volume" in out.columns:
         out["volume"] = out["volume"].fillna(0.0)
-    events.append({"t": now_iso(), "kind": "info", "text": f"{sym}: warm-up extended with {len(stubs) // 2} daily sessions from {used} "
-                                                           f"(offset {offset:+.2f}, RTH/daily range {ratio:.2f}, calibrated on {len(both)} sessions)."})
+    events.append({"t": now_iso(), "kind": "info", "text": f"{sym}: warm-up extended with " + " and ".join(said) + "."})
     return out
 
 
@@ -772,7 +820,7 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                 events.append({"t": now_iso(), "kind": "warn", "text": f"{lg.label}: strategy file not found ({exc}); leg skipped."})
                 continue
             tf = strategy_timeframe_minutes(strat)
-            sources[lg.label] = RollingSignals(strat, tf, (lambda s=lg.symbol, d=int(lg.lookback_days): _tail_days(windows.get(s), d)))
+            sources[lg.label] = RollingSignals(strat, tf, (lambda s=lg.symbol, d=int(lg.lookback_days): _tail_days(windows.get(s), d)), symbol=lg.symbol)
         g27_src = None
         if g27_legs:
             closes = {}
@@ -842,6 +890,9 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
         for sym, w in windows.items():
             lt = rt.last_bar_time if (sym == prim and rt.last_bar_time) else None
             last_t[sym] = pd.Timestamp(lt).tz_convert("UTC") if lt and pd.Timestamp(lt).tzinfo else (pd.Timestamp(lt, tz="UTC") if lt else pd.Timestamp(w["timestamp"].iloc[-1]))
+        rt.held, held_at = held_legs(cfg, windows), time.time()
+        for line in rt.held:
+            events.append({"t": now_iso(), "kind": "warn", "text": line})
         eng.no_entries_before = max((pd.Timestamp(w["timestamp"].iloc[-1]) for w in windows.values()), default=None)
         rt.data_status, rt.last_poll = "ok", now_iso()
         eng._event("info", "Live feed armed: " + ", ".join(f"{s} @ {t.isoformat()}" for s, t in last_t.items()))
@@ -915,6 +966,8 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                     outage_since = None
                     rt.data_status, rt.last_poll = "ok", now_iso()
                     last_fetch_minute = int(now // 60)
+                    if rt.held and now - held_at > 900:          # more real days have built up since the warm-up
+                        rt.held, held_at = held_legs(cfg, windows), now
                 except Exception as e:  # noqa: BLE001
                     outage_since = outage_since or now
                     down = now - outage_since
@@ -1061,6 +1114,39 @@ def _seed_desk_account(eng, cfg: BotConfig) -> None:
     eng._persist_state()
 
 
+# Complete sessions of REAL 1-minute bars each shipped strategy needs before its signals equal the backtest's (measured by replaying the live
+# warm-up against the full-history signals). Stub sessions made from hourly / daily bars do not count: they carry a day's range, not its minutes.
+REAL_SESSIONS = {
+    "ContextDriveLong_NQ_1m_v2": 15, "ContextDriveLongBracket_NQ_1m_v1": 15, "OpenDrive_NQ_5m_v1": 14, "TimeOfDayMomentum_NQ_1m_v1": 14,
+    "ORB15Compression_NQ_1m_v1": 14, "ORB15Compression_ES_1m_v1": 14,
+    # Ranks today's volatility against 120 sessions: on rebuilt (hourly) history it traded days the backtest skips.
+    "PriorDayBreak_GC_1m_v1": 134,
+}
+REAL_SESSION_BARS = 312                                          # 80% of the 390 regular-hours minutes
+
+
+def real_sessions(win: Optional[pd.DataFrame]) -> int:
+    """Complete regular-hours 1-minute sessions BEFORE the newest bar's day."""
+    if win is None or not len(win):
+        return 0
+    from app.bots.engine import ET
+    rs = _rth_sessions(win)
+    today = _utc(win["timestamp"].iloc[-1]).tz_convert(ET).strftime("%Y-%m-%d")
+    return int(((rs["n"] >= REAL_SESSION_BARS) & (rs["day"] < today)).sum())
+
+
+def held_legs(cfg: BotConfig, windows: dict) -> list:
+    """One plain line per strategy that cannot signal yet for lack of real 1-minute history."""
+    out = []
+    for lg in cfg.legs:
+        need = REAL_SESSIONS.get(Path(str(lg.strategy)).stem, 0)
+        if need and lg.symbol in windows:
+            got = real_sessions(windows[lg.symbol])
+            if got < need:
+                out.append(f"{lg.label}: not signalling. Needs {need} complete days of 1-minute bars to match its backtest, has {got}.")
+    return out
+
+
 def _leg_gate(eng, cfg: BotConfig, windows: dict, *, history_matters: bool):
     """label -> (size multiplier, reason). 0 = do not enter: on the signal desk a strategy without enough price history is not the strategy
     that was tested. Otherwise the multiplier is what the bot has learned from real results (never above 1)."""
@@ -1073,6 +1159,11 @@ def _leg_gate(eng, cfg: BotConfig, windows: dict, *, history_matters: bool):
             have = 0.0 if w is None or not len(w) else (w["timestamp"].iloc[-1] - w["timestamp"].iloc[0]).total_seconds() / 86400.0
             if have + 1 < lg.lookback_days * 0.6:
                 return 0.0, f"waiting for price history ({have:.0f} of {lg.lookback_days} days)"
+        need = REAL_SESSIONS.get(Path(str(lg.strategy)).stem, 0)
+        if need:
+            got = real_sessions(windows.get(lg.symbol))
+            if got < need:
+                return 0.0, f"held: needs {need} complete days of 1-minute bars to match its backtest, has {got}"
         try:
             return learning.leg_multiplier(label)
         except Exception:  # noqa: BLE001

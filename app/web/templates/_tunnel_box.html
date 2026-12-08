@@ -17,7 +17,7 @@
   <div class="tn-picks">
     <button type="button" class="tn-pick" data-provider="tailscale"><b>Tailscale Funnel<span class="tag">best</span></b><small>Address never changes, so you set up TradingView once. Free Tailscale account.</small></button>
     <button type="button" class="tn-pick" data-provider="cloudflared"><b>Cloudflare</b><small>Free, no account. Address changes each restart.</small></button>
-    <button type="button" class="tn-pick" data-provider="ssh"><b>No install</b><small>Uses ssh, already on your computer. Address changes each restart.</small></button>
+    <button type="button" class="tn-pick" data-provider="ssh"><b>No install</b><small>Uses ssh, already on your computer. Address changes every few hours.</small></button>
   </div>
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
     <button type="button" class="lc-btn" id="wr-tunnel-start">Start tunnel</button>
@@ -52,9 +52,15 @@
     picks.forEach(function (b) { b.disabled = busy; });
     startB.disabled = busy || up; stopB.hidden = !(busy || up);
     var act = $('wr-tunnel-action'); act.hidden = !s.action_url; if (s.action_url) act.href = s.action_url;
-    if (busy) say(s.action_url ? 'One click needed: press "Approve in Tailscale", enable Funnel, then come back here.' : 'Connecting… this takes a few seconds.');
+    if (busy) say(s.action_url ? 'One click needed: press "Approve in Tailscale", enable Funnel, then come back here.' : 'Connecting… this takes a few seconds' + (s.waited_seconds ? ' (' + s.waited_seconds + 's so far)' : '') + '.');
     else if (up) {
-      if (s.url !== shownUrl) { shownUrl = s.url; if (fresh) verify(s.url, 5); else say('Connected: ' + s.url, 'tn-ok'); }
+      if (s.url !== shownUrl) {
+        var changed = shownUrl !== null;
+        shownUrl = s.url; if (fresh) verify(s.url, 5); else say('Connected: ' + s.url, 'tn-ok');
+        if (changed) document.dispatchEvent(new CustomEvent('t58:tunnel', { detail: { url: s.url } }));
+      }
+      // A quick tunnel's address can change while it runs: keep watching so the page never shows a dead one.
+      if (!s.permanent) { clearTimeout(timer); timer = setTimeout(poll, 30000); }
     }
     else if (s.state === 'error') say(s.error || 'The tunnel could not start.', 'tn-bad');
     else if (s.ok !== false) { shownUrl = null; say(s.public_url ? 'Using your own address: ' + s.public_url : ''); }

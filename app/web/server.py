@@ -1952,25 +1952,18 @@ def data_instrument_specs():
 
 @app.route("/mobile-access")
 def mobile_access():
-    """Shows the same LAN address + QR code the console banner prints
-    (see app.web.network_info), but IN the running app itself -- so it's
-    reachable from a browser tab on the PC (e.g. after starting via
-    `python -m app.web.server`, which used to show none of this), not
-    only from the separate run_web.py launcher's popped-open image."""
+    """Old address of the phone page, kept for bookmarks and the launcher: it is now a tab of Account settings."""
+    return redirect("/settings/account?tab=mobile")
+
+
+def _mobile_access_ctx() -> dict:
+    """The same LAN address + QR code the console banner prints (see app.web.network_info), shown inside the running app. The Tailscale
+    address (reachable from anywhere) appears only when Tailscale is installed and signed in. The HTTPS address Chrome will install from
+    is looked up by the page via /api/pwa/status so this never blocks on the tailscale CLI."""
     url = lan_url()
-    qr_data_uri = qr_code_data_uri(url)
-    # Tailscale address is optional -- reachable from anywhere (not just
-    # this Wi-Fi), shown as a second card only when Tailscale is actually
-    # installed and signed in on this machine. See app.web.network_info.
     ts_url = tailscale_url()
-    ts_qr_data_uri = qr_code_data_uri(ts_url) if ts_url else None
-    # HTTPS address (Tailscale serve) -- the one Chrome will actually INSTALL as an app. Looked up lazily by the page via
-    # /api/pwa/status so this route never blocks on the tailscale CLI.
-    return render_template(
-        "mobile_access.html", active_page="mobile_access", url=url, qr_data_uri=qr_data_uri,
-        tailscale_url=ts_url, tailscale_qr_data_uri=ts_qr_data_uri,
-        app_port=get_active_port(),
-    )
+    return dict(url=url, qr_data_uri=qr_code_data_uri(url), tailscale_url=ts_url,
+                tailscale_qr_data_uri=qr_code_data_uri(ts_url) if ts_url else None, app_port=get_active_port())
 
 
 @app.route("/education")
@@ -5297,6 +5290,8 @@ def _account_settings_page_context(**extra):
     ctx["tab"] = tab
     if tab == "api-keys":
         ctx.update(_api_keys_ctx())
+    elif tab == "mobile":
+        ctx.update(_mobile_access_ctx())
     elif tab == "achievements":
         from app.web.pages_routes import achievements_context
         ctx.update(achievements_context())
@@ -5306,7 +5301,7 @@ def _account_settings_page_context(**extra):
     return ctx
 
 
-_ACCOUNT_TABS = ("account", "notifications", "api-keys", "achievements", "support")
+_ACCOUNT_TABS = ("account", "notifications", "api-keys", "mobile", "achievements", "support")
 
 
 @app.route("/data-center")

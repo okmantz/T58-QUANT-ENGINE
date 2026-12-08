@@ -2,7 +2,7 @@
 
 Two uses, and only these two:
 
-  * WARM-UP HISTORY. ``load_history`` fills the pushed-bar store with two years of daily bars and the last few days of 1-minute bars, so a
+  * WARM-UP HISTORY. ``load_history`` fills the pushed-bar store with two years of daily and hourly bars and about four weeks of 1-minute bars, so a
     strategy has the history it needs without a person exporting CSV files. A bar that really arrived from TradingView is never overwritten.
   * PRACTICE SIGNALS. ``DelayedFeed`` lets a desk bot run with no setup at all. The exchange makes free data wait about 10 minutes, so
     every ticket it produces is marked PRACTICE: it shows how the desk works and must not be traded.
@@ -25,6 +25,7 @@ SYMBOLS = {"NQ": "NQ=F", "ES": "ES=F", "GC": "GC=F"}
 URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
 CACHE_SECONDS = 25.0
 DELAY_MINUTES = 10
+MINUTE_HISTORY_DAYS = 29       # the service keeps about 30 days of 1-minute bars and gives at most 8 days per request
 
 _cache: dict = {}
 _lock = threading.Lock()
@@ -67,36 +68,70 @@ def parse_chart(payload: dict) -> pd.DataFrame:
     return df.reset_index(drop=True)
 
 
-def fetch(symbol: str, *, daily: bool, http_get: Optional[Callable[[str, dict], dict]] = None) -> pd.DataFrame:
-    """Daily bars (2 years) or 1-minute bars (about a week) for NQ / ES / GC, cached for a few seconds."""
+def fetch(symbol: str, *, daily: bool, hourly: bool = False, http_get: Optional[Callable[[str, dict], dict]] = None) -> pd.DataFrame:
+    """Daily bars (2 years), hourly bars (2 years) or 1-minute bars (about a week) for NQ / ES / GC, cached for a few seconds."""
     root = price_push.normalize_symbol(symbol)
     if root is None:
         raise FreeDataError("free data covers NQ, ES and GC only")
-    key = (root, daily)
+    interval, span = ("1d", "2y") if daily else (("60m", "730d") if hourly else ("1m", "7d"))
+    key = (root, interval)
     with _lock:
         hit = _cache.get(key)
         if http_get is None and hit and time.monotonic() - hit[0] < CACHE_SECONDS:
             return hit[1].copy()
-    params = {"interval": "1d" if daily else "1m", "range": "2y" if daily else "7d", "includePrePost": "true"}
+    params = {"interval": interval, "range": span, "includePrePost": "true"}
     df = parse_chart((http_get or _http_get)(URL.format(symbol=SYMBOLS[root]), params))
-    if not daily and len(df):
-        df = df[df["timestamp"] + pd.Timedelta(minutes=1) <= pd.Timestamp.now(tz="UTC")].reset_index(drop=True)   # finished bars only
+    if not daily:
+        df = _finished(df, 60 if hourly else 1)
     with _lock:
         if http_get is None:
             _cache[key] = (time.monotonic(), df)
     return df.copy()
 
 
+def _finished(df: pd.DataFrame, minutes: int) -> pd.DataFrame:
+    if not len(df):
+        return df
+    return df[df["timestamp"] + pd.Timedelta(minutes=minutes) <= pd.Timestamp.now(tz="UTC")].reset_index(drop=True)
+
+
+def fetch_minute_history(symbol: str, *, days: int = MINUTE_HISTORY_DAYS, http_get=None) -> pd.DataFrame:
+    """About four weeks of 1-minute bars: the newest week, then older week-sized pieces. A missing older piece is not an error (the
+    strategies that need it wait), a missing newest week is."""
+    parts = [fetch(symbol, daily=False, http_get=http_get)]
+    root = price_push.normalize_symbol(symbol)
+    now = int(time.time())
+    end = now - 7 * 86400
+    oldest = now - days * 86400
+    while end > oldest:
+        start = max(end - 7 * 86400, oldest)
+        try:
+            payload = (http_get or _http_get)(URL.format(symbol=SYMBOLS[root]),
+                                              {"interval": "1m", "period1": start, "period2": end, "includePrePost": "true"})
+            parts.append(parse_chart(payload))
+        except FreeDataError:
+            break
+        end = start
+    df = pd.concat([p for p in parts if len(p)] or parts[:1], ignore_index=True)
+    return df.drop_duplicates("timestamp").sort_values("timestamp").reset_index(drop=True)
+
+
 def load_history(symbols=("NQ", "ES", "GC"), *, http_get=None) -> dict:
-    """Fill the desk's warm-up history from the free source. Returns {symbol: {"daily": n, "minute": n} or {"error": text}}."""
+    """Fill the desk's warm-up history from the free source. Returns {symbol: {"daily": n, "hour": n, "minute": n} or {"error": text}}."""
     out: dict = {}
     for sym in symbols:
         try:
             d = fetch(sym, daily=True, http_get=http_get)
-            m = fetch(sym, daily=False, http_get=http_get)
-            out[sym] = {"daily": price_push.add_history(sym, 1440, d), "minute": price_push.add_history(sym, 1, m)}
+            m = fetch_minute_history(sym, http_get=http_get)
         except FreeDataError as exc:
             out[sym] = {"error": str(exc)}
+            continue
+        try:
+            h = fetch(sym, daily=False, hourly=True, http_get=http_get)
+        except FreeDataError:
+            h = None                                     # the daily bars still warm the long strategies up, a little less exactly
+        out[sym] = {"daily": price_push.add_history(sym, 1440, d), "hour": price_push.add_history(sym, 60, h),
+                    "minute": price_push.add_history(sym, 1, m)}
     return out
 
 
@@ -109,5 +144,9 @@ class DelayedFeed:
         self._get = http_get
 
     def fetch_completed_bars(self, symbol: str, timeframe_minutes: int, count: int) -> pd.DataFrame:
-        df = fetch(symbol, daily=int(timeframe_minutes) >= 1440, http_get=self._get)
+        tf = int(timeframe_minutes)
+        if tf == 1 and int(count) > 10_000:              # the warm-up request; the once-a-minute poll asks for far less
+            df = fetch_minute_history(symbol, http_get=self._get)
+        else:
+            df = fetch(symbol, daily=tf >= 1440, hourly=tf == 60, http_get=self._get)
         return df.tail(int(count)).reset_index(drop=True)

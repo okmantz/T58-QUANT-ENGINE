@@ -53,7 +53,7 @@
     if (!r.ok && !secure) {
       steps =
         '<ol style="padding-left:20px;line-height:1.6;margin:10px 0">' +
-        '<li><b>Best (free, 2 minutes):</b> on the PC open <a href="/mobile-access#install" style="color:var(--teal,#35e0b0)">Mobile Access &rarr; Install app</a> and press ' +
+        '<li><b>Best (free, 2 minutes):</b> on the PC open <a href="/settings/account?tab=mobile#install" style="color:var(--teal,#35e0b0)">Account settings &rarr; Mobile Access &rarr; Install app</a> and press ' +
         '<b>Enable HTTPS (Tailscale)</b>. Then open the <code>https://…ts.net</code> address it shows on your phone and tap Install.</li>' +
         '<li><b>No Tailscale?</b> Run <code>cloudflared tunnel --url http://localhost:' + esc(location.port || "5000") + '</code> on the PC and open the https address it prints.</li>' +
         '<li><b>Quick workaround (this phone only):</b> in Chrome open <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code>, ' +

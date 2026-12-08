@@ -37,7 +37,7 @@ PAGES = [
     "/start-here/create", "/start-here/test", "/start-here/champion", "/start-here/deployment",
     "/start-here/graveyard", "/settings/account?tab=support", "/education/manual", "/education/resources", "/webhook-relay", "/settings/account?tab=api-keys", "/settings/account?tab=achievements", "/settings/account?tab=notifications", "/data/api/providers",
     # 2026-10-17 release
-    "/journal", "/gamma", "/runs", "/education", "/mobile-access", "/sw.js", "/static/t58-metrics.js",
+    "/journal", "/gamma", "/runs", "/education", "/settings/account?tab=mobile", "/sw.js", "/static/t58-metrics.js",
     "/static/t58-propsim.js", "/static/t58-edu-labs.js", "/api/journal", "/api/gamma/status", "/api/library/control",
     "/api/prop-sim/presets", "/api/metrics/profit_factor", "/api/running-jobs.json",
     # 2026-10-18 release

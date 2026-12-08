@@ -124,7 +124,7 @@ def api_live():
         mode = _mode(account)
         bots.append({"id": cfg["id"], "name": cfg.get("name"), "mode": mode, "running": running, "status": rt.get("status"),
                      "message": rt.get("halted_reason") or rt.get("next_decision") or rt.get("message", ""),
-                     "data_status": rt.get("data_status", ""), "balance": round(balance, 2), "phase": state.get("phase"),
+                     "data_status": rt.get("data_status", ""), "held": rt.get("held") or [] if running else [], "balance": round(balance, 2), "phase": state.get("phase"),
                      "day_pnl": round(balance - float(state.get("day_start", balance)), 2),
                      "cushion": round(balance - float(state["floor"]), 2) if state.get("floor") else None,
                      "net_pnl": m.get("net_pnl"), "trades": m.get("trades"), "win_rate": m.get("win_rate"),

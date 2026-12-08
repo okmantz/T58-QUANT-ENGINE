@@ -109,7 +109,7 @@ def test_pine_tool_is_on_the_create_page(client):
 
 
 def test_mobile_access_has_install_tab_and_sidebar_has_no_install_slot(client):
-    html = client.get("/mobile-access").get_data(as_text=True)
+    html = client.get("/settings/account?tab=mobile").get_data(as_text=True)
     assert 'id="tab-install"' in html and 'id="panel-install"' in html and 'id="t58-install-slot"' in html
     assert 'id="install-card"' in html.split('id="panel-install"', 1)[1]          # the HTTPS/Tailscale install help moved with it
     assert html.count("<div") == html.count("</div>")
