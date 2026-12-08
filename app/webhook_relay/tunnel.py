@@ -12,19 +12,23 @@ themselves. The only prerequisite is the free ``cloudflared`` program being inst
 says how on this operating system). Nothing here is required: ngrok / Tailscale Funnel still work by pasting
 their address into the page.
 
+Tailscale Funnel (``provider="tailscale"``) is the best choice when Tailscale is installed: its https address is permanent, so the
+TradingView alert never has to be edited again, and it keeps working after a restart (``--bg``).
+
 No cloudflared? There is a no-install fallback: ``ssh`` (already part of Windows 10+, macOS and Linux) can open a
 free tunnel through localhost.run with nothing to download::
 
     ssh -R 80:127.0.0.1:<port> nokey@localhost.run
 
-``start(..., provider="auto")`` uses cloudflared when it is installed and ssh otherwise.
+``start(..., provider="auto")`` uses Tailscale when it is installed, then cloudflared, then ssh.
 
-The address changes every time the tunnel is started (that is how quick tunnels work), so after a restart the
+A quick tunnel's address (cloudflared / ssh) changes every time it is started, so after a restart the
 person needs to start it again and then paste the NEW webhook URL into the TradingView alert.
 """
 from __future__ import annotations
 
 import atexit
+import json
 import re
 import shutil
 import subprocess
@@ -33,9 +37,12 @@ import threading
 from collections import deque
 from typing import Callable, Optional
 
-_URL_RE = re.compile(r"https://[a-z0-9][a-z0-9-]*\.(?:trycloudflare\.com|lhr\.life|localhost\.run)", re.IGNORECASE)
+_URL_RE = re.compile(r"https://([a-z0-9][a-z0-9-]*)\.(trycloudflare\.com|lhr\.life|lhr\.rocks|localhost\.run)\b", re.IGNORECASE)
+# The services' own web pages and APIs, which they mention in banners and error messages. Never a tunnel address.
+_NOT_TUNNELS = frozenset({"admin", "www", "docs", "api", "localhost", "dashboard"})
+_TAILSCALE_LINK_RE = re.compile(r"https://login\.tailscale\.com/\S+")
 _SSH_HOST = "nokey@localhost.run"
-_LABELS = {"cloudflared": "cloudflared", "ssh": "ssh (localhost.run)"}
+_LABELS = {"tailscale": "Tailscale Funnel", "cloudflared": "cloudflared", "ssh": "ssh (localhost.run)"}
 
 _LOCK = threading.RLock()
 _PROC: Optional[subprocess.Popen] = None
@@ -43,6 +50,7 @@ _STATE = "stopped"          # stopped | starting | running | error
 _URL = ""
 _ERROR = ""
 _PROVIDER = ""
+_ACTION_URL = ""            # Tailscale: the page where the person has to click "Enable" once
 _LOG: deque = deque(maxlen=40)
 
 
@@ -58,9 +66,34 @@ def find_ssh() -> Optional[str]:
     return shutil.which("ssh") or shutil.which("ssh.exe")
 
 
+def find_tailscale() -> Optional[str]:
+    from app.web.network_info import _tailscale_binary
+
+    return _tailscale_binary()
+
+
+def parse_public_url(line: str, provider: str) -> str:
+    """The tunnel's own https address in one line of output, or "". localhost.run prints links to its admin site before the tunnel
+    address, and cloudflared names its API in errors; neither may be mistaken for the tunnel."""
+    for m in _URL_RE.finditer(line or ""):
+        sub, domain = m.group(1).lower(), m.group(2).lower()
+        if sub in _NOT_TUNNELS:
+            continue
+        if provider == "cloudflared" and domain != "trycloudflare.com":
+            continue
+        if provider == "ssh" and (domain == "trycloudflare.com" or (domain == "localhost.run" and "tunneled" not in line)):
+            continue
+        return m.group(0).lower()
+    return ""
+
+
 def pick_provider(preferred: str = "auto") -> Optional[str]:
-    """"cloudflared" or "ssh" (whichever is usable), or None when neither is."""
+    """"tailscale", "cloudflared" or "ssh" (whichever is usable), or None when none is."""
     preferred = (preferred or "auto").lower()
+    if preferred == "tailscale":
+        return "tailscale" if find_tailscale() else None
+    if preferred == "auto" and find_tailscale():
+        return "tailscale"
     if preferred == "cloudflared":
         return "cloudflared" if find_binary() else None
     if preferred == "ssh":
@@ -83,12 +116,16 @@ def status() -> dict:
     with _LOCK:
         running = _PROC is not None and _PROC.poll() is None
         state = _STATE
-        if state in ("starting", "running") and not running:
+        # A Funnel runs inside Tailscale itself: the command that set it up exits, and that is success.
+        if state in ("starting", "running") and not running and _PROVIDER != "tailscale":
             state = "stopped" if state == "running" else "error"
         return {
             "available": pick_provider() is not None, "cloudflared_available": find_binary() is not None,
-            "ssh_available": find_ssh() is not None, "provider": _PROVIDER, "install_hint": install_hint(),
-            "state": state, "url": _URL if state == "running" else "", "error": _ERROR, "log": list(_LOG)[-8:],
+            "ssh_available": find_ssh() is not None, "tailscale_available": find_tailscale() is not None,
+            "provider": _PROVIDER, "install_hint": install_hint(), "state": state,
+            "url": _URL if state == "running" else "", "error": _ERROR, "log": list(_LOG)[-8:],
+            "action_url": _ACTION_URL if state == "starting" else "",
+            "permanent": _PROVIDER == "tailscale",
         }
 
 
@@ -101,9 +138,8 @@ def _reader(proc: subprocess.Popen, on_url: Callable[[str], None]) -> None:
                 continue
             with _LOCK:
                 _LOG.append(line[-300:])
-            m = _URL_RE.search(line)
-            if m and proc is _PROC:
-                url = m.group(0).lower()
+            url = parse_public_url(line, _PROVIDER)
+            if url and proc is _PROC:
                 try:
                     on_url(url)
                 except Exception as exc:  # noqa: BLE001 -- the tunnel is still up even if saving failed
@@ -122,28 +158,88 @@ def _reader(proc: subprocess.Popen, on_url: Callable[[str], None]) -> None:
                     _STATE = "stopped"
 
 
+def _tailscale_dns(binary: str) -> str:
+    """This computer's https name, or a TunnelError that says what to do."""
+    try:
+        out = subprocess.run([binary, "status", "--json"], capture_output=True, text=True, timeout=8)
+        data = json.loads(out.stdout or "{}")
+    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        raise TunnelError("Tailscale did not answer. Open the Tailscale app, sign in, then click again.") from exc
+    state = str(data.get("BackendState") or "")
+    if state and state != "Running":
+        raise TunnelError("Tailscale is installed but not connected. Open the Tailscale app, sign in, then click again.")
+    name = str((data.get("Self") or {}).get("DNSName") or "").strip().rstrip(".")
+    if not name:
+        raise TunnelError("Turn on MagicDNS and HTTPS Certificates at login.tailscale.com/admin/dns, then click again.")
+    return name
+
+
+def _tailscale_reader(proc: subprocess.Popen, url: str, on_url: Callable[[str], None]) -> None:
+    global _STATE, _URL, _ERROR, _ACTION_URL
+    try:
+        for line in iter(proc.stdout.readline, ""):
+            line = line.rstrip()
+            if not line:
+                continue
+            link = _TAILSCALE_LINK_RE.search(line)
+            with _LOCK:
+                _LOG.append(line[-300:])
+                if link and proc is _PROC:
+                    _ACTION_URL = link.group(0).rstrip(".,)")
+        code = proc.wait()
+    except Exception:  # noqa: BLE001
+        code = 1
+    with _LOCK:
+        if proc is not _PROC or _STATE == "stopped":
+            return
+        if code != 0:
+            tail = " ".join(list(_LOG)[-4:])
+            if "denied" in tail.lower() and not sys.platform.startswith("win"):
+                tail += "  Run once in a terminal:  sudo tailscale set --operator=$USER"
+            _STATE, _ERROR = "error", tail or "Tailscale did not accept the request."
+            return
+    try:
+        on_url(url)
+    except Exception as exc:  # noqa: BLE001
+        with _LOCK:
+            _ERROR = f"The Funnel is up at {url} but the address could not be saved: {exc}"
+    with _LOCK:
+        _URL, _STATE, _ACTION_URL = url, "running", ""
+
+
 def start(port: int, on_url: Callable[[str], None], provider: str = "auto") -> dict:
     """Start a tunnel to ``http://127.0.0.1:<port>``. Returns ``status()`` immediately; the address shows
-    up in a few seconds (poll ``status()``). ``provider``: "auto" (cloudflared if installed, else ssh),
-    "cloudflared" or "ssh"."""
-    global _PROC, _STATE, _URL, _ERROR, _PROVIDER
+    up in a few seconds (poll ``status()``). ``provider``: "auto" (Tailscale, else cloudflared, else ssh),
+    "tailscale", "cloudflared" or "ssh"."""
+    global _PROC, _STATE, _URL, _ERROR, _PROVIDER, _ACTION_URL
     chosen = pick_provider(provider)
     if chosen is None:
+        if (provider or "auto").lower() == "tailscale":
+            raise TunnelError("Tailscale is not installed on this computer. Get it free at tailscale.com/download, sign in, "
+                              "then click Tailscale Funnel again.")
         if (provider or "auto").lower() == "ssh":
             raise TunnelError("ssh was not found on this computer. Windows 10+, macOS and Linux normally include it; "
                               "on Windows turn on 'OpenSSH Client' under Settings > Optional features.")
         raise TunnelError("Neither cloudflared nor ssh was found. " + install_hint())
     port = int(port)
-    if chosen == "ssh":
+    ts_url = ""
+    if chosen == "tailscale":
+        binary = find_tailscale()
+        ts_url = "https://" + _tailscale_dns(binary).lower()
+        cmd = [binary, "funnel", "--bg", "--https=443", f"http://127.0.0.1:{port}"]
+    elif chosen == "ssh":
         cmd = [find_ssh(), "-T", "-o", "StrictHostKeyChecking=accept-new", "-o", "BatchMode=yes",
                "-o", "ServerAliveInterval=30", "-o", "ExitOnForwardFailure=yes",
                "-R", f"80:127.0.0.1:{port}", _SSH_HOST]
     else:
         cmd = [find_binary(), "tunnel", "--url", f"http://127.0.0.1:{port}", "--no-autoupdate"]
     with _LOCK:
-        if _PROC is not None and _PROC.poll() is None:
+        if _PROC is not None and _PROC.poll() is None and _PROVIDER == chosen:
             return status()
-        _STATE, _URL, _ERROR, _PROVIDER = "starting", "", "", chosen
+    if _STATE != "stopped":
+        stop()                       # switching provider: take the old tunnel down first
+    with _LOCK:
+        _STATE, _URL, _ERROR, _PROVIDER, _ACTION_URL = "starting", "", "", chosen, ""
         _LOG.clear()
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
@@ -154,15 +250,14 @@ def start(port: int, on_url: Callable[[str], None], provider: str = "auto") -> d
         raise TunnelError(f"Could not start {_LABELS[chosen]}: {exc}") from exc
     with _LOCK:
         _PROC = proc
-    threading.Thread(target=_reader, args=(proc, on_url), daemon=True, name="t58-tunnel-reader").start()
+    if chosen == "tailscale":
+        threading.Thread(target=_tailscale_reader, args=(proc, ts_url, on_url), daemon=True, name="t58-tunnel-reader").start()
+    else:
+        threading.Thread(target=_reader, args=(proc, on_url), daemon=True, name="t58-tunnel-reader").start()
     return status()
 
 
-def stop() -> dict:
-    global _PROC, _STATE, _URL
-    with _LOCK:
-        proc, _PROC = _PROC, None
-        _STATE, _URL = "stopped", ""
+def _end_process(proc: Optional[subprocess.Popen]) -> None:
     if proc is not None and proc.poll() is None:
         try:
             proc.terminate()
@@ -172,7 +267,30 @@ def stop() -> dict:
                 proc.kill()
             except Exception:  # noqa: BLE001
                 pass
+
+
+def stop() -> dict:
+    """The person pressed Stop (or switched provider): take the public address down."""
+    global _PROC, _STATE, _URL, _ACTION_URL, _ERROR
+    with _LOCK:
+        proc, _PROC = _PROC, None
+        was_funnel = _PROVIDER == "tailscale" and _STATE != "stopped"
+        _STATE, _URL, _ACTION_URL, _ERROR = "stopped", "", "", ""
+    _end_process(proc)
+    if was_funnel and find_tailscale():
+        try:
+            subprocess.run([find_tailscale(), "funnel", "--https=443", "off"], capture_output=True, text=True, timeout=10)
+        except Exception:  # noqa: BLE001
+            pass
     return status()
 
 
-atexit.register(stop)     # never leave a tunnel process running after T58 closes
+def _on_exit() -> None:
+    """Never leave a tunnel process behind after T58 closes. A Tailscale Funnel is left configured on purpose: it is permanent,
+    and it points at a port nothing listens on while the app is closed."""
+    with _LOCK:
+        proc = _PROC
+    _end_process(proc)
+
+
+atexit.register(_on_exit)

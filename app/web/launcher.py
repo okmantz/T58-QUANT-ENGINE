@@ -239,13 +239,23 @@ def main() -> None:
     except Exception:  # noqa: BLE001
         pass
     try:
-        os.environ.setdefault("T58_PUBLIC_URL", f"http://localhost:{port}")
+        # Links inside the digest email. NOT T58_PUBLIC_URL: that one overrides the TradingView webhook address, and setting it to
+        # localhost here (as this did before) made every tunnel address the person saved or started be ignored.
+        os.environ.setdefault("T58_APP_URL", f"http://localhost:{port}")
         from app.inbox import digest_email  # noqa: WPS433
         digest_email.start_scheduler()      # weekly digest email, Sundays; opt-out in Account settings
     except Exception:  # noqa: BLE001
         pass
 
     print_startup_banner(url, qr_path)
+
+    def _resume_tunnel() -> None:
+        from app.webhook_relay.resume import resume
+        outcome = resume(app, port)
+        if outcome != "nothing to resume":
+            print("TradingView address: " + outcome, flush=True)
+
+    threading.Thread(target=_resume_tunnel, daemon=True).start()
     from app.web.server import _start_lifecycle  # noqa: WPS433
     _start_lifecycle()
     try:

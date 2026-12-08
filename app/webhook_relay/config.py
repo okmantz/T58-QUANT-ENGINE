@@ -207,7 +207,7 @@ def get_public_url() -> str:
     import os
 
     env = os.environ.get("T58_PUBLIC_URL", "").strip().rstrip("/")
-    if env:
+    if env and not check_public_url(env)[1]:      # a localhost / LAN value can never be what TradingView calls: ignore it
         return env
     try:
         data = json.loads((_dir() / PUBLIC_URL_FILE).read_text(encoding="utf-8"))
@@ -275,6 +275,22 @@ def public_url_problem() -> str:
     if not url:
         return "Not set yet."
     return check_public_url(url)[1]
+
+
+def _provider_path() -> Path:
+    return _dir() / "webhook_tunnel.json"
+
+
+def get_tunnel_provider() -> str:
+    """Which one-click tunnel produced the saved address ("" = typed by hand, or none)."""
+    try:
+        return str(json.loads(_provider_path().read_text(encoding="utf-8")).get("provider", ""))
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def set_tunnel_provider(provider: str) -> None:
+    _provider_path().write_text(json.dumps({"provider": provider or ""}), encoding="utf-8")
 
 
 def set_public_url(url: str) -> str:

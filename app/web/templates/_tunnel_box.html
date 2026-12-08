@@ -1,0 +1,84 @@
+{# One-click public address for TradingView, shared by the Start Trading page and the Webhook Relay page. Needs lc-* styles
+   (_lifecycle_css.html). Fires a "t58:tunnel" event on document when the address changes. #}
+<style>
+  .tn-box { border: 1px solid var(--lc-border2, var(--border)); border-radius: 12px; padding: 14px; margin: 10px 0; }
+  .tn-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 10px 0; }
+  button.tn-pick { text-align: left; border: 1px solid var(--border-light); background: var(--panel-3); color: var(--text); border-radius: 12px; padding: 12px 14px; cursor: pointer; line-height: 1.4; min-height: 74px; }
+  button.tn-pick:hover:not(:disabled) { border-color: var(--teal); }
+  button.tn-pick:disabled { opacity: .55; cursor: default; }
+  button.tn-pick b { display: block; font-size: 14px; } button.tn-pick small { display: block; color: var(--text-muted); font-size: 12px; font-weight: 400; margin-top: 3px; }
+  button.tn-pick .tag { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--teal); margin-left: 6px; }
+  .tn-msg { font-size: 13px; min-height: 18px; margin-top: 8px; overflow-wrap: anywhere; line-height: 1.5; }
+  .tn-ok { color: #3ed685; } .tn-bad { color: #f0596a; }
+  .tn-box [hidden] { display: none !important; }
+</style>
+<div class="tn-box" id="wr-tunnel">
+  <div class="lc-hint" id="wr-tunnel-note">TradingView lives on the internet and this app lives on your computer. Pick one button to connect them; only TradingView alerts can come through.</div>
+  <div class="tn-picks">
+    <button type="button" class="tn-pick" data-provider="tailscale"><b>Tailscale Funnel<span class="tag">best</span></b><small>Address never changes, so you set up TradingView once. Free Tailscale account.</small></button>
+    <button type="button" class="tn-pick" data-provider="cloudflared"><b>Cloudflare</b><small>Free, no account. Address changes each restart.</small></button>
+    <button type="button" class="tn-pick" data-provider="ssh"><b>No install</b><small>Uses ssh, already on your computer. Address changes each restart.</small></button>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <button type="button" class="lc-btn" id="wr-tunnel-start">Start tunnel</button>
+    <button type="button" class="lc-btn ghost" id="wr-tunnel-stop" hidden>Stop tunnel</button>
+    <a class="lc-btn ghost" id="wr-tunnel-action" target="_blank" rel="noopener" hidden>Approve in Tailscale &#8599;</a>
+    <a class="lc-btn ghost" id="wr-tunnel-get" href="https://tailscale.com/download" target="_blank" rel="noopener" hidden>Download Tailscale &#8599;</a>
+  </div>
+  <div class="tn-msg" id="wr-tunnel-msg" role="status"></div>
+</div>
+<script>
+(function () {
+  var CSRF = {{ csrf_token()|tojson }};
+  function $(i) { return document.getElementById(i); }
+  var startB = $('wr-tunnel-start'), stopB = $('wr-tunnel-stop'), msg = $('wr-tunnel-msg'), picks = [].slice.call(document.querySelectorAll('.tn-pick'));
+  var timer = null, shownUrl = null;
+  function post(url, data) {
+    return fetch(url, { method: 'POST', headers: { 'X-CSRF-Token': CSRF }, body: new URLSearchParams(data || {}) })
+      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'The app did not answer. Is it still running?' }; });
+  }
+  function say(text, kind) { msg.className = 'tn-msg' + (kind ? ' ' + kind : ''); msg.textContent = text; }
+  function verify(url, tries) {
+    say('Address ' + url + ' is up. Checking TradingView can reach it…');
+    post('/webhook-relay/check-public-url', { public_url: url }).then(function (t) {
+      if (t.ok) { say('Connected and checked: ' + url, 'tn-ok'); document.dispatchEvent(new CustomEvent('t58:tunnel', { detail: { url: url } })); return; }
+      if (tries > 0) { timer = setTimeout(function () { verify(url, tries - 1); }, 4000); return; }
+      say('The tunnel reports ' + url + ' but the check failed: ' + (t.error || 'no answer') + ' A new address can take a minute to work; click Start tunnel again if it stays like this.', 'tn-bad');
+      document.dispatchEvent(new CustomEvent('t58:tunnel', { detail: { url: url } }));
+    });
+  }
+  function paint(s, fresh) {
+    var busy = s.state === 'starting', up = s.state === 'running';
+    picks.forEach(function (b) { b.disabled = busy; });
+    startB.disabled = busy || up; stopB.hidden = !(busy || up);
+    var act = $('wr-tunnel-action'); act.hidden = !s.action_url; if (s.action_url) act.href = s.action_url;
+    if (busy) say(s.action_url ? 'One click needed: press "Approve in Tailscale", enable Funnel, then come back here.' : 'Connecting… this takes a few seconds.');
+    else if (up) {
+      if (s.url !== shownUrl) { shownUrl = s.url; if (fresh) verify(s.url, 5); else say('Connected: ' + s.url, 'tn-ok'); }
+    }
+    else if (s.state === 'error') say(s.error || 'The tunnel could not start.', 'tn-bad');
+    else if (s.ok !== false) { shownUrl = null; say(s.public_url ? 'Using your own address: ' + s.public_url : ''); }
+  }
+  function poll() {
+    clearTimeout(timer);
+    fetch('/webhook-relay/tunnel/status').then(function (r) { return r.json(); }).then(function (s) { paint(s, true); if (s.state === 'starting') timer = setTimeout(poll, 1500); }).catch(function () {});
+  }
+  function begin(provider) {
+    clearTimeout(timer); shownUrl = null; $('wr-tunnel-get').hidden = true; say('Starting…');
+    picks.forEach(function (b) { b.disabled = true; });
+    post('/webhook-relay/tunnel/start', provider ? { provider: provider } : {}).then(function (j) {
+      if (!j.ok) {
+        picks.forEach(function (b) { b.disabled = false; });
+        startB.disabled = false; stopB.hidden = true;
+        $('wr-tunnel-get').hidden = !(provider === 'tailscale' && j.tailscale_available === false);
+        say(j.error || 'The tunnel could not start.', 'tn-bad'); return;
+      }
+      poll();
+    });
+  }
+  picks.forEach(function (b) { b.addEventListener('click', function () { begin(b.getAttribute('data-provider')); }); });
+  startB.addEventListener('click', function () { begin(''); });
+  stopB.addEventListener('click', function () { post('/webhook-relay/tunnel/stop').then(function (j) { shownUrl = null; paint(j); say('Tunnel stopped.'); document.dispatchEvent(new CustomEvent('t58:tunnel', { detail: { url: '' } })); }); });
+  fetch('/webhook-relay/tunnel/status').then(function (r) { return r.json(); }).then(function (s) { paint(s, false); if (s.state === 'starting') poll(); }).catch(function () {});
+})();
+</script>

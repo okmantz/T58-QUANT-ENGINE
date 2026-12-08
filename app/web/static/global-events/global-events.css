@@ -205,3 +205,4 @@ html[data-theme="light"] .gx-tip { background: rgba(255, 255, 255, .97); border-
 .gxi-sess { display:flex; gap:10px; align-items:flex-start; padding:6px 0; } .gxi-sess i { width:10px; height:10px; border-radius:50%; margin-top:5px; flex:0 0 10px; } .gxi-sess i.on { background:#35d878; } .gxi-sess i.off { background:#777; }
 .gxi-big { font-size:17px; font-weight:700; margin-bottom:8px; } .gxi-kv { display:flex; justify-content:space-between; gap:12px; font-size:13px; padding:3px 0; }
 .gxi-geo { padding:8px 0; border-bottom:1px solid var(--border-light, var(--border)); display:flex; flex-direction:column; gap:3px; } .gxi-geo a { font-size:12.5px; color:var(--teal); overflow-wrap:anywhere; }
+.gx-more[hidden] { display: none; }

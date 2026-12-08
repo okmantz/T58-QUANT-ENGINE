@@ -375,7 +375,10 @@ def api_settings(bot_id):
             venue = a.venue if a.venue == "signal" else "invalid"          # set up on the signal desk, kept (not changed) here
         if venue not in ("demo", "paper", "broker", "signal"):
             return jsonify({"ok": False, "error": "Venue must be demo, paper or broker."}), 400
+        moved = venue != a.venue
         a.venue = venue
+        if venue == "paper" and (moved or a.account_id == DEMO_ACCOUNT_ID):
+            a.account_id = f"sandbox-{bot_id}"                  # its own sandbox: never grouped with the demo or a broker account
         if venue == "demo":
             a.account_id = DEMO_ACCOUNT_ID
         elif venue == "broker":

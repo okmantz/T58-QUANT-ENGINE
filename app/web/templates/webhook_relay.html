@@ -66,26 +66,15 @@
 <div class="lc-card" id="wr-step1">
   <h3>Step 1 · Public address TradingView can reach {% if url_ready %}<span class="lc-pill green">ready</span>{% else %}<span class="lc-pill grey">needed</span>{% endif %}</h3>
   <p class="lc-hint"><b>Why this step exists:</b> TradingView's servers call your webhook from the internet, and they only accept <b>https on port 443</b> (or http on port 80). This app runs on port <code class="ic">{{ local_port }}</code> on your own computer, so an address like <code class="ic">http://127.0.0.1:{{ local_port }}</code> (or a Tailscale <code class="ic">100.x.x.x:{{ local_port }}</code> one) is rejected with <i>"Only port 80 is allowed for HTTP"</i>. A tunnel fixes that: it gives you a public https address with no port that forwards to this app.</p>
-  <div class="lc-side-card" id="wr-tunnel" style="margin:10px 0;">
-    <h4 style="margin:0 0 4px;">Easiest: let T58 open the tunnel for you</h4>
-    <div class="lc-hint" id="wr-tunnel-note">Nothing to install: this uses the free Cloudflare quick tunnel if you have it, otherwise the <code class="ic">ssh</code> program already built into Windows 10+, macOS and Linux (through localhost.run). No account. Click once and the address below fills itself in.</div>
-    <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
-      <button type="button" class="lc-btn" id="wr-tunnel-start">Start tunnel</button>
-      <button type="button" class="lc-btn ghost" id="wr-tunnel-stop" style="display:none;">Stop tunnel</button>
-    </div>
-    <div class="wr-msg" id="wr-tunnel-msg"></div>
+  {% include '_tunnel_box.html' %}
+  <details class="lc-adv"><summary>Use a tunnel you run yourself instead</summary><div class="adv-body">
+  <p class="lc-hint">Run one of these in a terminal and leave it running. Port <code class="ic">{{ gate_port }}</code> is a door that only accepts TradingView alerts, so the rest of the app is never exposed.</p>
+  <div class="wr-grid" style="margin:8px 0;">
+    <div class="wr-mono lc-toolcard"><div class="tname">ngrok</div><div class="tdesc">ngrok http {{ gate_port }}</div></div>
+    <div class="wr-mono lc-toolcard"><div class="tname">Cloudflare Tunnel</div><div class="tdesc">cloudflared tunnel --url http://localhost:{{ gate_port }}</div></div>
   </div>
-  <p class="lc-hint">Or do it by hand with any tunnel you already use:</p>
-  <ol class="wr-steps">
-    <li>Pick one tunnel and run its command in a terminal (leave it running):
-      <div class="wr-grid" style="margin:8px 0;">
-        <div class="wr-mono lc-toolcard"><div class="tname">ngrok (easiest)</div><div class="tdesc">ngrok http {{ local_port }}</div></div>
-        <div class="wr-mono lc-toolcard"><div class="tname">Cloudflare Tunnel</div><div class="tdesc">cloudflared tunnel --url http://localhost:{{ local_port }}</div></div>
-        <div class="wr-mono lc-toolcard"><div class="tname">Tailscale Funnel</div><div class="tdesc">tailscale funnel {{ local_port }}</div></div>
-      </div>
-    </li>
-    <li>Copy the <b>https://</b> address it prints (no <code class="ic">:{{ local_port }}</code> on the end), paste it below, and click <b>Save &amp; test</b>.</li>
-  </ol>
+  <p class="lc-hint">Copy the <b>https://</b> address it prints, paste it below, and click <b>Save &amp; test</b>.</p>
+  </div></details>
   <div class="lc-row">
     <div class="lc-col" style="min-width:300px;">
       <label class="flabel">Public https address</label>
@@ -249,29 +238,8 @@
       });
     });
   });
-  (function () {
-    var startB = document.getElementById('wr-tunnel-start'), stopB = document.getElementById('wr-tunnel-stop');
-    var msg = document.getElementById('wr-tunnel-msg'), note = document.getElementById('wr-tunnel-note'), timer = null, wasRunning = false;
-    function paint(s) {
-      if (!s.available) { startB.disabled = true; msg.className = 'wr-msg'; msg.textContent = 'Neither cloudflared nor ssh was found on this computer. ' + (s.install_hint || ''); return; }
-      startB.disabled = (s.state === 'starting' || s.state === 'running');
-      stopB.style.display = (s.state === 'starting' || s.state === 'running') ? '' : 'none';
-      if (s.state === 'starting') { msg.className = 'wr-msg'; msg.textContent = 'Opening the tunnel… this takes a few seconds.'; }
-      else if (s.state === 'running') {
-        msg.className = 'wr-msg wr-pos'; msg.textContent = 'Tunnel is up' + (s.provider === 'ssh' ? ' (via ssh)' : '') + ': ' + s.url + (s.error ? '  (' + s.error + ')' : '');
-        if (!wasRunning) { wasRunning = true; setTimeout(function () { location.reload(); }, 900); }
-      }
-      else if (s.state === 'error') { msg.className = 'wr-msg wr-neg'; msg.textContent = s.error || 'The tunnel could not start.'; }
-      else { msg.className = 'wr-msg'; msg.textContent = ''; }
-    }
-    function poll() { fetch('/webhook-relay/tunnel/status').then(function (r) { return r.json(); }).then(function (s) { paint(s); if (s.state === 'starting') timer = setTimeout(poll, 1500); }).catch(function () {}); }
-    startB.addEventListener('click', function () {
-      msg.className = 'wr-msg'; msg.textContent = 'Starting…';
-      post('/webhook-relay/tunnel/start', {}).then(function (j) { paint(j); if (j.ok) { clearTimeout(timer); poll(); } });
-    });
-    stopB.addEventListener('click', function () { post('/webhook-relay/tunnel/stop', {}).then(function (j) { wasRunning = false; paint(j); }); });
-    fetch('/webhook-relay/tunnel/status').then(function (r) { return r.json(); }).then(function (s) { wasRunning = (s.state === 'running'); paint(s); if (s.state === 'starting') poll(); }).catch(function () {});
-  })();
+  var hadAddress = {{ url_ready|tojson }};
+  document.addEventListener('t58:tunnel', function (e) { if (!!e.detail.url !== hadAddress || e.detail.url !== {{ public_url|tojson }}) setTimeout(function () { location.reload(); }, 1200); });
   document.getElementById('wr-new').addEventListener('click', function () {
     var name = (document.getElementById('wr-new-name').value || '').trim() || 'My Pine strategy';
     this.disabled = true;

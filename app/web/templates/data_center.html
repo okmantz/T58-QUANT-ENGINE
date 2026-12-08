@@ -91,6 +91,10 @@
   {% endif %}
 </div>
 
+{% if report.pending %}
+<div class="t58-note" role="status" style="margin:10px 0;padding:10px 14px;border:1px solid var(--border-light);border-radius:10px;font-size:13px;">Checking {{ report.pending }} new file(s) in the background. This page refreshes by itself.</div>
+<script>setTimeout(function () { location.reload(); }, 6000);</script>
+{% endif %}
 {% if report.instruments %}
 {% for g in report.instruments %}
 <div class="t58-card">
@@ -109,7 +113,7 @@
     <tbody>
       {% for f in g.files %}
       <tr>
-        <td><span class="t58-health-dot {{ 'ok' if f.healthy else 'bad' }}"></span></td>
+        <td><span class="t58-health-dot {{ 'ok' if f.healthy else ('' if f.pending else 'bad') }}"></span></td>
         <td>{{ f.name }}{% if f.ok %} <a href="/data-center/review?name={{ f.name | urlencode }}" style="font-size:11px;">Review &amp; fix</a>{% endif %}</td>
         <td>{{ f.timeframe or '--' }}</td>
         <td>{{ "{:,}".format(f.bar_count) if f.ok else '--' }}</td>
@@ -117,7 +121,7 @@
         <td style="font-size:11px;">{{ f.timezone or '--' }}</td>
         <td style="font-size:11px;">{{ f.session_coverage_pct }}% of 24h</td>
         <td style="font-size:11px;color:{{ 'var(--coral)' if (f.issues or f.error) else 'var(--text-dim)' }};">
-          {% if f.error %}{{ f.error }}{% elif f.issues %}{{ f.issues | join('; ') }}{% else %}None{% endif %}
+          {% if f.pending %}Checking&hellip;{% elif f.error %}{{ f.error }}{% elif f.issues %}{{ f.issues | join('; ') }}{% else %}None{% endif %}
         </td>
       </tr>
       {% endfor %}

@@ -314,10 +314,37 @@ def tailscale_dns_name() -> str | None:
     return name or None
 
 
+PHONE_HTTPS_PORT_BESIDE_FUNNEL = 8443     # 443 belongs to the public, webhook-only Funnel when that is on
+
+
+def _serve_config() -> dict:
+    ok, out = _run_tailscale(["serve", "status", "--json"], timeout=5.0)
+    if not ok:
+        return {}
+    try:
+        import json as _json
+
+        data = _json.loads(out or "{}")
+        return data if isinstance(data, dict) else {}
+    except ValueError:
+        return {}
+
+
+def funnel_active_on_443() -> bool:
+    return any(str(k).endswith(":443") and v for k, v in (_serve_config().get("AllowFunnel") or {}).items())
+
+
+def phone_https_port() -> int:
+    return PHONE_HTTPS_PORT_BESIDE_FUNNEL if funnel_active_on_443() else 443
+
+
 def tailscale_https_url() -> str | None:
-    """The https:// address `tailscale serve` publishes for this machine (no port), or None."""
+    """The https:// address `tailscale serve` publishes this app at (tailnet only), or None."""
     name = tailscale_dns_name()
-    return f"https://{name}" if name else None
+    if not name:
+        return None
+    port = phone_https_port()
+    return f"https://{name}" if port == 443 else f"https://{name}:{port}"
 
 
 def tailscale_serve_status() -> str:
@@ -336,20 +363,18 @@ def tailscale_https_enabled(port: int | None = None) -> bool:
 
 
 def enable_tailscale_https(port: int | None = None) -> tuple[bool, str]:
-    """Turns on HTTPS for this app through Tailscale (free, trusted certificate).
+    """Turns on HTTPS for this app through Tailscale (free, trusted certificate), private to your own devices.
 
-    Tries the current CLI syntax first, then the pre-1.52 syntax. Needs "HTTPS
-    Certificates" switched on once in the Tailscale admin console (DNS tab); when
-    it is not, the CLI says so and that message is returned verbatim so the page
-    can show it.
+    Uses port 443, or 8443 when the public webhook Funnel already holds 443. Tries the current CLI syntax first, then the
+    pre-1.52 syntax. Needs "HTTPS Certificates" switched on once in the Tailscale admin console (DNS tab); when it is not,
+    the CLI says so and that message is returned verbatim so the page can show it.
     """
     p = int(port or _active_port)
     target = f"http://127.0.0.1:{p}"
-    attempts = [
-        ["serve", "--bg", "--https=443", target],
-        ["serve", "--bg", str(p)],
-        ["serve", "https", "/", target],
-    ]
+    https = phone_https_port()
+    attempts = [["serve", "--bg", f"--https={https}", target]]
+    if https == 443:
+        attempts += [["serve", "--bg", str(p)], ["serve", "https", "/", target]]
     last = "Tailscale did not accept the request."
     for args in attempts:
         ok, out = _run_tailscale(args, timeout=20.0)
@@ -357,6 +382,13 @@ def enable_tailscale_https(port: int | None = None) -> tuple[bool, str]:
         if ok:
             return True, out or "HTTPS is on."
     return False, last
+
+
+def keep_phone_https(app_port: int | None = None) -> bool:
+    """After a Funnel takes port 443, give the phone its private HTTPS address on 8443. Best effort, never raises."""
+    p = int(app_port or _active_port)
+    ok, _ = _run_tailscale(["serve", "--bg", f"--https={PHONE_HTTPS_PORT_BESIDE_FUNNEL}", f"http://127.0.0.1:{p}"], timeout=20.0)
+    return ok
 
 
 def qr_code_data_uri(url: str) -> str | None:

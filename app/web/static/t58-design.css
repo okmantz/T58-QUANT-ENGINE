@@ -114,7 +114,7 @@ kbd { font-size: 11px; padding: 1px 6px; border-radius: 5px; border: 1px solid v
 * { scrollbar-width: thin; scrollbar-color: var(--border-light) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; } }
-@media (max-width: 760px) { .t58-main { padding: var(--ds-s4) 14px 64px; } .ds-kbd-hint { display: none; } .ds-page-head { align-items: flex-start; } }
+@media (max-width: 760px) { .t58-main { padding: calc(68px + env(safe-area-inset-top, 0px)) 14px 64px; } .ds-kbd-hint { display: none; } .ds-page-head { align-items: flex-start; } }
 
 /* ---------------------------------------------------------------- quieter backdrop: content first, scenery second */
 html:not([data-theme="light"]) body::before { opacity: .13; }
@@ -125,3 +125,6 @@ html:not([data-theme="light"]) body { background-image: radial-gradient(1100px 4
 
 /* Decorative glows must never give a page a sideways scroll. */
 html{overflow-x:clip}
+
+/* Phone top bar: the profile controls sit on the right of the bar, so the product name makes way for them. */
+@media (max-width: 520px) { .t58-mobile-topbar-brand span { display: none; } }

@@ -1,7 +1,7 @@
 /* T58 premium + mobile polish. Loaded last by _head_common.html. Low-specificity (:where) so page styles still win; it only raises the floor:
    comfortable touch targets, no horizontal page scroll, safe-area padding, visible keyboard focus, calmer motion, readable tables on phones. */
 :where(html){-webkit-text-size-adjust:100%;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
-:where(body){overflow-x:hidden}
+:where(body){overflow-x:clip}      /* clip, not hidden: hidden makes body a scroll box and the sticky sidebar scrolls away */
 :where(img,svg,video,canvas){max-width:100%}
 :where(a,button,[role=button],summary,select,input[type=checkbox],input[type=radio]){touch-action:manipulation}
 :where(a,button,select,input,textarea,summary):focus-visible{outline:2px solid var(--teal,#35e0b0);outline-offset:2px;border-radius:6px}

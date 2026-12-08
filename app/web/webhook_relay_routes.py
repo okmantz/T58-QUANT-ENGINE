@@ -22,7 +22,7 @@ from collections import defaultdict, deque
 from flask import Blueprint, Response, current_app, jsonify, render_template, request
 
 from app.webhook_relay import config as relay_config
-from app.webhook_relay import engine, journal, trade_book, tunnel
+from app.webhook_relay import engine, gate, journal, trade_book, tunnel
 from app.webhook_relay.paper import PaperLedger
 from app.webhook_relay.signals import MAX_BODY_BYTES, SignalError, parse_alert, pine_alert_message
 
@@ -72,6 +72,12 @@ def tradingview_webhook(token: str):
 
 @webhook_relay_bp.route("/webhook/tradingview/<token>/ping", methods=["GET"])
 def tradingview_ping(token: str):
+    import hmac
+
+    from app.bots import price_push
+
+    if hmac.compare_digest(token, price_push.token()):       # the Signal desk's price feed address
+        return jsonify({"ok": True, "relay": "price feed", "enabled": True})
     relay = relay_config.find_by_token(token)
     if relay is None:
         return jsonify({"ok": False, "error": "Unknown webhook URL."}), 404
@@ -118,7 +124,7 @@ def webhook_relay_page():
     port = request.host.rsplit(":", 1)[-1] if ":" in request.host else "80"
     return render_template(
         "webhook_relay.html", active_page="webhook_relay", relays=relays, public_url=public_url,
-        url_problem=problem, url_ready=not problem, local_port=port,
+        url_problem=problem, url_ready=not problem, local_port=port, gate_port=gate.port() or gate.GATE_PORT,
         local_url=request.host_url.rstrip("/"), host=request.host, accounts=_demo_accounts(),
     )
 
@@ -157,6 +163,12 @@ def relay_public_url():
         url = relay_config.set_public_url(request.form.get("public_url", ""))
     except ValueError as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
+    relay_config.set_tunnel_provider("")
+    if url:
+        try:
+            gate.ensure_gate(current_app._get_current_object())      # a hand-made tunnel needs the listener it points at
+        except OSError as exc:
+            return jsonify({"ok": False, "error": str(exc)}), 500
     return jsonify({"ok": True, "public_url": url})
 
 
@@ -171,17 +183,16 @@ def relay_check_public_url():
     clean, problem = relay_config.check_public_url(request.form.get("public_url") or relay_config.get_public_url())
     if problem:
         return jsonify({"ok": False, "error": problem}), 400
-    relays = relay_config.list_relays()
-    if not relays:
-        return jsonify({"ok": False, "error": "Make a relay first (step 2), then test the address."}), 400
-    url = f"{clean}/webhook/tradingview/{relays[0].token}/ping"
+    from app.bots import price_push
+
+    url = f"{clean}/webhook/tradingview/{price_push.token()}/ping"
     req = urllib.request.Request(url, headers={"ngrok-skip-browser-warning": "1", "User-Agent": "T58-address-check"})
     try:
         with urllib.request.urlopen(req, timeout=8) as resp:  # noqa: S310 -- URL validated by check_public_url
             data = _json.loads(resp.read().decode("utf-8", errors="replace") or "{}")
     except urllib.error.HTTPError as exc:
         return jsonify({"ok": False, "error": f"The address answered with HTTP {exc.code}. Check the tunnel points at port "
-                        f"{request.host.rsplit(':', 1)[-1] if ':' in request.host else '80'} on this computer."}), 200
+                        f"{gate.port() or gate.GATE_PORT} on this computer."}), 200
     except Exception as exc:  # noqa: BLE001
         return jsonify({"ok": False, "error": f"Couldn't reach that address ({exc}). Is the tunnel still running?"}), 200
     if not data.get("ok"):
@@ -198,18 +209,28 @@ def _app_port() -> int:
 
 @webhook_relay_bp.route("/webhook-relay/tunnel/status")
 def relay_tunnel_status():
-    return jsonify({"ok": True, **tunnel.status()})
+    return jsonify({"ok": True, "public_url": relay_config.get_public_url(), **tunnel.status()})
 
 
 @webhook_relay_bp.route("/webhook-relay/tunnel/start", methods=["POST"])
 def relay_tunnel_start():
-    """One-click public address: starts a tunnel to this app (cloudflared if installed, otherwise the built-in
-    ssh / localhost.run option that needs no download) and saves the https address it prints as the public
-    address (see app.webhook_relay.tunnel). Optional form/JSON field ``provider``: auto | cloudflared | ssh."""
+    """One-click public address. The tunnel points at the webhook-only listener (app.webhook_relay.gate), never at the app itself,
+    and the https address it prints is saved as the public address. Optional field ``provider``: auto | tailscale | cloudflared | ssh."""
     provider = str(request.values.get("provider") or (request.get_json(silent=True) or {}).get("provider") or "auto")
     try:
-        state = tunnel.start(_app_port(), relay_config.set_public_url, provider=provider)
-    except tunnel.TunnelError as exc:
+        port = gate.ensure_gate(current_app._get_current_object())
+        app_port = _app_port()
+
+        def save(url: str) -> None:
+            relay_config.set_public_url(url)
+            chosen = tunnel.status()["provider"]
+            relay_config.set_tunnel_provider(chosen)
+            if chosen == "tailscale":
+                from app.web import network_info
+                network_info.keep_phone_https(app_port)
+
+        state = tunnel.start(port, save, provider=provider)
+    except (tunnel.TunnelError, OSError) as exc:
         # status() carries its own "error" key (the last tunnel error, often empty); the message for THIS failure must win.
         return jsonify({**tunnel.status(), "ok": False, "error": str(exc)}), 400
     return jsonify({"ok": True, **state})
@@ -217,7 +238,10 @@ def relay_tunnel_start():
 
 @webhook_relay_bp.route("/webhook-relay/tunnel/stop", methods=["POST"])
 def relay_tunnel_stop():
-    return jsonify({"ok": True, **tunnel.stop()})
+    state = tunnel.stop()
+    relay_config.set_tunnel_provider("")
+    relay_config.set_public_url("")
+    return jsonify({"ok": True, **state})
 
 
 @webhook_relay_bp.route("/webhook-relay/relays", methods=["POST"])

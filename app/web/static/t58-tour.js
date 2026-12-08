@@ -31,7 +31,7 @@
   // (2026-10-06): Owen reinstalled and never saw the tour -- his browser
   // profile still carried the v1 "seen" flag from his first run weeks
   // earlier, and a truly fresh install is exactly when it should pop.
-  var STORE_KEY = "t58-tour-v4";
+  var STORE_KEY = "t58-tour-v5";
   var Z = 10050;
   var MOBILE_QUERY = "(max-width: 760px)";
 
@@ -43,7 +43,7 @@
     var a = navLink(href);
     return a ? a.closest("details.t58-nav-group") : null;
   }
-  // A sidebar section by its data-nav key (workspace, strategy-lab, quant-lab, prop-journey, account).
+  // A sidebar section by its data-nav key (strategy-lab, tools, prop-journey, account).
   function sideGroup(key) {
     return document.querySelector('.t58-sidebar details.t58-nav-group[data-nav="' + key + '"]');
   }
@@ -75,28 +75,28 @@
       chips: ["Trade", "Data", "Create", "Test", "Validate", "Deploy"]
     },
     {
-      title: "Trading Bots: A, B and C",
+      title: "Start Trading",
       text: [
-        "**Trading Bots** (highlighted) is where the three ready-made bots live: **A** passes an evaluation, **B** aims for payouts, **C** is for net profit on your own money.",
-        "Start one on the **demo account** or replay history first. Each bot's page shows its trades, P&L and settings."
+        "**Start Trading** (highlighted) is one page, three choices: where you trade, which bot, then **Start**.",
+        "**Just try it** needs no setup. Firms that ban bots, **Alpha Futures** among them, use **I click the orders**: the bot calls the trade and you place it."
       ],
-      target: function () { return navLink("/trading-bots"); },
-      action: { label: "Open Trading Bots", href: "/trading-bots" }
+      target: function () { return navLink("/trade"); },
+      action: { label: "Open Start Trading", href: "/trade" }
     },
     {
-      title: "Signal Desk: you place the trade",
+      title: "Watch it live",
       text: [
-        "Some firms, **Alpha Futures** among them, ban bots. The **Signal Desk** (highlighted) lets the bot decide and **you** place the order in your firm's platform, then log your fill.",
-        "No setup yet? **Practice mode** shows how it works on delayed prices."
+        "**Live** (highlighted) shows running bots, open positions, P&L and recent trades. Trades waiting for you appear at the top.",
+        "A gold **ACT NOW** bar also appears on any page when one is waiting."
       ],
-      target: function () { return navLink("/trading-bots/signal-desk"); },
-      action: { label: "Open Signal Desk", href: "/trading-bots/signal-desk" }
+      target: function () { return navLink("/live"); },
+      action: { label: "Open Live", href: "/live" }
     },
     {
       title: "Your phone, live",
       text: [
         "**Mobile Access** (highlighted) puts this same app on your phone: scan the code, then add it to your home screen.",
-        "Bots, trades and P&L update live on both screens, and a gold **ACT NOW** bar appears on any page when a trade is waiting for you. Your computer must stay on."
+        "Both screens read the same data. Your computer must stay on."
       ],
       target: function () { return navLink("/mobile-access"); },
       action: { label: "Set up my phone", href: "/mobile-access" }
@@ -162,11 +162,11 @@
       target: function () { return sideGroup("prop-journey"); }
     },
     {
-      title: "Quant Lab and Investing",
+      title: "Tools",
       text: [
-        "**Quant Lab** holds the advanced research tools and the Research Lab. **Investing** is a separate paper-trading portfolio for stocks and ETFs, independent of your prop-firm work."
+        "**Tools** (highlighted) holds the **Quant Lab**, **Investing**, your **Trading Journal**, past **Runs**, the **AI Assistant** and **Global Events**."
       ],
-      target: function () { return sideGroup("quant-lab"); }
+      target: function () { return sideGroup("tools"); }
     },
     {
       title: "Your home base: what's next?",

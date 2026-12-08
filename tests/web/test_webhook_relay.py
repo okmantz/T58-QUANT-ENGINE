@@ -307,6 +307,12 @@ def test_address_check_endpoint_reports_clearly_for_bad_input():
 
 # ------------------------------------------------------------------ one-click tunnel (cloudflared quick tunnel)
 
+@pytest.fixture(autouse=True)
+def no_real_tailscale(monkeypatch):
+    """A developer machine with Tailscale installed must not publish anything while the tests run."""
+    from app.webhook_relay import tunnel
+    monkeypatch.setattr(tunnel, "find_tailscale", lambda: None)
+
 def _fake_cloudflared(tmp_path, body: str):
     import stat
     import sys

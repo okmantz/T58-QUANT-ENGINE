@@ -73,6 +73,7 @@
 <div class="sd-card">
   <div class="sd-muted">The bots need 1-minute prices. In TradingView open a <b>1-minute</b> chart of MNQ1!, MES1! and MGC1!, add an alert on each with “Once Per Bar Close”, set the webhook URL and message below. Webhook alerts and real-time CME data are paid TradingView features.</div>
   <div class="sd-kv" id="sd-feed"></div>
+  {% include '_tunnel_box.html' %}
   <label class="sd-muted">Webhook URL</label><code class="sd-code" id="sd-url"></code>
   <label class="sd-muted">Alert message</label><code class="sd-code" id="sd-msg"></code>
   <div class="sd-row"><button class="sd-btn" type="button" data-copy="sd-url">Copy URL</button><button class="sd-btn" type="button" data-copy="sd-msg">Copy message</button><button class="sd-btn" type="button" id="sd-newurl">New URL</button></div>
@@ -193,7 +194,7 @@
     var f=d.feed;
     $('sd-feed').innerHTML=['NQ','ES','GC'].map(function(k){var x=f.status[k]; var age=x.age_seconds; var ok=age!=null&&(!f.market_open||age<200);
       return '<div><small>'+k+'</small><b class="'+(ok?'up':'down')+'">'+(age==null?'no data':(age<120?'live':Math.round(age/60)+' min old'))+'</b><div class="sd-muted">'+x.days+' d of 1-min, '+x.daily_bars+' daily</div></div>'}).join('')+'<div><small>Market</small><b>'+(f.market_open?'open':'closed')+'</b></div>';
-    $('sd-url').textContent=f.url||'No public address yet. Open Deploy → Webhook Relay and start the tunnel, then come back.';
+    $('sd-url').textContent=f.url||'No public address yet: press one of the buttons just above.';
     $('sd-msg').textContent=f.message;
   }
   var inflight=false;

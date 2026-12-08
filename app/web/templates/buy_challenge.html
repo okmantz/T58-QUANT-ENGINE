@@ -73,6 +73,7 @@
   .bc-df { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:10px 20px; border-bottom:1px solid var(--border); background:var(--panel-2); }
   @media (max-width:640px) { .bc-back { padding:0; } .bc-dlg { max-height:100vh; height:100vh; border-radius:0; } .bc-cmpgrid { grid-template-columns:110px repeat(var(--n), minmax(150px, 1fr)); } }
   @media (prefers-reduced-motion:reduce) { .bc-dlg, .bc-back.show, .bc-tray { animation:none; } }
+  #firmFilter[hidden] { display: none; }
 </style>
 </head>
 <body>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Live — T58 Quant Engine</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% include '_head_common.html' %}
+{% include '_lifecycle_css.html' %}
+{% include '_trade_css.html' %}
+<style>
+  #t58-pc-launcher,#t58-pc-panel,#t58-journey{display:none !important}   /* nothing may cover a trade ticket */
+  .lv-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:12px}
+  .lv-grid .tr-card{margin:0; min-width:0}
+  .lv-kv{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0}
+  .lv-kv small{display:block; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--lc-muted)}
+  .lv-kv b{font-size:15px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+  .lv-tag{font-size:10.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; border:1px solid var(--lc-border2); border-radius:99px; padding:2px 8px; color:var(--lc-muted); white-space:nowrap}
+  .lv-tag.live{color:var(--lc-red); border-color:var(--lc-red)} .lv-tag.signal{color:var(--lc-acc); border-color:var(--lc-acc)}
+  .lv-pos{border:1px solid var(--lc-border2); border-radius:10px; padding:9px 11px; margin:8px 0; font-size:13px; line-height:1.5}
+  .lv-spark{width:100%; height:46px; display:block}
+  .lv-scroll{overflow:auto; border:1px solid var(--lc-border); border-radius:12px}
+  table.lv{width:100%; border-collapse:collapse; font-size:13px} table.lv th, table.lv td{padding:7px 10px; text-align:left; border-bottom:1px solid var(--lc-border); white-space:nowrap}
+  .lv-ticket{border:2px solid var(--lc-border2); border-radius:14px; padding:14px; background:var(--lc-panel)}
+  .lv-ticket.long{border-color:#3ed685} .lv-ticket.short{border-color:#f0596a} .lv-ticket.closing{border-color:var(--lc-amber)}
+  .lv-call{font-size:24px; font-weight:800}
+</style>
+</head>
+<body>
+<div class="t58-shell">
+{% include '_sidebar.html' %}
+<div class="t58-main"><div class="lc-scope"><div class="lc-wrap">
+<h1 class="lc-title">Live</h1>
+<div class="tr-row" style="margin:0 0 14px">
+  <span class="tr-muted" id="lv-conn">Connecting…</span>
+  <button type="button" class="tr-btn" id="lv-sound">Turn on sound alerts</button>
+  <button type="button" class="tr-btn stop" id="lv-stopall" hidden>Stop all bots</button>
+  <a class="tr-btn" href="/trade">Start a bot</a>
+</div>
+<div id="lv-act" class="lv-grid" style="margin-bottom:14px"></div>
+<div id="lv-bots" class="lv-grid"></div>
+<h2 style="font-size:16px; margin:22px 0 8px">Recent trades</h2>
+<div class="lv-scroll"><table class="lv"><thead><tr><th>Closed (UTC)</th><th>Bot</th><th>Trade</th><th>P&amp;L</th><th>Why</th></tr></thead><tbody id="lv-trades"></tbody></table></div>
+<details class="tr-card" style="margin-top:16px"><summary style="cursor:pointer; font-weight:700">See this on your phone</summary>
+  <div class="tr-row" style="align-items:flex-start">
+    {% if phone_qr %}<img src="{{ phone_qr }}" alt="QR code for {{ phone_url }}" width="150" height="150" style="border-radius:10px; background:#fff; padding:6px">{% endif %}
+    <div class="tr-muted" style="flex:1; min-width:220px">On the same Wi-Fi, scan this or open <code class="tr-code">{{ phone_url }}</code>Both screens read the same data and update every couple of seconds. This computer must stay on with T58 open.{% if away_url %}Away from home (Tailscale on both devices):<code class="tr-code">{{ away_url }}</code>{% endif %}<br><a href="/mobile-access">Use it away from home, or install it as an app →</a></div>
+  </div>
+</details>
+</div></div></div></div>
+
+<script>
+(function () {
+  var CSRF = {{ csrf_token()|tojson }};
+  var etag = null, DATA = null, timer = null, loading = false, seen = null, sound = false, ctx = null, sig = {}, drawnBots = '';
+  function $(i) { return document.getElementById(i); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function money(v, sign) { if (v == null || isNaN(v)) return '–'; var s = Math.abs(v).toLocaleString(undefined, { maximumFractionDigits: 0 }); return (v < 0 ? '-' : (sign && v > 0 ? '+' : '')) + '$' + s; }
+  function px(v) { return v == null ? '–' : Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function cls(v) { return v > 0 ? 'up' : (v < 0 ? 'down' : ''); }
+  var TAGS = { live: 'Real orders', signal: 'You click', practice: 'Practice', replay: 'Replay of past data' };
+  function post(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': CSRF }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'The app did not answer.' }; });
+  }
+
+  function spark(eq) {
+    if (!eq || eq.length < 2) return '';
+    var lo = Math.min.apply(null, eq), hi = Math.max.apply(null, eq), span = (hi - lo) || 1;
+    var pts = eq.map(function (v, i) { return (i / (eq.length - 1) * 300).toFixed(1) + ',' + (42 - (v - lo) / span * 38).toFixed(1); }).join(' ');
+    return '<svg class="lv-spark" viewBox="0 0 300 46" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="' + (eq[eq.length - 1] >= eq[0] ? '#3ed685' : '#f0596a') + '" stroke-width="2" vector-effect="non-scaling-stroke" points="' + pts + '"/></svg>';
+  }
+  function botCard(b) {
+    var pos = (b.positions || []).map(function (p) {
+      return '<div class="lv-pos"><b class="' + (p.side === 'long' ? 'up' : 'down') + '">' + (p.side === 'long' ? 'LONG ' : 'SHORT ') + p.qty + ' ' + (p.micro ? 'M' : '') + esc(p.symbol) + '</b> at ' + px(p.entry) + '<br><span class="tr-muted">Stop ' + px(p.stop) + (p.target ? ' · Target ' + px(p.target) : '') + ' · ' + esc(p.strategy) + '</span></div>';
+    }).join('');
+    return '<div class="tr-card"><div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start"><h2 style="min-width:0">' + esc(b.name) + '</h2><span class="lv-tag ' + b.mode + '">' + TAGS[b.mode] + '</span></div>' +
+      '<div class="tr-muted">' + (b.running ? '<b class="up">● Running</b>' : b.phase === 'passed' ? '<b class="up">✓ Passed the evaluation</b>' : b.phase === 'breached' ? '<b class="down">✕ Hit the max loss</b>' : '● ' + esc(b.status === 'halted' ? 'Halted' : 'Stopped')) + (b.running && b.mode !== 'replay' && b.data_status && b.data_status !== 'ok' ? ' · <b class="down">price feed ' + esc(b.data_status) + '</b>' : '') + '</div>' +
+      '<div class="lv-kv"><div><small>Net P&amp;L</small><b class="' + cls(b.net_pnl) + '">' + money(b.net_pnl, true) + '</b></div><div><small>' + (b.mode === 'replay' ? 'Replay day' : 'Today') + '</small><b class="' + cls(b.day_pnl) + '">' + money(b.day_pnl, true) + '</b></div><div><small>Balance</small><b>' + money(b.balance) + '</b></div>' +
+      '<div><small>Trades</small><b>' + (b.trades || 0) + '</b></div><div><small>Win rate</small><b>' + (b.win_rate == null ? '–' : b.win_rate + '%') + '</b></div><div><small>Room to max loss</small><b>' + money(b.cushion) + '</b></div></div>' +
+      spark(b.equity) + pos + '<div class="tr-muted">' + esc(b.message) + '</div>' +
+      '<div class="tr-row">' + (b.running ? '<button type="button" class="tr-btn stop" data-stop="' + esc(b.id) + '">Stop</button>' : '<a class="tr-btn go" href="/trade?bot=' + encodeURIComponent(b.id) + '">Start again</a>') +
+      '<a class="tr-btn" href="/trading-bots?bot=' + encodeURIComponent(b.id) + '&amp;tab=trades">Details</a>' + (b.mode === 'signal' || b.mode === 'practice' ? '<a class="tr-btn" href="/trading-bots/signal-desk">Signal desk</a>' : '') + '</div></div>';
+  }
+
+  function ticketCard(t) {
+    var closing = t.status === 'closing', entered = t.your_entry != null;
+    var head = (t.practice ? 'PRACTICE · ' : '') + (closing ? 'GET OUT · ' + esc(t.contract) : (t.side === 'long' ? 'BUY ' : 'SELL ') + t.qty + ' ' + esc(t.contract));
+    var check = '';
+    if (t.practice) check = '<div class="tr-warn">Delayed prices, for learning only. <b>Do not trade it.</b></div>';
+    else if (!closing && !entered) {
+      check = t.entry_check === 'ok' ? '<div class="up"><b>Still good</b> · price now ' + px(t.last_price) + '</div>'
+        : t.entry_check === 'late' ? '<div class="tr-warn"><b>Too late, skip it.</b> Price is ' + px(t.last_price) + '.</div>'
+        : t.entry_check === 'stopped' ? '<div class="tr-warn tr-bad"><b>Do not enter.</b> Price is already past the stop.</div>'
+        : '<div class="tr-warn">No current price: check your chart first.</div>';
+    }
+    var levels = closing ? 'The bot is out at about <b>' + px(t.model_exit) + '</b>. Close yours, then log your exit.'
+      : 'Entry near <b>' + px(t.model_entry) + '</b> · not past <b>' + px(t.chase_limit) + '</b><br>Stop <b>' + px(t.stop) + '</b>' + (t.target ? ' · Target <b>' + px(t.target) + '</b>' : ' · wait for the exit call') + '<br>Risk ' + money(t.risk);
+    return '<div class="lv-ticket ' + (closing ? 'closing' : esc(t.side)) + '" data-id="' + esc(t.id) + '"><div class="tr-muted">' + esc(t.bot_name) + ' · ' + esc(t.account) + '</div><div class="lv-call">' + head + '</div>' + check +
+      '<div class="tr-muted" style="font-size:15px; margin:6px 0">' + levels + '</div>' +
+      '<div class="tr-row"><input class="tr-in" data-f="price" inputmode="decimal" placeholder="your ' + (entered ? 'exit' : 'fill') + ' price" style="flex:1; width:auto"><button type="button" class="tr-btn go" data-a="' + (entered ? 'exit' : 'entry') + '">' + (entered ? 'I am out' : 'I am in') + '</button></div>' +
+      '<div class="tr-row"><button type="button" class="tr-btn stop" data-a="skip">I did not take it</button><a class="tr-btn" href="/trading-bots/signal-desk">More options</a></div></div>';
+  }
+
+  function beep() {
+    if (navigator.vibrate) navigator.vibrate([300, 120, 300]);
+    if (!sound || !ctx) return;
+    [0, 0.25, 0.5].forEach(function (at) { var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ctx.destination); g.gain.value = 0.25; o.start(ctx.currentTime + at); o.stop(ctx.currentTime + at + 0.15); });
+  }
+  function drawTickets(tickets) {
+    var box = $('lv-act'), have = {}, now = {};
+    tickets.forEach(function (t) { now[t.id] = t.status; });
+    if (seen && Object.keys(now).some(function (k) { return seen[k] !== now[k]; })) beep();
+    seen = now;
+    [].slice.call(box.children).forEach(function (el) { have[el.getAttribute('data-id')] = el; });
+    tickets.forEach(function (t) {
+      var s = [t.status, t.stop, t.your_entry, t.entry_check, t.last_price].join('|'), el = have[t.id];
+      delete have[t.id];
+      if (el && (sig[t.id] === s || (el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT'))) return;   // never pull the box from under your fingers
+      var wrap = document.createElement('div'); wrap.innerHTML = ticketCard(t);
+      if (el) { wrap.firstChild.querySelector('input').value = el.querySelector('input').value; box.replaceChild(wrap.firstChild, el); } else box.appendChild(wrap.firstChild);
+      sig[t.id] = s;
+    });
+    Object.keys(have).forEach(function (k) { box.removeChild(have[k]); });
+    document.title = tickets.length ? 'ACT NOW — T58' : 'Live — T58 Quant Engine';
+  }
+  function draw() {
+    drawTickets(DATA.tickets);
+    var html = DATA.bots.length ? DATA.bots.map(botCard).join('') : '<div class="tr-card"><h2>No bot yet</h2><div class="tr-muted">Pick an account and a bot; it takes under a minute to try one.</div><div class="tr-row"><a class="tr-btn go big" href="/trade">Start Trading</a></div></div>';
+    if (html !== drawnBots) { $('lv-bots').innerHTML = html; drawnBots = html; }
+    $('lv-stopall').hidden = !DATA.bots.some(function (b) { return b.running; });
+    $('lv-trades').innerHTML = DATA.recent.map(function (t) {
+      return '<tr><td>' + esc(String(t.time || '').slice(0, 16).replace('T', ' ')) + '</td><td>' + esc(t.bot) + '</td><td>' + esc(t.side) + ' ' + t.qty + ' ' + esc(t.symbol) + '</td><td class="' + cls(t.pnl) + '">' + money(t.pnl, true) + '</td><td>' + esc(t.reason) + '</td></tr>';
+    }).join('') || '<tr><td colspan="5" class="tr-muted">No closed trades yet.</td></tr>';
+  }
+
+  /* One request at a time, only while the screen is on. Unchanged data costs an empty 304. */
+  function tick() {
+    clearTimeout(timer);
+    if (document.hidden || loading) return;
+    loading = true;
+    fetch('/live/api', { headers: etag ? { 'If-None-Match': etag } : {}, cache: 'no-store' }).then(function (r) {
+      if (r.status === 304) return null;
+      etag = r.headers.get('ETag');
+      return r.json();
+    }).then(function (j) {
+      loading = false;
+      if (j) { if (!j.ok) throw new Error(j.error); DATA = j; draw(); }
+      $('lv-conn').innerHTML = '<span class="up">●</span> Updating live';
+      var active = DATA && (DATA.tickets.length || DATA.bots.some(function (b) { return b.running; }));
+      timer = setTimeout(tick, active ? 2000 : 10000);
+    }).catch(function () {
+      loading = false; etag = null;
+      $('lv-conn').innerHTML = '<span class="down">●</span> Cannot reach T58. Retrying…';
+      timer = setTimeout(tick, 5000);
+    });
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+
+  $('lv-sound').onclick = function () { var A = window.AudioContext || window.webkitAudioContext; if (A && !ctx) ctx = new A(); if (ctx && ctx.resume) ctx.resume(); sound = true; this.textContent = 'Sound alerts on'; beep(); };
+  $('lv-stopall').onclick = function () { if (confirm('Stop every running bot? Open broker positions keep their stop orders at the broker.')) post('/trading-bots/api/kill').then(function () { etag = null; tick(); }); };
+  $('lv-bots').addEventListener('click', function (e) { var b = e.target.closest('[data-stop]'); if (!b) return; b.disabled = true; post('/trading-bots/api/bot/' + b.getAttribute('data-stop') + '/stop').then(function () { etag = null; drawnBots = ''; tick(); }); });
+  $('lv-act').addEventListener('click', function (e) {
+    var a = e.target.getAttribute && e.target.getAttribute('data-a'); if (!a) return;
+    var card = e.target.closest('.lv-ticket'), id = card.getAttribute('data-id'), body = { action: a };
+    if (a !== 'skip') body.price = card.querySelector('input').value.trim();
+    if (a === 'skip' && !confirm('Mark this trade as not taken?')) return;
+    e.target.disabled = true;
+    post('/trading-bots/api/desk/ticket/' + id, body).then(function (r) { if (!r.ok) alert(r.error); delete sig[id]; document.activeElement.blur(); etag = null; tick(); });
+  });
+  tick();
+})();
+</script>
+</body>
+</html>

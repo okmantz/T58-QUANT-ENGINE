@@ -15,6 +15,8 @@ this module is the deeper-diagnostic sibling of).
 from __future__ import annotations
 
 import re
+import threading
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
@@ -45,6 +47,7 @@ class FileHealth:
     session_hours: list[int] = field(default_factory=list)
     session_coverage_pct: float = 0.0
     issues: list[str] = field(default_factory=list)
+    pending: bool = False   # not checked yet (the web page does the first scan of large files in the background)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -54,8 +57,8 @@ class FileHealth:
             "timezone": self.timezone, "duplicate_count": self.duplicate_count,
             "gap_count": self.gap_count, "largest_gap": self.largest_gap,
             "session_hours": self.session_hours, "session_coverage_pct": self.session_coverage_pct,
-            "issues": self.issues,
-            "healthy": self.ok and self.duplicate_count == 0 and self.gap_count == 0 and not self.issues,
+            "issues": self.issues, "pending": self.pending,
+            "healthy": self.ok and not self.pending and self.duplicate_count == 0 and self.gap_count == 0 and not self.issues,
         }
 
 
@@ -202,7 +205,26 @@ def _health_from_dict(d: dict[str, Any]) -> FileHealth:
     return FileHealth(**{k: v for k, v in d.items() if k in names})
 
 
-def compute_data_center() -> dict[str, Any]:
+_SCAN_LOCK = threading.Lock()
+
+
+def _scan_in_background() -> None:
+    """Finish the first-time check of the remaining files without holding a page open. One scan at a time."""
+    if not _SCAN_LOCK.acquire(blocking=False):
+        return
+
+    def run() -> None:
+        try:
+            compute_data_center()
+            from app.orchestration.memory_hygiene import release_memory
+            release_memory("data health scan finished")        # parsing large files leaves a big heap behind
+        finally:
+            _SCAN_LOCK.release()
+
+    threading.Thread(target=run, daemon=True, name="t58-data-health").start()
+
+
+def compute_data_center(budget_seconds: Optional[float] = None) -> dict[str, Any]:
     """Full Data Center report: every stored dataset's health, grouped by
     instrument, plus per-instrument timeframe-availability and an overall
     summary. Read-only -- never modifies anything on disk."""
@@ -210,6 +232,8 @@ def compute_data_center() -> dict[str, Any]:
     files_by_health: list[FileHealth] = []
     cache = _load_health_cache()
     cache_dirty = False
+    started = time.monotonic()
+    pending = 0
     for ds in list_stored_datasets():
         try:
             # PERF: a file's health only changes if the file changes, so reuse the
@@ -220,6 +244,11 @@ def compute_data_center() -> dict[str, Any]:
             hit = cache.get(ds.name)
             if hit and hit.get("key") == key:
                 files_by_health.append(_health_from_dict(hit["health"]))
+                continue
+            if budget_seconds is not None and time.monotonic() - started >= budget_seconds:
+                pending += 1
+                files_by_health.append(FileHealth(name=ds.name, instrument=ds.name.split("/")[0] if "/" in ds.name else "(ungrouped)",
+                                                  size_bytes=st.st_size, ok=False, pending=True))
                 continue
             fh = compute_file_health(ds.path, ds.name)
             files_by_health.append(fh)
@@ -233,6 +262,8 @@ def compute_data_center() -> dict[str, Any]:
 
     if cache_dirty:
         _save_health_cache(cache)
+    if pending:
+        _scan_in_background()
     groups: dict[str, list[FileHealth]] = {}
     for fh in files_by_health:
         groups.setdefault(fh.instrument, []).append(fh)
@@ -242,7 +273,7 @@ def compute_data_center() -> dict[str, Any]:
         group_files = groups[instrument]
         timeframes = sorted({f.timeframe for f in group_files if f.timeframe})
         total_bars = sum(f.bar_count for f in group_files)
-        unhealthy = [f for f in group_files if not f.to_dict()["healthy"]]
+        unhealthy = [f for f in group_files if not f.pending and not f.to_dict()["healthy"]]
         instruments.append({
             "instrument": instrument,
             "files": [f.to_dict() for f in sorted(group_files, key=lambda x: x.name)],
@@ -255,7 +286,8 @@ def compute_data_center() -> dict[str, Any]:
     return {
         "instruments": instruments,
         "total_files": len(files_by_health),
-        "total_unhealthy": sum(1 for f in files_by_health if not f.to_dict()["healthy"]),
+        "total_unhealthy": sum(1 for f in files_by_health if not f.pending and not f.to_dict()["healthy"]),
+        "pending": pending,
         "total_bars": sum(f.bar_count for f in files_by_health),
         "raw_dir": str(raw_dir),
     }

@@ -267,7 +267,7 @@ def _e(s: Any) -> str:
 
 
 def _app_url() -> str:
-    return (os.environ.get("T58_PUBLIC_URL") or "http://localhost:5000").rstrip("/")
+    return (os.environ.get("T58_APP_URL") or os.environ.get("T58_PUBLIC_URL") or "http://localhost:5000").rstrip("/")
 
 
 def _next_step(dg: dict[str, Any]) -> tuple[str, str, str]:

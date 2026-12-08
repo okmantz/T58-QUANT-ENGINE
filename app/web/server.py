@@ -1187,6 +1187,9 @@ app.register_blueprint(bots_bp)
 # Signal desk (bots decide, you place the trade) and its price-bar webhook -- see app/web/signal_desk_routes.py.
 from app.web.signal_desk_routes import signal_desk_bp  # noqa: E402
 app.register_blueprint(signal_desk_bp)
+# Start Trading (/trade) and Live (/live): the one-page way in, on top of the bot and signal-desk APIs -- see app/web/trade_routes.py.
+from app.web.trade_routes import trade_bp  # noqa: E402
+app.register_blueprint(trade_bp)
 # Trade-log CSV exports (Trading Journal, T58 demo account) -- see app/web/trade_log_routes.py.
 from app.web.trade_log_routes import trade_log_bp  # noqa: E402
 app.register_blueprint(trade_log_bp)
@@ -5313,7 +5316,7 @@ def data_center():
     everything under data/raw/ -- see app.data.health.compute_data_center.
     Placed in the Account nav (before Settings) per Owen's own request."""
     from app.data.health import compute_data_center
-    report = compute_data_center()
+    report = compute_data_center(budget_seconds=2.0)       # never hold the page for a first-time scan of hundreds of MB
     return render_template(
         "data_center.html", active_page="data_center", report=report,
         notice=request.args.get("notice"), notice_kind=request.args.get("notice_kind", "info"),
@@ -11894,7 +11897,7 @@ def _bot_pnl_rows() -> list:
         bal, eq, start = st.get("balance"), st.get("equity"), st.get("start_balance")
         floating = (eq - bal) if (bal is not None and eq is not None) else None
         rows.append({
-            "kind": "live" if venue == "broker" else "bot", "label": f"{'Practice' if (cfg.get('account') or {}).get('feed') == 'delayed' else 'Bot'} \u00b7 {cfg.get('name')}", "href": "/trading-bots/signal-desk" if venue == "signal" else "/trading-bots",
+            "kind": "live" if venue == "broker" else "bot", "label": f"{'Practice' if (cfg.get('account') or {}).get('feed') == 'delayed' else 'Bot'} \u00b7 {cfg.get('name')}", "href": "/live",
             "running": True, "connected": rt.get("data_status", "ok") == "ok", "balance": bal, "equity": eq if eq is not None else bal,
             "floating": floating, "net_pnl": (bal - start) if (bal is not None and start is not None) else 0.0,
             "n_trades_closed": rt.get("trades_total", 0), "win_rate": None, "halted_reason": None, "alert": None, "drift_flag": None,

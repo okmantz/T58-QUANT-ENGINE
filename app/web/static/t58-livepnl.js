@@ -78,13 +78,13 @@
     pill.appendChild(btn); pill.appendChild(x); host.appendChild(pill);
   }
 
-  // A trade waiting for you shows on every page (the Signal Desk has its own, bigger cards).
+  // A trade waiting for you shows on every page (Live and the Signal Desk have their own, bigger cards).
   var banner = null, lastSignal = '';
   function signal(s) {
-    var here = location.pathname.indexOf('/trading-bots/signal-desk') === 0;
+    var here = location.pathname === '/live' || location.pathname.indexOf('/trading-bots/signal-desk') === 0;
     if (!s || !s.count || here) { if (banner) banner.hidden = true; lastSignal = ''; return; }
     if (!banner) {
-      banner = el('a', 't58-signal'); banner.href = '/trading-bots/signal-desk'; banner.setAttribute('role', 'alert');
+      banner = el('a', 't58-signal'); banner.href = '/live'; banner.setAttribute('role', 'alert');
       banner.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9500;max-width:calc(100vw - 24px);padding:11px 18px;border-radius:12px;' +
         'background:#d9a441;color:#1a1204;font-weight:800;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.45);text-decoration:none;text-align:center';
       document.body.appendChild(banner);
