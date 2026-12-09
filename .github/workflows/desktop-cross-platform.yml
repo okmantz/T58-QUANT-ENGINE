@@ -80,11 +80,14 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r config/requirements.txt pyinstaller pytest pytest-xdist
+          pip install -r config/requirements.txt pyinstaller pytest pytest-xdist pytest-timeout
       - name: Verify critical dependencies import
         run: python -c "import tkinter, pandas, numpy, flask, alpaca, keyring, requests, pyarrow, py7zr, scipy, sklearn, lightgbm; print('All critical dependencies import OK')"
+      # A hung Tk test used to hold macOS until the 75-minute job limit with nothing to say which one. Each test now has
+      # 15 minutes and the step 30; --timeout-method=thread works on Windows too and prints the stuck stack.
       - name: Desktop and packaging tests
-        run: pytest -q -p no:cacheprovider tests/packaging tests/ui -m "not slow" -n auto
+        timeout-minutes: 30
+        run: pytest -v -p no:cacheprovider tests/packaging tests/ui -m "not slow" -n auto --timeout=900 --timeout-method=thread
       - name: Bake license build config
         run: python build_tools/bake_license_config.py
       - name: Build the desktop app (PyInstaller)
