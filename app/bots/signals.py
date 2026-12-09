@@ -130,6 +130,34 @@ class PrecomputedSignals:
         return LegSignal(int(self._sig[i]), float(self._stop[i]), float(self._tp[i]), pd.Timestamp(bar_close))
 
 
+def closed_bars_plus_next(df: pd.DataFrame, bar_close: pd.Timestamp, tf_minutes: int) -> pd.DataFrame:
+    """The bars that had closed by ``bar_close``, followed by a flat placeholder for the bar that is opening now.
+
+    In a backtest the next bar always exists, and some strategies only mark a signal when it does (their entry is "the next bar's open").
+    Live it has not happened yet, so without a placeholder those strategies signalled one whole bar late. The placeholder repeats the last
+    close with no range and no volume: it carries no information about the future and cannot move a price level.
+    """
+    ts = df["timestamp"]
+    cut = pd.Timestamp(bar_close)
+    if getattr(ts.dtype, "tz", None) is None:
+        cut = cut.tz_convert("UTC").tz_localize(None) if cut.tzinfo is not None else cut
+    else:
+        cut = (cut.tz_localize("UTC") if cut.tzinfo is None else cut).tz_convert(ts.dtype.tz)
+    i = int(ts.searchsorted(cut, side="left"))
+    if i < 1:
+        return df
+    past = df.iloc[:i]
+    last = float(past["close"].iloc[-1])
+    ahead = pd.DataFrame({"timestamp": pd.Series([cut + pd.Timedelta(minutes=k) for k in range(tf_minutes)], dtype=ts.dtype)})
+    for col in ("open", "high", "low", "close"):
+        ahead[col] = last
+    if "volume" in df.columns:
+        ahead["volume"] = 0
+    out = pd.concat([past, ahead], ignore_index=True)
+    out.attrs = dict(df.attrs or {})
+    return out
+
+
 class RollingSignals:
     """Real-time source: recompute over the trailing window each time a leg-bar closes."""
 
@@ -141,6 +169,7 @@ class RollingSignals:
         df = self._get()
         if df is None or len(df) < 50:
             return None
+        df = closed_bars_plus_next(df, bar_close, self.tf)
         idx, sig, stop, tp = _generate(self.strategy, with_clock(df, self.symbol))
         want = pd.Timestamp(bar_close) - pd.Timedelta(minutes=self.tf)
         if idx.tz is None:

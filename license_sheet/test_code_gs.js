@@ -173,4 +173,31 @@ test('key email carries the key, the address and the steps', () => {
   assert.ok(!buildKeyEmail_({ key: KEY, email: 'a@b.co', name: '<i>x</i>', plan: '<u>p</u>' }).html.includes('<u>p</u>'));
 });
 
+const { evaluateSignal_, signalHtml_, bumpCounter_ } = vm.runInContext('({evaluateSignal_, signalHtml_, bumpCounter_})', sandbox);
+const signal = (rows, o) => JSON.parse(JSON.stringify(evaluateSignal_(rows, Object.assign(
+  { license_key: KEY, email: 'jane@example.com', device_id: 'dev1', subject: 'BUY 2 MNQ', text: 'BUY 2 MNQ\nSTOP 100' }, o), NOW)));
+const active = () => row({ KEY, STATUS: 'Active', EMAIL: 'jane@example.com', DEVICE: 'dev1' });
+
+test('a signal goes to the address on the license', () => {
+  const m = signal([active()], {});
+  assert.deepStrictEqual([m.ok, m.to, m.subject], [true, 'jane@example.com', 'T58 | BUY 2 MNQ']);
+});
+test('a signal can never be sent to another address, from another computer, or on a dead key', () => {
+  assert.strictEqual(signal([active()], { email: 'thief@example.com' }).error, 'email_mismatch');
+  assert.strictEqual(signal([active()], { device_id: 'dev2' }).error, 'device_mismatch');
+  assert.strictEqual(signal([row({ KEY, STATUS: 'Revoked', EMAIL: 'jane@example.com', DEVICE: 'dev1' })], {}).error, 'revoked');
+  assert.strictEqual(signal([row({ KEY, STATUS: 'Active', DEVICE: 'dev1' })], {}).error, 'no_email');
+  assert.strictEqual(signal([active()], { license_key: 'T58-NOPE' }).error, 'not_found');
+  assert.strictEqual(signal([active()], { text: '' }).error, 'bad_request');
+});
+test('subject is one line and the HTML is escaped', () => {
+  assert.ok(!signal([active()], { subject: 'A\r\nBcc: x@y.com' }).subject.includes('\n'));
+  assert.ok(!signalHtml_('BUY <b>\n<script>x</script>').includes('<script>'));
+});
+test('per-key daily limit', () => {
+  assert.strictEqual(bumpCounter_(null, '2026-12-08', 2), '2026-12-08:1');
+  assert.strictEqual(bumpCounter_('2026-12-08:2', '2026-12-08', 2), null);
+  assert.strictEqual(bumpCounter_('2026-12-07:2', '2026-12-08', 2), '2026-12-08:1');
+});
+
 console.log(`\n${passed} tests passed`);

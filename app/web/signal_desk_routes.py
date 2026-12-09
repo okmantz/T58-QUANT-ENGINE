@@ -51,25 +51,40 @@ def _number(v):
 # ------------------------------------------------------------------------------------------------------------------- price webhook
 @signal_desk_bp.route("/webhook/tradingview/<token>/bars", methods=["POST"])
 def bar_webhook(token: str):
+    """Every outcome is written to the delivery log, so the Start Trading page can say why prices are not arriving."""
     import hmac
+    host = (request.host or "").split(":")[0].lower()
     license_ok = current_app.config.get("t58_license_check", lambda: True)
     if not license_ok():
+        price_push.record_delivery(False, host=host, note="T58 is not activated on this computer.")
         return _err("T58 is not activated on this machine.", 403)
-    if not hmac.compare_digest(token, price_push.token()):
+    if not hmac.compare_digest(token.encode(), price_push.token().encode()):
         if _limited(_BAD, BAD_PER_MINUTE):
             return _err("Too many attempts.", 429)
+        price_push.record_delivery(False, host=host, note="An alert used an old or mistyped webhook URL. Paste the URL shown on this page into the alert again.")
         return _err("Unknown webhook URL.", 404)
     if _limited(_HITS, RATE_PER_MINUTE):
         return _err("Too many alerts per minute.", 429)
     if (request.content_length or 0) > price_push.MAX_BODY:
+        price_push.record_delivery(False, host=host, note="The alert message is too long. Use the T58 script or the message shown on this page.")
         return _err("Alert body too large.", 413)
     try:
         body = json.loads(request.get_data(cache=False)[: price_push.MAX_BODY].decode("utf-8"))
         if not isinstance(body, dict):
             raise ValueError("not a JSON object")
+    except (ValueError, UnicodeDecodeError):
+        price_push.record_delivery(False, host=host, note="An alert arrived but its message is not the T58 format (TradingView sent its own default "
+                                                          "text). Use the T58 Price Feed script, or paste the message shown on this page.")
+        return _err("The alert message is not JSON. Use the message shown on the Start Trading page.")
+    if body.get("t58_test"):
+        price_push.record_delivery(True, kind="test", host=host, note="Test from this page arrived.")
+        return jsonify({"ok": True, "test": True})
+    try:
         got = price_push.add_alert(body)
-    except (ValueError, UnicodeDecodeError) as exc:
+    except ValueError as exc:
+        price_push.record_delivery(False, symbol=price_push.normalize_symbol(body.get("symbol")) or "", host=host, note=f"Alert refused: {exc}.")
         return _err(str(exc))
+    price_push.record_delivery(True, symbol=got["symbol"], tf=got["tf"], bar_ts=got["ts"], host=host, note=f"{got['count']} bar(s)")
     return jsonify({"ok": True, **got})
 
 
@@ -153,8 +168,7 @@ def api_desk():
     resp = jsonify({"ok": True, "bots": bots, "tickets": _with_live_price([t for t in tickets if not t.get("sync")][:60]),
                     "feed": {"status": _feed_status(), "market_open": price_push.market_open(),
                              "url": f"{public}/webhook/tradingview/{price_push.token()}/bars" if ready else "",
-                             "message": '{"symbol":"{{ticker}}","interval":"{{interval}}","time":"{{time}}","open":{{open}},"high":{{high}},'
-                                        '"low":{{low}},"close":{{close}},"volume":{{volume}}}'},
+                             "message": price_push.PLAIN_MESSAGE},
                     "learning": learning.summary()})
     resp.headers["Cache-Control"] = "no-cache"
     resp.add_etag()

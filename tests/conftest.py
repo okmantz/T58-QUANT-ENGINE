@@ -351,6 +351,19 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "fast: unit + parity lane listed in tests/fast_lane.txt (select with -m 'fast and not slow')")
 
 
+def pytest_terminal_summary(terminalreporter):
+    """On GitHub Actions, repeat each failure as an ``::error`` annotation. The run page then names the failing test and its last
+    error line without anyone signing in to read the raw log."""
+    if _os.environ.get("GITHUB_ACTIONS") != "true" or _os.environ.get("PYTEST_XDIST_WORKER"):
+        return
+    reports = terminalreporter.stats.get("failed", []) + terminalreporter.stats.get("error", [])
+    for report in reports[:10]:                       # GitHub shows at most 10 error annotations per step
+        crash = getattr(report.longrepr, "reprcrash", None)
+        detail = str(getattr(crash, "message", "") or report.longrepr).strip()[:600]
+        escaped = detail.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        terminalreporter.write_line(f"\n::error title={report.nodeid.replace(',', ' ').replace('::', ' > ')}::{escaped}")
+
+
 def pytest_collection_modifyitems(config, items):
     from pathlib import Path
 

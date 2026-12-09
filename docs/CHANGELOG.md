@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-08 - Start Trading: prices that arrive, on-time signals, email signals, clearer setup, CI
+
+- **"Waiting for the first price" now says why**: every TradingView delivery is recorded and explained on the page (delayed exchange data, wrong message,
+  wrong interval, old or changed address, market closed, missing symbol). "Test my link" checks the address end to end.
+- **T58 Price Feed script**: one TradingView alert per chart sends the last 60 one-minute bars, so a missed delivery repairs itself. The manual alert still works.
+  CME futures must be real-time on the TradingView account; the free feed is about 10 minutes late and late bars never open a trade.
+- **Late entries fixed**: Open Drive (5m) and Context Drive Long (1m) signaled one bar after the backtest. Live entries now fire on the same bar.
+- **Signals**: ENTRY / STOP / TARGET / RISK on separate lines, prices snapped to real ticks, shown on Start Trading and emailed to the sign-in address.
+  Email needs the license-sheet script redeployed (license_sheet/SETUP.md) or a mail app password entered on the page.
+- **Connect**: choose practice, signals, or automatic trading, with a ready-made bot or any single library strategy. One "Do this next" line is always on screen.
+- **CI**: the link check no longer fails on example home-network addresses in the docs; UI tests can no longer hang on a dialog; the desktop test step has a time
+  limit and names failing tests on the run page.
+
 ## 2026-12-07 - Broker read safety, no-setup practice signals, trade alerts, walkthrough
 
 - **Unreadable is not flat**: TradeLocker, DXtrade, cTrader and MT5 could report "no positions" when the read had FAILED. A bot could then book an exit

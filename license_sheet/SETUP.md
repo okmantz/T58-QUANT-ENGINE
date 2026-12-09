@@ -34,6 +34,18 @@ Re-running `setup` any time is safe: it restyles and refreshes but never touches
 > Later, if you edit the script: **Deploy -> Manage deployments -> pencil -> Version: New version -> Deploy**.
 > Saving alone does not update the live endpoint.
 
+## Trade signals by email (the mail relay)
+The same web app also emails trade signals to the address on a customer's license, so customers need no mail setup.
+
+**If you deployed the script before this was added, update it once:** paste the new `Code.gs` over the old one, **Save**, then
+**Deploy -> Manage deployments -> Edit -> Version: New version -> Deploy**. The URL stays the same. Google asks once to allow
+sending email.
+
+Limits: it can only mail the address on the license that asks, at most 60 signals per key per day. Google also caps the whole
+script at about 100 recipients a day on a normal Gmail account (about 1,500 on Google Workspace), shared by all your customers and
+your key emails. With more than a few active signal users, have them add their own app password on the Start Trading page.
+It does not apply to master-key or allowlist sign-ins.
+
 ## 4. Point the app at it
 In your GitHub repo: **Settings -> Secrets and variables -> Actions -> New repository secret**
 - Name: `T58_LICENSE_SHEET_URL`

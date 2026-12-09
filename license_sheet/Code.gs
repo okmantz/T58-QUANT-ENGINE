@@ -141,6 +141,49 @@ function evaluate_(rows, req, now) {
   return { res: { ok: true, status: 'active', expires_at: expiresAt, plan: plan }, row: i, patch: patch };
 }
 
+// ===================== TRADE SIGNAL EMAIL RELAY ==============================
+// The app can ask this script to email a trade signal to the address ON THAT LICENSE (never to an address the caller chooses).
+var SIGNALS_PER_KEY_PER_DAY = 60;
+var MAIL_RESERVE = 10;   // keep some of the daily mail quota for license emails
+
+/**
+ * Pure: may this signal be sent, and to whom? Returns {ok:true, to, subject, body} or {ok:false, error}.
+ * The same checks as a license validation (key, status, expiry, email, bound device); nothing is written to the sheet.
+ */
+function evaluateSignal_(rows, req, now) {
+  var check = evaluate_(rows, { action: 'validate', license_key: req.license_key, email: req.email, device_id: req.device_id }, now);
+  if (!check.res.ok) return { ok: false, error: check.res.error };
+  var onFile = String(rows[check.row][COL.EMAIL] == null ? '' : rows[check.row][COL.EMAIL]).split(/[,;\s]+/)
+    .map(cleanEmail_).filter(function (x) { return x.indexOf('@') > 0; });
+  if (!onFile.length) return { ok: false, error: 'no_email' };
+  var asked = cleanEmail_(req.email);
+  var to = onFile.indexOf(asked) >= 0 ? asked : onFile[0];
+  var subject = String(req.subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
+  var body = String(req.text || '').slice(0, 1500).trim();
+  if (!subject || !body) return { ok: false, error: 'bad_request' };
+  return { ok: true, to: to, subject: subject.indexOf('T58') === 0 ? subject : 'T58 | ' + subject, body: body };
+}
+
+/** Pure: large-type HTML of a signal; the first line of the body is the action. */
+function signalHtml_(body) {
+  var esc = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  var lines = String(body).split('\n').filter(function (l) { return l.trim(); });
+  var word = String(lines[0] || '').split(' ')[0].toUpperCase();
+  var colour = (word === 'BUY' || word === 'LONG') ? '#0b7a3e' : (word === 'SELL' || word === 'SHORT' || word === 'EXIT') ? '#b3261e' : '#8a5a00';
+  return '<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;color:#111">' +
+    '<div style="background:' + colour + ';color:#fff;border-radius:10px;padding:16px 18px;font-size:30px;font-weight:700">' + esc(lines[0] || '') + '</div>' +
+    '<div style="padding:12px 4px">' + lines.slice(1).map(function (l) {
+      return '<div style="font-size:20px;line-height:1.7;font-family:Consolas,Menlo,monospace">' + esc(l) + '</div>';
+    }).join('') + '</div></div>';
+}
+
+/** Pure: the next value of a "day:count" counter, or null when the day's limit is reached. */
+function bumpCounter_(stored, day, limit) {
+  var parts = String(stored || '').split(':');
+  var n = parts[0] === day ? parseInt(parts[1], 10) || 0 : 0;
+  return n >= limit ? null : day + ':' + (n + 1);
+}
+
 function makeKey_() {
   // One random UUID = 122 random bits (Java SecureRandom). Drop the fixed version
   // and variant nibbles, then turn 100 of the remaining bits into 20 base-32 chars.
@@ -177,6 +220,35 @@ function doGet(e) {
       for (var col in out.patch) sheet.getRange(out.row + 2, Number(col) + 1).setValue(out.patch[col]);
     }
     return json_(out.res);
+  } catch (err2) {
+    return json_({ ok: false, error: 'busy' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** The T58 app posts trade signals here: {action:'signal', license_key, email, device_id, subject, text}. */
+function doPost(e) {
+  var req;
+  try { req = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'bad_request' }); }
+  if (!req || lower_(req.action) !== 'signal') return json_({ ok: false, error: 'bad_request' });
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(20000); } catch (err1) { return json_({ ok: false, error: 'busy' }); }
+  try {
+    var sheet = getSpreadsheet_().getSheetByName(LICENSES_SHEET);
+    if (!sheet) return json_({ ok: false, error: 'not_configured' });
+    var last = sheet.getLastRow();
+    var rows = last < 2 ? [] : sheet.getRange(2, 1, last - 1, NUM_COLS).getValues();
+    var mail = evaluateSignal_(rows, req, new Date());
+    if (!mail.ok) return json_(mail);
+    if (MailApp.getRemainingDailyQuota() <= MAIL_RESERVE) return json_({ ok: false, error: 'quota' });
+    var props = PropertiesService.getScriptProperties();
+    var slot = 'signals_' + norm_(req.license_key);
+    var next = bumpCounter_(props.getProperty(slot), new Date().toISOString().slice(0, 10), SIGNALS_PER_KEY_PER_DAY);
+    if (!next) return json_({ ok: false, error: 'rate_limited' });
+    props.setProperty(slot, next);
+    MailApp.sendEmail({ to: mail.to, subject: mail.subject, body: mail.body, htmlBody: signalHtml_(mail.body), name: 'T58 Signals' });
+    return json_({ ok: true, to: mail.to });
   } catch (err2) {
     return json_({ ok: false, error: 'busy' });
   } finally {

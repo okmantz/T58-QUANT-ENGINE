@@ -71,7 +71,7 @@
 
 <h2>Price feed</h2>
 <div class="sd-card">
-  <div class="sd-muted">The bots need 1-minute prices. In TradingView open a <b>1-minute</b> chart of MNQ1!, MES1! and MGC1!, add an alert on each with “Once Per Bar Close”, set the webhook URL and message below. Webhook alerts and real-time CME data are paid TradingView features.</div>
+  <div class="sd-muted">The bots need live 1-minute prices from TradingView. The easy way is the step-by-step setup on <a href="/trade?where=signal">Start Trading</a>: it gives you a ready-made script, tests the link and says what is missing. By hand: on a <b>1-minute</b> chart of MNQ1!, MES1! and MGC1! add an alert with condition <b>Greater Than 0</b> (not “Crossing”), trigger <b>Once per bar close</b>, and the webhook URL and message below. TradingView needs a paid plan, two-factor authentication and real-time CME Group data (without it prices are 10 minutes late).</div>
   <div class="sd-kv" id="sd-feed"></div>
   {% include '_tunnel_box.html' %}
   <label class="sd-muted">Webhook URL</label><code class="sd-code" id="sd-url"></code>

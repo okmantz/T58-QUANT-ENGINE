@@ -81,7 +81,7 @@
   // A trade waiting for you shows on every page (Live and the Signal Desk have their own, bigger cards).
   var banner = null, lastSignal = '';
   function signal(s) {
-    var here = location.pathname === '/live' || location.pathname.indexOf('/trading-bots/signal-desk') === 0;
+    var here = location.pathname === '/live' || location.pathname === '/trade' || location.pathname.indexOf('/trading-bots/signal-desk') === 0;
     if (!s || !s.count || here) { if (banner) banner.hidden = true; lastSignal = ''; return; }
     if (!banner) {
       banner = el('a', 't58-signal'); banner.href = '/live'; banner.setAttribute('role', 'alert');
@@ -92,6 +92,9 @@
     banner.hidden = false;
     banner.textContent = 'ACT NOW: ' + s.line + (s.count > 1 ? ' (+' + (s.count - 1) + ' more)' : '') + ' →';
     if (s.id !== lastSignal && navigator.vibrate) { try { navigator.vibrate([300, 120, 300]); } catch (e) {} }
+    if (s.id !== lastSignal && window.Notification && Notification.permission === 'granted') {
+      try { new Notification('T58 signal', { body: s.line, tag: s.id }); } catch (e) {}
+    }
     lastSignal = s.id;
   }
   function tick() {

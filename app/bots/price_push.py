@@ -5,6 +5,10 @@ chart posts each finished bar to ``/webhook/tradingview/<token>/bars``; bars are
 through ``PushFeed``, which looks like a (read-only) broker connection to the feed loop.
 
 NQ / MNQ, ES / MES and GC / MGC trade at the same prices, so each pair is stored once under NQ, ES, GC.
+
+One message may carry one bar (the plain TradingView placeholders) or a list of the last few finished bars (the "T58 Price Feed" script below), so an
+alert that got lost is repaired by the next one. Every request that reaches the webhook, accepted or refused, is written to the delivery log: the
+pages use it to say WHY nothing is arriving instead of waiting in silence.
 """
 from __future__ import annotations
 
@@ -26,9 +30,37 @@ from app.data.storage import get_app_base_dir
 ROOTS = ("NQ", "ES", "GC")
 STALE_SECONDS = 200                 # a 1-minute bar should arrive about every 60 s while the market is open
 KEEP_MINUTE_DAYS = 560              # the longest warm-up a shipped strategy asks for is 500 days
-MAX_BODY = 4_096
+MAX_BODY = 8_192
+MAX_BARS_PER_MESSAGE = 60
+KEEP_DELIVERIES = 300
+CHART = {"NQ": "MNQ1!", "ES": "MES1!", "GC": "MGC1!"}
 _LOCK = threading.RLock()
 _SYM = re.compile(r"^(MNQ|MES|MGC|NQ|ES|GC)(?=$|[0-9!]|[FGHJKMNQUVXZ]\d)")
+
+
+# Pasted into TradingView's Pine Editor. Compiles with TradingView's own checker (Pine v5).
+PINE_SCRIPT = """//@version=5
+// T58 Price Feed: sends every finished 1-minute bar to your T58 app.
+// The last few bars are repeated in each message, so a missed alert repairs itself.
+indicator("T58 Price Feed", overlay = true, max_bars_back = 100)
+
+int n = input.int(15, "Bars per message", minval = 1, maxval = 30)
+
+if barstate.isconfirmed
+    string body = '{"symbol":"' + syminfo.ticker + '","interval":"' + timeframe.period + '","bars":['
+    int last = math.min(n - 1, bar_index)
+    for k = 0 to last
+        int i = last - k
+        body += "[" + str.tostring(time[i]) + "," + str.tostring(open[i], format.mintick) + "," + str.tostring(high[i], format.mintick) + "," + str.tostring(low[i], format.mintick) + "," + str.tostring(close[i], format.mintick) + "," + str.tostring(nz(volume[i]), "#") + "]" + (k < last ? "," : "")
+    body += "]}"
+    alert(body, alert.freq_once_per_bar_close)
+
+plot(close, "T58 close", display = display.data_window)
+"""
+
+# The plain alert message, for people who would rather not add a script.
+PLAIN_MESSAGE = ('{"symbol":"{{ticker}}","interval":"{{interval}}","time":"{{time}}","open":{{open}},"high":{{high}},'
+                 '"low":{{low}},"close":{{close}},"volume":{{volume}}}')
 
 
 def normalize_symbol(raw: str) -> Optional[str]:
@@ -54,7 +86,9 @@ def _connect() -> sqlite3.Connection:
     cx.executescript(
         "CREATE TABLE IF NOT EXISTS bars(symbol TEXT NOT NULL, tf INTEGER NOT NULL, ts INTEGER NOT NULL, o REAL, h REAL, l REAL, c REAL, v REAL,"
         " PRIMARY KEY(symbol, tf, ts));"
-        "CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);")
+        "CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);"
+        "CREATE TABLE IF NOT EXISTS deliveries(id INTEGER PRIMARY KEY AUTOINCREMENT, at REAL NOT NULL, kind TEXT NOT NULL, ok INTEGER NOT NULL,"
+        " symbol TEXT NOT NULL, tf INTEGER NOT NULL, bar_ts INTEGER, host TEXT NOT NULL, note TEXT NOT NULL);")
     return cx
 
 
@@ -115,8 +149,20 @@ def _insert(rows: list) -> None:
             cx.close()
 
 
+def _bar_fields(item) -> dict:
+    """One entry of a multi-bar message: [time, open, high, low, close, volume] or the same by name."""
+    if isinstance(item, (list, tuple)):
+        if len(item) < 5:
+            raise ValueError("each bar needs time, open, high, low and close")
+        return dict(zip(("time", "open", "high", "low", "close", "volume"), item))
+    if isinstance(item, dict):
+        return item
+    raise ValueError("each bar needs time, open, high, low and close")
+
+
 def add_alert(body: dict) -> dict:
-    """One bar from a TradingView alert: {"symbol", "interval", "time", "open", "high", "low", "close", "volume"}. Raises ValueError."""
+    """A TradingView alert: {"symbol", "interval", "time", "open", "high", "low", "close", "volume"}, or {"symbol", "interval", "bars": [...]} with
+    the last few finished bars, oldest first. Returns {"symbol", "tf", "ts" (newest bar), "count"}. Raises ValueError."""
     sym = normalize_symbol(body.get("symbol"))
     if sym is None:
         raise ValueError("symbol must be NQ/MNQ, ES/MES or GC/MGC")
@@ -124,15 +170,94 @@ def add_alert(body: dict) -> dict:
     tf = {"1": 1, "1M": 1, "D": 1440, "1D": 1440}.get(interval)
     if tf is None:
         raise ValueError("set the alert on a 1-minute chart (or a daily chart for history)")
+    items = body["bars"] if "bars" in body else [body]
+    if not isinstance(items, list) or not items:
+        raise ValueError("the message has no bars")
+    rows = []
+    bad = None
+    for item in items[-MAX_BARS_PER_MESSAGE:]:
+        try:
+            f = _bar_fields(item)
+            ts = _ts(f["time"])
+            row = _row(sym, tf, ts, f["open"], f["high"], f["low"], f["close"], f.get("volume", 0))
+        except (KeyError, TypeError) as exc:
+            bad = ValueError(f"missing field {exc}")
+            continue
+        except ValueError as exc:
+            bad = exc
+            continue
+        if ts > time.time() + 300:
+            bad = ValueError("the bar time is in the future (check this computer's clock)")
+            continue
+        rows.append(row)
+    if not rows:
+        raise bad or ValueError("no readable bar in the message")
+    _insert(rows)
+    return {"symbol": sym, "tf": tf, "ts": max(r[2] for r in rows), "count": len(rows)}
+
+
+# ------------------------------------------------------------------------------------------------------------------- delivery log
+def record_delivery(ok: bool, *, symbol: str = "", tf: int = 1, bar_ts: Optional[int] = None, host: str = "", note: str = "",
+                    kind: str = "alert", at: Optional[float] = None) -> None:
+    """One request that reached the webhook. ``kind``: "alert" (TradingView) or "test" (the page's own link test). Never raises."""
     try:
-        ts = _ts(body["time"])
-        row = _row(sym, tf, ts, body["open"], body["high"], body["low"], body["close"], body.get("volume", 0))
-    except (KeyError, TypeError) as exc:
-        raise ValueError(f"missing field {exc}") from exc
-    if ts > time.time() + 300:
-        raise ValueError("the bar time is in the future")
-    _insert([row])
-    return {"symbol": sym, "tf": tf, "ts": ts}
+        with _LOCK:
+            cx = _connect()
+            try:
+                with cx:
+                    cur = cx.execute("INSERT INTO deliveries(at, kind, ok, symbol, tf, bar_ts, host, note) VALUES(?,?,?,?,?,?,?,?)",
+                                     (time.time() if at is None else float(at), kind, int(bool(ok)), symbol, int(tf), bar_ts,
+                                      str(host or "")[:120], str(note or "")[:300]))
+                    cx.execute("DELETE FROM deliveries WHERE id <= ?", ((cur.lastrowid or 0) - KEEP_DELIVERIES,))
+            finally:
+                cx.close()
+    except sqlite3.Error:
+        pass
+
+
+def _delivery(row) -> Optional[dict]:
+    if row is None:
+        return None
+    return dict(zip(("at", "kind", "ok", "symbol", "tf", "bar_ts", "host", "note"), row))
+
+
+_COLS = "at, kind, ok, symbol, tf, bar_ts, host, note"
+
+
+def recent_deliveries(limit: int = 8) -> list:
+    cx = _connect()
+    try:
+        rows = cx.execute(f"SELECT {_COLS} FROM deliveries ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
+    finally:
+        cx.close()
+    return [_delivery(r) for r in rows]
+
+
+def last_delivery(*, ok: bool, kind: str = "alert", symbol: Optional[str] = None) -> Optional[dict]:
+    where, args = "ok=? AND kind=?", [int(ok), kind]
+    if symbol:
+        where, args = where + " AND symbol=? AND tf=1", args + [symbol]
+    cx = _connect()
+    try:
+        row = cx.execute(f"SELECT {_COLS} FROM deliveries WHERE {where} ORDER BY id DESC LIMIT 1", args).fetchone()
+    finally:
+        cx.close()
+    return _delivery(row)
+
+
+def symbol_health(symbol: str, *, now: Optional[float] = None) -> dict:
+    """What TradingView itself has sent for one instrument (loaded history does not count).
+
+    state: "none" (nothing yet), "live", "delayed" (arriving, but the prices are old: delayed exchange data) or "stopped" (was arriving, is not now).
+    """
+    now = time.time() if now is None else now
+    got = last_delivery(ok=True, symbol=symbol)
+    if got is None:
+        return {"symbol": symbol, "state": "none", "ago": None, "lag": None, "host": ""}
+    ago = max(int(now - got["at"]), 0)
+    lag = max(int(got["at"] - got["bar_ts"] - 60), 0) if got["bar_ts"] is not None else 0
+    state = "delayed" if lag > STALE_SECONDS else ("stopped" if ago > STALE_SECONDS else "live")
+    return {"symbol": symbol, "state": state, "ago": ago, "lag": lag, "host": got["host"]}
 
 
 def import_csv_text(symbol: str, text: str) -> dict:

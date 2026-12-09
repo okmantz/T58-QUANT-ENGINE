@@ -47,6 +47,14 @@ def _rate_limited(key: str) -> bool:
 
 @webhook_relay_bp.route("/webhook/tradingview/<token>", methods=["POST"])
 def tradingview_webhook(token: str):
+    import hmac
+
+    from app.bots import price_push
+
+    if hmac.compare_digest(token.encode(), price_push.token().encode()):       # the price feed URL pasted without its "/bars" ending
+        from app.web.signal_desk_routes import bar_webhook
+
+        return bar_webhook(token)
     license_ok = current_app.config.get("t58_license_check", lambda: True)
     if not license_ok():
         return jsonify({"ok": False, "error": "T58 is not activated on this machine."}), 403

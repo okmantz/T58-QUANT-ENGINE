@@ -8,6 +8,8 @@ itself is not dead). Dead: 404/410, 5xx, DNS/connection failures.
 Skipped (not failures):
   * URL templates with {placeholders} and localhost/127.0.0.1 addresses
     (runtime code interpolation, not real links),
+  * home-network and Tailscale addresses used as examples in the setup docs
+    (http://192.168.x.x:5000) -- nothing on the public internet to check,
   * the bot-block allowlist below (LinkedIn etc. legitimately refuse
     automated checks),
   * the whole module, when the machine has no network (a sandbox without
@@ -20,9 +22,11 @@ One-off full crawl (README + docs + app/ link strings, 2026-10-05):
 """
 from __future__ import annotations
 
+import ipaddress
 import pathlib
 import re
 import socket
+import urllib.parse
 import urllib.request
 
 import pytest
@@ -76,7 +80,20 @@ def collect_doc_urls() -> dict[str, list[str]]:
     return found
 
 
+def _is_example_or_private_address(url: str) -> bool:
+    """True for addresses that only exist on the reader's own network: 192.168.x.x placeholders, private and Tailscale IPs."""
+    host = urllib.parse.urlsplit(url).hostname or ""
+    if re.fullmatch(r"\d{1,3}(?:\.(?:\d{1,3}|x)){3}", host) and "x" in host:
+        return True
+    try:
+        return not ipaddress.ip_address(host).is_global
+    except ValueError:
+        return False
+
+
 def _is_skippable(url: str) -> str | None:
+    if _is_example_or_private_address(url):
+        return "example or private network address"
     if "{" in url or "}" in url:
         return "URL template (runtime interpolation)"
     for sub in SKIP_SUBSTRINGS:
@@ -107,11 +124,14 @@ def _check_url(url: str, timeout: int = 20) -> tuple[bool, str]:
     return False, f"HTTP {code}"
 
 
-pytestmark = pytest.mark.skipif(
-    not _has_network(), reason="no network access -- link check needs the internet"
-)
+def test_private_example_addresses_are_not_checked_and_real_links_are():
+    for url in ("http://192.168.x.x:5000", "http://100.x.x.x:5000", "http://192.168.1.42:5000", "http://100.101.5.9:5000"):
+        assert _is_skippable(url), url
+    for url in ("https://tailscale.com", "https://www.7-zip.org", "https://8.8.8.8/"):
+        assert _is_skippable(url) is None, url
 
 
+@pytest.mark.skipif(not _has_network(), reason="no network access -- link check needs the internet")
 def test_every_documented_link_is_alive():
     urls = collect_doc_urls()
     assert urls, "no URLs found -- the crawler is broken, not the docs"

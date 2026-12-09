@@ -321,20 +321,13 @@ def send_alert(title: str, text: str) -> None:
                     headers={"Content-Type": "application/json", "User-Agent": "T58"}, method="POST"), timeout=10)
             except Exception:  # noqa: BLE001
                 pass
-        if settings.is_usable:
-            try:
-                msg = EmailMessage()
-                msg["Subject"], msg["From"], msg["To"] = f"T58 | {title}", settings.smtp_from.strip(), settings.notify_email.strip()
-                msg.set_content(text)
-                with smtplib.SMTP(settings.smtp_host.strip(), int(settings.smtp_port or 587), timeout=15) as server:
-                    server.starttls()
-                    if settings.smtp_username.strip():
-                        server.login(settings.smtp_username.strip(), settings.smtp_password)
-                    server.send_message(msg)
-            except Exception:  # noqa: BLE001
-                pass
+        if mail:
+            signal_alerts.send_email(f"T58 | {title}", text)
 
-    if settings.telegram_is_usable or settings.discord_is_usable or settings.is_usable:
+    from app.web import signal_alerts            # email goes to the sign-in address, from your mailbox or the T58 relay
+
+    mail = signal_alerts.enabled() and signal_alerts.route(settings) != "none"
+    if settings.telegram_is_usable or settings.discord_is_usable or mail:
         threading.Thread(target=_post, daemon=True).start()
 
 

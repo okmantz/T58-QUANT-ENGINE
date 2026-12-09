@@ -15,6 +15,28 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
+def _no_blocking_dialogs(monkeypatch):
+    """A real message box or file picker waits for a click that never comes. Linux CI has no display (these tests skip there), but the
+    Windows and macOS runners do, so one unmocked dialog hangs the whole job until its time limit. Answer every dialog with "cancel";
+    a test that cares about a dialog patches it itself, on top of this."""
+    try:
+        from tkinter import filedialog, messagebox, simpledialog
+    except ImportError:
+        yield
+        return
+    answers = {
+        messagebox: {"showinfo": "ok", "showwarning": "ok", "showerror": "ok", "askquestion": "no", "askyesno": False,
+                     "askokcancel": False, "askretrycancel": False, "askyesnocancel": None},
+        filedialog: {"askopenfilename": "", "askopenfilenames": (), "asksaveasfilename": "", "askdirectory": ""},
+        simpledialog: {"askstring": None, "askinteger": None, "askfloat": None},
+    }
+    for module, replies in answers.items():
+        for name, reply in replies.items():
+            monkeypatch.setattr(module, name, lambda *args, _reply=reply, **kwargs: _reply)
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _finalize_tk_objects_on_the_main_thread():
     yield
     if "tkinter" in sys.modules:

@@ -20,5 +20,16 @@
   .tr-code{display:block; white-space:pre-wrap; overflow-wrap:anywhere; border:1px solid var(--lc-border2); border-radius:8px; padding:9px; font-size:12px; margin:4px 0}
   .tr-check{display:flex; gap:10px; align-items:flex-start; padding:7px 0; font-size:13px}
   .up{color:#3ed685} .down{color:#f0596a}
+  .tr-levels{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:8px 0}
+  .tr-levels>div{border:1px solid var(--lc-border2); border-radius:10px; padding:8px 3px; text-align:center; min-width:0}
+  .tr-levels small{display:block; font-size:11px; letter-spacing:.08em; color:var(--lc-muted)}
+  .tr-levels b{display:block; font-size:clamp(15px,4.6vw,23px); font-variant-numeric:tabular-nums; white-space:nowrap}
+  .tr-sig{border:3px solid var(--lc-border2); border-radius:14px; padding:12px 14px; margin-top:10px}
+  .tr-sig.long{border-color:#3ed685} .tr-sig.short{border-color:#f0596a} .tr-sig.closing{border-color:var(--lc-amber)}
+  .tr-sig .call{font-size:28px; font-weight:800; line-height:1.2}
+  .tr-part{margin:18px 0 4px; font-size:15px; display:flex; gap:8px; align-items:center}
+  .tr-tick{font-weight:800; color:var(--lc-muted)} .tr-tick.ok{color:#3ed685}
+  .tr-steps{margin:8px 0 0; padding-left:20px; font-size:13px; line-height:1.75}
+  .tr-next{position:sticky; top:8px; z-index:5; font-size:14px; background:var(--lc-panel) !important; border-width:2px}
   [hidden]{display:none !important}
 </style>

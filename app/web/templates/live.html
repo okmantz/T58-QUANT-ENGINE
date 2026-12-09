@@ -93,7 +93,7 @@
         : '<div class="tr-warn">No current price: check your chart first.</div>';
     }
     var levels = closing ? 'The bot is out at about <b>' + px(t.model_exit) + '</b>. Close yours, then log your exit.'
-      : 'Entry near <b>' + px(t.model_entry) + '</b> · not past <b>' + px(t.chase_limit) + '</b><br>Stop <b>' + px(t.stop) + '</b>' + (t.target ? ' · Target <b>' + px(t.target) + '</b>' : ' · wait for the exit call') + '<br>Risk ' + money(t.risk);
+      : '<div class="tr-levels"><div><small>ENTRY</small><b>' + px(t.model_entry) + '</b></div><div class="down"><small>STOP</small><b>' + px(t.stop) + '</b></div><div class="up"><small>TARGET</small><b>' + (t.target ? px(t.target) : 'exit call') + '</b></div></div>Skip it past <b>' + px(t.chase_limit) + '</b> · risk ' + money(t.risk);
     return '<div class="lv-ticket ' + (closing ? 'closing' : esc(t.side)) + '" data-id="' + esc(t.id) + '"><div class="tr-muted">' + esc(t.bot_name) + ' · ' + esc(t.account) + '</div><div class="lv-call">' + head + '</div>' + check +
       '<div class="tr-muted" style="font-size:15px; margin:6px 0">' + levels + '</div>' +
       '<div class="tr-row"><input class="tr-in" data-f="price" inputmode="decimal" placeholder="your ' + (entered ? 'exit' : 'fill') + ' price" style="flex:1; width:auto"><button type="button" class="tr-btn go" data-a="' + (entered ? 'exit' : 'entry') + '">' + (entered ? 'I am out' : 'I am in') + '</button></div>' +

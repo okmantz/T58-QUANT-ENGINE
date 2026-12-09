@@ -790,6 +790,30 @@ def _tail_days(df: Optional[pd.DataFrame], days: float) -> Optional[pd.DataFrame
     return df.iloc[i0:] if i0 > 0 else df
 
 
+LATE_ENTRY_SECONDS = 100          # pushed prices: a bar that closed longer ago than this is caught up (it may exit, it never opens a trade)
+
+
+def merge_pushed_bars(window: pd.DataFrame, df: pd.DataFrame, cap: int) -> pd.DataFrame:
+    """Add every pushed bar the window does not have yet, including late ones that fill a hole left by a missed alert."""
+    recent = window["timestamp"] >= df["timestamp"].iloc[0]
+    missing = df[~df["timestamp"].isin(window.loc[recent, "timestamp"])]
+    if not len(missing):
+        return window
+    out = pd.concat([window, missing], ignore_index=True)
+    if missing["timestamp"].iloc[0] <= window["timestamp"].iloc[-1]:
+        out = out.sort_values("timestamp", kind="stable")
+    return out.iloc[-cap:].reset_index(drop=True)
+
+
+def hold_late_entry(eng, t: pd.Timestamp, now: float) -> bool:
+    """A bar that reaches the app late must not open a trade at a price that is long gone. True when it is too old for a new entry."""
+    if now - (t.timestamp() + 60.0) <= LATE_ENTRY_SECONDS:
+        return False
+    if eng.no_entries_before is None or t > eng.no_entries_before:
+        eng.no_entries_before = t
+    return True
+
+
 def _next_poll_delay(now: float, *, last_minute: Optional[int], offset: float = 3.0, retry: float = 4.0) -> float:
     """Seconds to wait before the next bar poll: aim a few seconds after the next minute boundary (when the bar that just closed is published), and
     retry quickly while the expected bar has not arrived."""
@@ -903,6 +927,8 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
         alerts = TradeAlerts(cfg, eng, trades) if (cfg.account.venue == "broker" and cfg.alerts) else None
         last_fetch_minute: Optional[int] = None
         next_fetch = 0.0
+        pushed = bool(getattr(adapter, "local_bars", False))       # TradingView alerts: bars can arrive late, repeated or several at once
+        missing_syms: set = set()
         while not stop.is_set() and rt.status == "running":
             now = time.time()
             if signal:
@@ -930,18 +956,27 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                         except Exception:  # noqa: BLE001
                             if sym == prim:
                                 raise
-                            events.append({"t": now_iso(), "kind": "warn", "text": f"No bars for {sym} from the broker this poll."})
+                            if sym not in missing_syms:                 # say it once per interruption, not on every poll
+                                missing_syms.add(sym)
+                                events.append({"t": now_iso(), "kind": "warn", "text": f"No new bars for {sym}: its legs wait until they arrive."})
                             continue
+                        if sym in missing_syms:
+                            missing_syms.discard(sym)
+                            events.append({"t": now_iso(), "kind": "info", "text": f"{sym} bars are arriving again."})
                         if df is None or not len(df):
                             if sym == prim:
                                 raise RuntimeError("the broker returned no bars")
                             continue
                         df = _utc_ts(df)
                         w = windows[sym]
-                        fresh_rows = df[df["timestamp"] > w["timestamp"].iloc[-1]]
-                        if len(fresh_rows):       # most polls bring nothing new: do not copy the whole multi-day window for nothing
-                            w = pd.concat([w, fresh_rows], ignore_index=True)
-                            windows[sym] = w.iloc[-max(int(need_days * 1440) + 2000, 6000):].reset_index(drop=True)
+                        cap = max(int(need_days * 1440) + 2000, 6000)
+                        if pushed:
+                            windows[sym] = merge_pushed_bars(w, df, cap)
+                        else:
+                            fresh_rows = df[df["timestamp"] > w["timestamp"].iloc[-1]]
+                            if len(fresh_rows):       # most polls bring nothing new: do not copy the whole multi-day window for nothing
+                                w = pd.concat([w, fresh_rows], ignore_index=True)
+                                windows[sym] = w.iloc[-cap:].reset_index(drop=True)
                         new = df[df["timestamp"] > last_t[sym]]
                         for r in new.itertuples():
                             merged.setdefault(pd.Timestamp(r.timestamp), {})[sym] = (float(r.open), float(r.high), float(r.low), float(r.close))
@@ -994,6 +1029,8 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                         break
                 for t in sorted(merged):
                     before = (len(trades), tuple(sorted((x.symbol, x.ticket) for x in eng.open_positions())))
+                    if pushed:
+                        hold_late_entry(eng, t, time.time())
                     eng.on_bars(t, merged[t])
                     if (len(trades), tuple(sorted((x.symbol, x.ticket) for x in eng.open_positions()))) != before:
                         _persist(bot_id, cfg, rt, trades, events)      # a fill or a close hits the database at once, not at the end of the poll

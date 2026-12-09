@@ -11,7 +11,9 @@ Tickets the person has not confirmed are shown as unconfirmed and carry the mode
 from __future__ import annotations
 
 import json
+import math
 import uuid
+from datetime import datetime
 from typing import Optional
 
 from app.bots import store
@@ -22,6 +24,15 @@ CHASE_FRACTION = 0.25                # do not chase an entry more than this shar
 STOP_NOTICE_FRACTION = 0.25          # tell the person to move the stop once it has moved this share of the original stop distance
 _MICRO = {"NQ": "MNQ", "ES": "MES", "GC": "MGC"}
 _HEDGE_GROUP = {"NQ": "equity", "ES": "equity", "GC": "gold"}
+_TICK = {"NQ": 0.25, "ES": 0.25, "GC": 0.1}
+
+
+def on_tick(symbol: str, price: float, toward: int = 0) -> float:
+    """A price that can actually be typed into an order: nearest tick, or (``toward`` +1 / -1) the tick below / above it."""
+    tick = _TICK.get(symbol, 0.01)
+    n = float(price) / tick
+    n = math.floor(n + 1e-9) if toward > 0 else math.ceil(n - 1e-9) if toward < 0 else round(n)
+    return round(n * tick, 2)
 ACTIVE = ("live", "closing")
 
 
@@ -84,11 +95,25 @@ def _status(t: dict) -> str:
     return "closing" if t.get("model_closed") else "live"
 
 
-def _describe_entry(t: dict) -> str:
-    side = "BUY" if t["direction"] > 0 else "SELL"
-    tp = f", target {t['target_points']:g} pts ({t['target']:,.2f})" if t.get("target") else ""
-    return (f"{side} {t['qty']} {t['contract']} near {t['model_entry']:,.2f} (no worse than {t['chase_limit']:,.2f}). "
-            f"Stop {t['stop_points']:g} pts ({t['stop']:,.2f}){tp}.")
+def _side(t: dict) -> str:
+    return "BUY" if t["direction"] > 0 else "SELL"
+
+
+def entry_message(t: dict) -> tuple:
+    """(subject, body) of a new trade. The subject alone is enough to act on; the body's first line is the action."""
+    target = f" | target {t['target']:,.2f}" if t.get("target") else ""
+    subject = f"{_side(t)} {t['qty']} {t['contract']} @ {t['model_entry']:,.2f} | stop {t['stop']:,.2f}{target}"
+    lines = [f"{_side(t)} {t['qty']} {t['contract']}",
+             f"ENTRY   {t['model_entry']:,.2f}   (skip it past {t['chase_limit']:,.2f})",
+             f"STOP    {t['stop']:,.2f}   ({t['stop_points']:g} pts)"]
+    lines.append(f"TARGET  {t['target']:,.2f}   ({t['target_points']:g} pts)" if t.get("target") else "TARGET  none: wait for the EXIT message")
+    if t.get("risk"):
+        lines.append(f"RISK    ${t['risk']:,.0f}")
+    return subject, "\n".join(lines)
+
+
+def _clock() -> str:
+    return datetime.now().astimezone().strftime("%I:%M %p %Z").lstrip("0")
 
 
 # --------------------------------------------------------------------------------------------------------------------------- venue
@@ -114,7 +139,8 @@ class SignalVenue(Venue):
 
     def _alert(self, title: str, text: str) -> None:
         if self.notify and not self.practice:      # practice signals are late: they must not buzz your phone like a real one
-            _notify(f"{self.bot_name}: {title}", text)
+            who = " · ".join(x for x in (self.bot_name, self.account_label) if x)
+            _notify(title, f"{text}\n{who} · sent {_clock()}")
 
     def hedge_conflict(self, symbol: str, direction: int) -> str:
         """Opposite positions on correlated contracts, across any of your signal-desk accounts, are hedging: firms ban it."""
@@ -134,17 +160,18 @@ class SignalVenue(Venue):
         contract = _MICRO.get(pos.symbol, pos.symbol) if pos.kind == "micro" else pos.symbol
         t = {"id": tid, "bot_id": self.bot_id, "bot_name": self.bot_name, "account": self.account_label, "created": now_iso(),
              "signal_time": pos.entry_time, "leg": pos.leg, "symbol": pos.symbol, "contract": contract, "kind": pos.kind, "qty": int(pos.qty),
-             "direction": d, "side": "long" if d > 0 else "short", "model_entry": round(pos.entry_price, 2),
-             "chase_limit": round(pos.entry_price + d * CHASE_FRACTION * pos.stop_points, 2),
-             "stop_points": round(pos.stop_points, 2), "stop": round(pos.stop_price, 2), "stop_notified": round(pos.stop_price, 2),
-             "target": round(pos.tp_price, 2) if pos.tp_price else None,
+             "direction": d, "side": "long" if d > 0 else "short", "model_entry": on_tick(pos.symbol, pos.entry_price),
+             "chase_limit": on_tick(pos.symbol, pos.entry_price + d * CHASE_FRACTION * pos.stop_points, toward=d),
+             "stop_points": round(pos.stop_points, 2), "stop": on_tick(pos.symbol, pos.stop_price),
+             "stop_notified": on_tick(pos.symbol, pos.stop_price),
+             "target": on_tick(pos.symbol, pos.tp_price) if pos.tp_price else None,
              "target_points": round(abs(pos.tp_price - pos.entry_price), 2) if pos.tp_price else None,
              "risk": round(pos.risk_dollars, 2), "status": "live", "model_closed": False, "model_exit": None, "model_pnl": None,
              "exit_reason": "", "your_entry": None, "your_exit": None, "your_qty": None, "your_pnl": None, "skipped": False,
              "day": "", "applied": False, "practice": self.practice}
         with store._Tx() as cx:
             _put(cx, t)
-        self._alert("NEW TRADE", _describe_entry(t))
+        self._alert(*entry_message(t))
         return True, None, tid, ""
 
     def update_stop(self, pos: OpenPos, new_stop: float) -> bool:
@@ -153,14 +180,15 @@ class SignalVenue(Venue):
         moved = {}
 
         def fn(t):
-            t["stop"] = round(float(new_stop), 2)
+            t["stop"] = on_tick(t["symbol"], new_stop)
             if abs(t["stop"] - t["stop_notified"]) >= STOP_NOTICE_FRACTION * max(t["stop_points"], 1e-9):
                 t["stop_notified"] = t["stop"]
                 moved.update(t)
 
         update_ticket(pos.ticket, fn)
         if moved and not moved.get("skipped"):
-            self._alert("MOVE STOP", f"{moved['contract']}: move your stop to {moved['stop']:,.2f}.")
+            self._alert(f"MOVE STOP on {moved['contract']} to {moved['stop']:,.2f}",
+                        f"MOVE STOP to {moved['stop']:,.2f}\n{moved['contract']} {moved['side']}: change the stop order only")
         return True
 
     def poll(self, pos: OpenPos) -> Optional[dict]:
@@ -189,7 +217,8 @@ class SignalVenue(Venue):
 
         update_ticket(tid, fn)
         if not before.get("skipped") and before.get("your_pnl") is None:
-            self._alert("GET OUT", f"{before['contract']}: close the {before['side']} now (about {trade.get('exit'):,.2f}). {trade.get('reason')}.")
+            self._alert(f"EXIT {before['contract']} NOW (close the {before['side']}, about {trade.get('exit'):,.2f})",
+                        f"EXIT {before['contract']} NOW\nClose the {before['side']} at market, about {trade.get('exit'):,.2f}\nWhy: {trade.get('reason')}")
 
     def flatten_all(self) -> None:
         return None
@@ -364,5 +393,8 @@ def pending_summary() -> dict:
     if not waiting:
         return {"count": 0, "line": "", "id": ""}
     t = waiting[0]
-    call = f"GET OUT of {t['contract']}" if t["status"] == "closing" else f"{'BUY' if t['direction'] > 0 else 'SELL'} {t['qty']} {t['contract']}"
+    if t["status"] == "closing":
+        call = f"EXIT {t['contract']} NOW"
+    else:
+        call = f"{_side(t)} {t['qty']} {t['contract']} @ {t['model_entry']:,.2f} · stop {t['stop']:,.2f}" + (f" · target {t['target']:,.2f}" if t.get("target") else "")
     return {"count": len(waiting), "line": f"{call} · {t.get('bot_name', '')}", "id": f"{t['id']}:{t['status']}"}

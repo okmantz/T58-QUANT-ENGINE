@@ -493,7 +493,7 @@ function STAGE(v){ return ({'FORWARD-TEST CANDIDATE':'FORWARD-TEST CANDIDATE','L
         </div>
         ${sparkSvg(c.curve)}
         <div class="cc-foot"><span>${c.validated_on ? 'Validated ' + escapeHtml(c.validated_on) : 'Not validated'}</span><span>${(c.trades !== null && c.trades !== undefined) ? c.trades + ' trades' : ''}</span></div>
-        <div style="margin-top:8px;text-align:right;"><button type="button" class="delete-btn" style="padding:4px 10px;font-size:12px;" title="Retire this strategy to the Strategy Graveyard" onclick='event.stopPropagation(); retireStrategy(${JSON.stringify(JSON.stringify({type: s.type, name: s.name}))})'>Retire to graveyard</button></div>
+        <div style="margin-top:8px;text-align:right;">${['python', 'pinescript', 'mql5'].includes(s.type) ? `<a class="dl-btn" style="margin-right:8px;font-size:12px;" onclick="event.stopPropagation()" href="/trade?strategy=${encodeURIComponent(s.type + '/' + s.name)}">Signals or auto-trade</a>` : ''}<button type="button" class="delete-btn" style="padding:4px 10px;font-size:12px;" title="Retire this strategy to the Strategy Graveyard" onclick='event.stopPropagation(); retireStrategy(${JSON.stringify(JSON.stringify({type: s.type, name: s.name}))})'>Retire to graveyard</button></div>
       </div>`;
     }).join('');
 

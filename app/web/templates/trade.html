@@ -13,15 +13,17 @@
 {% include '_sidebar.html' %}
 <div class="t58-main"><div class="lc-scope"><div class="lc-wrap" style="max-width:900px">
 <h1 class="lc-title">Start Trading</h1>
-<p class="lc-sub">Three choices, then one button. Everything you need is on this page.</p>
+<p class="lc-sub">Three choices, then one button. The yellow “Do this next” line always says what is left.</p>
+<div class="tr-warn tr-next" id="tr-next" role="status"><b>Do this next:</b> <span id="tr-next-text">Loading…</span></div>
 <div class="tr-warn" id="tr-running" hidden></div>
+<div id="tr-signals" aria-live="assertive"></div>
 
 <section class="tr-card">
   <h2><span class="tr-num">1</span> Where will you trade?</h2>
   <div class="tr-picks" id="tr-where">
     <button type="button" class="tr-pick" data-where="practice" aria-pressed="false"><b>Just try it</b><small>Replays past market data on a practice account. No setup, no money.</small></button>
-    <button type="button" class="tr-pick" data-where="signal" aria-pressed="false"><b>Prop firm, I click the orders</b><small>For firms that ban bots (Alpha Futures and others). The bot calls the trade, you place it.</small></button>
-    <button type="button" class="tr-pick" data-where="broker" aria-pressed="false"><b>The bot places orders</b><small>Connect a broker or a prop account that allows automation. Real orders.</small></button>
+    <button type="button" class="tr-pick" data-where="signal" aria-pressed="false"><b>Send me signals</b><small>You place the orders. Signals show here and arrive by email. Use this for firms that ban bots (Alpha Futures and others).</small></button>
+    <button type="button" class="tr-pick" data-where="broker" aria-pressed="false"><b>Trade for real, automatically</b><small>The bot places the orders on a broker or a prop account that allows automation.</small></button>
   </div>
 
   <div id="tr-signal" hidden>
@@ -32,7 +34,7 @@
       <div><label for="sg-bal">Balance now ($)</label><input class="tr-in" id="sg-bal" inputmode="decimal" placeholder="blank = new account"></div>
       <div><label for="sg-floor">Max loss level now ($)</label><input class="tr-in" id="sg-floor" inputmode="decimal" placeholder="blank = new account"></div>
     </div>
-    <div class="tr-muted" style="margin-top:8px">Copy the two dollar figures from your firm's dashboard. T58 never asks for your firm password.</div>
+    <div class="tr-muted" style="margin-top:8px">Already funded? Set <b>Stage</b> to “Qualified / funded”. Copy the two dollar figures from your firm's dashboard. T58 never asks for your firm password.</div>
   </div>
 
   <div id="tr-broker" hidden>
@@ -44,6 +46,7 @@
     </div>
     <div class="tr-warn tr-bad" id="br-banned" hidden></div>
     <details id="br-connect" style="margin-top:12px"><summary class="tr-btn">+ Connect a new account</summary><div style="margin-top:12px">{% include '_deploy_connect_panel.html' %}</div></details>
+    <label class="tr-check"><input type="checkbox" id="br-alerts" checked> Also email me every time the bot enters or exits</label>
     <div id="br-checks" style="margin-top:12px"></div>
   </div>
 </section>
@@ -51,7 +54,47 @@
 <section class="tr-card">
   <h2><span class="tr-num">2</span> Which bot?</h2>
   <div class="tr-picks" id="tr-bots"><div class="tr-muted">Loading…</div></div>
+  <div class="tr-form"><div><label for="tr-strategy">Or connect one single strategy</label><select class="tr-in" id="tr-strategy"></select></div>
+    <div style="align-self:end"><button type="button" class="tr-btn" id="tr-strategy-use">Use this strategy</button></div></div>
   <div class="tr-row"><a class="tr-btn" href="/bot-builder">Build my own bot</a><a class="tr-btn" href="/trading-bots">Bot settings &amp; details</a></div>
+</section>
+
+<section class="tr-card" id="tr-feed" hidden>
+  <h2>Set up once: live prices and signal email</h2>
+  <div class="tr-muted">The bot needs live 1-minute prices from TradingView. Each part below gets a ✓ when it really works.</div>
+
+  <h3 class="tr-part"><span class="tr-tick" id="ck-a">○</span> A. Connect this computer to the internet</h3>
+  {% include '_tunnel_box.html' %}
+  <div class="tr-muted"><b>Pick Tailscale if you can.</b> With the other two the address changes, and every change means pasting the new URL into each TradingView alert.</div>
+
+  <h3 class="tr-part"><span class="tr-tick" id="ck-b">○</span> B. Test the link</h3>
+  <div class="tr-row" style="margin-top:4px"><button type="button" class="tr-btn" id="fd-test">Test the link</button><span class="tr-muted" id="fd-test-msg"></span></div>
+
+  <h3 class="tr-part"><span class="tr-tick" id="ck-c">○</span> C. Send prices from TradingView</h3>
+  <div class="tr-muted">You need three things on your TradingView account: a <b>paid plan</b>, <b>two-factor authentication</b> turned on (TradingView only sends webhooks with it), and <b>real-time CME Group data</b>. Without the data, futures arrive 10 minutes late and cannot be used.</div>
+  <ol class="tr-steps">
+    <li>Open a chart of <b id="fd-symbols">MNQ1!</b> (the first one, if there are several) and set it to <b>1 minute</b>.</li>
+    <li>Open <b>Pine Editor</b> (bottom of the screen), delete what is there, paste the T58 script, then <b>Save</b> and <b>Add to chart</b>. <button type="button" class="tr-btn" data-copy="fd-script">Copy T58 script</button></li>
+    <li>Click <b>Alert</b> (the clock icon). Set <b>Condition</b> to <b>T58 Price Feed</b>, and under it <b>Any alert() function call</b>. Set the expiration as far out as it lets you.</li>
+    <li>On the <b>Notifications</b> tab tick <b>Webhook URL</b> and paste this: <code class="tr-code" id="fd-url">Do part A first.</code><button type="button" class="tr-btn" data-copy="fd-url">Copy URL</button></li>
+    <li>Press <b>Create</b>. If there are more symbols, switch the chart to the next one and create the same alert again.</li>
+  </ol>
+  <div id="fd-rows"></div>
+  <details style="margin-top:8px"><summary class="tr-muted">No Pine Editor? Set the alert up by hand instead</summary>
+    <div class="tr-muted">Condition: the symbol, <b>Greater Than</b>, value <b>0</b>. Trigger: <b>Once per bar close</b>. (The default “Crossing” does not fire every minute and will not work.) Webhook URL as above, and replace the whole Message with:</div>
+    <code class="tr-code" id="fd-msg"></code><button type="button" class="tr-btn" data-copy="fd-msg">Copy message</button></details>
+  <code class="tr-code" id="fd-script" hidden></code>
+
+  <h3 class="tr-part"><span class="tr-tick" id="ck-d">○</span> D. Signals by email</h3>
+  <div class="tr-muted" id="em-line"></div>
+  <div class="tr-row"><button type="button" class="tr-btn" id="em-test">Send me a test signal</button><button type="button" class="tr-btn" id="em-toggle"></button><button type="button" class="tr-btn" id="em-popup">Pop-ups on this computer</button><span class="tr-muted" id="em-msg"></span></div>
+  <details id="em-setup" style="margin-top:8px"><summary class="tr-muted">Send from my own mailbox (use this if the test fails)</summary>
+    <div class="tr-muted">Create an <b>app password</b> (not your normal password) and paste it here. It stays on this computer. <a id="em-help" target="_blank" rel="noopener">Create one ↗</a></div>
+    <div class="tr-row"><input class="tr-in" type="password" id="em-pass" autocomplete="off" placeholder="app password" style="max-width:260px"><button type="button" class="tr-btn" id="em-save">Save and test</button></div>
+    <div class="tr-muted">Another mail provider? Use <a href="/settings/account">Settings → Notifications</a>.</div></details>
+
+  <div class="tr-row"><button type="button" class="tr-btn" id="fd-practice">No TradingView yet? Practice on delayed prices</button></div>
+  <div class="tr-muted">Leave this computer on, awake and with T58 running while you want signals.</div>
 </section>
 
 <section class="tr-card">
@@ -61,25 +104,14 @@
   <div class="tr-row"><button type="button" class="tr-btn go big" id="tr-start" disabled>Start</button></div>
   <div id="tr-result" role="status"></div>
 
-  <div id="tr-feed" hidden>
-    <div class="tr-warn"><b>One last thing: send prices from TradingView.</b> The bot needs live 1-minute prices. This page starts the bot by itself as soon as the first one arrives.</div>
-    <h3 style="margin:16px 0 0; font-size:15px">A. Connect this computer to the internet</h3>
-    {% include '_tunnel_box.html' %}
-    <h3 style="margin:16px 0 0; font-size:15px">B. Add the alert in TradingView</h3>
-    <div class="tr-muted">Open a <b>1-minute</b> chart of <b id="fd-symbols">MNQ1!</b>. Create an alert on each, choose “Once Per Bar Close”, tick <b>Webhook URL</b>, and paste these two:</div>
-    <label class="tr-muted">Webhook URL</label><code class="tr-code" id="fd-url">Do step A first.</code>
-    <label class="tr-muted">Message</label><code class="tr-code" id="fd-msg"></code>
-    <div class="tr-row"><button type="button" class="tr-btn" data-copy="fd-url">Copy URL</button><button type="button" class="tr-btn" data-copy="fd-msg">Copy message</button><span class="tr-muted" id="fd-state">Waiting for the first price…</span></div>
-    <div class="tr-row"><button type="button" class="tr-btn" id="fd-practice">No TradingView yet? Practice on delayed prices</button></div>
-    <div class="tr-muted">Webhook alerts and real-time CME data are paid TradingView features.</div>
-  </div>
 </section>
+
 </div></div></div></div>
 
 <script>
 (function () {
   var CSRF = {{ csrf_token()|tojson }};
-  var S = null, where = null, botId = null, busy = false, waiting = null;
+  var S = null, where = null, botId = null, busy = false, waiting = null, tested = false, sigSeen = {};
   function $(i) { return document.getElementById(i); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function api(url, body) {
@@ -127,17 +159,64 @@
       }).join('');
     }
     if ($('br-checks').innerHTML !== checks && !$('br-checks').contains(document.activeElement)) $('br-checks').innerHTML = checks;
+    var strategies = S.strategies.map(function (r) { return '<option value="' + esc(r.id) + '">' + esc(r.label) + ' (' + esc(r.instrument || '?') + ' ' + esc(r.timeframe) + (r.experimental ? ', experimental' : '') + ')</option>'; }).join('');
+    if (document.activeElement !== $('tr-strategy')) options('tr-strategy', strategies, '', '');
+    $('tr-feed').hidden = where !== 'signal';
     $('tr-bots').innerHTML = S.bots.map(function (x) {
       return '<button type="button" class="tr-pick" data-bot="' + esc(x.id) + '" aria-pressed="' + (x.id === botId) + '"><b>' + esc(x.name) + (x.running ? ' <span class="up">● running</span>' : '') + '</b><small>' + esc(x.goal) + '. ' + esc(x.blurb) + '</small></button>';
     }).join('');
+    drawn = shape();
     ready();
+  }
+
+  function waitingFor() { try { return localStorage.getItem('t58-wait') || ''; } catch (x) { return ''; } }
+  function setWaiting(id) { try { id ? localStorage.setItem('t58-wait', id) : localStorage.removeItem('t58-wait'); } catch (x) {} }
+
+  function tick(id, ok) { $(id).textContent = ok ? '✓' : '○'; $(id).className = 'tr-tick' + (ok ? ' ok' : ''); }
+
+  /* The one line that says what to do now. */
+  function nextStep(why) {
+    var b = bot(), g = S.feed.guide, e = S.email;
+    if (!where) return 'Step 1: pick where you will trade.';
+    if (!b) return 'Step 2: pick a bot or a strategy.';
+    if (where !== 'signal') return b.running ? b.name + ' is running. Watch it on the Live page.' : why ? why.replace(/<[^>]+>/g, '') : 'Step 3: press Start.';
+    if (g.level !== 'ok') return g.next;
+    if (e.enabled && !(e.last && e.last.ok)) return 'Part D: press “Send me a test signal” and check your inbox.';
+    if (!b.running) return 'Prices are live. Step 3: press Start.';
+    return 'All set. ' + b.name + ' is watching the market. Signals appear at the top of this page' + (e.enabled ? ' and arrive by email.' : '.');
+  }
+
+  function drawFeed() {
+    if (!S) return;
+    var b = bot() || {}, g = S.feed.guide, e = S.email;
+    $('fd-url').textContent = S.feed.url || 'Do part A first.';
+    $('fd-msg').textContent = S.feed.message;
+    $('fd-script').textContent = S.feed.script;
+    $('fd-symbols').textContent = g.symbols.map(function (r) { return r.chart; }).join(', ');
+    tick('ck-a', !!S.feed.url);
+    var anyLive = g.symbols.some(function (r) { return r.state === 'live' || r.state === 'delayed'; });
+    tick('ck-b', g.tested || tested || anyLive);
+    tick('ck-c', g.symbols.every(function (r) { return r.state === 'live'; }));
+    tick('ck-d', e.enabled && !!(e.last && e.last.ok));
+    var word = { none: 'nothing received yet', live: 'live', delayed: 'DELAYED data', stopped: 'stopped arriving' };
+    $('fd-rows').innerHTML = g.symbols.map(function (r) {
+      return '<div class="tr-check"><span class="' + (r.state === 'live' ? 'up' : r.state === 'none' ? '' : 'down') + '">' + (r.state === 'live' ? '✓' : r.state === 'none' ? '○' : '✕') + '</span><div><b>' + esc(r.chart) + '</b>: ' + word[r.state] + (r.ago != null ? ' · last alert ' + r.ago + 's ago' : '') + '</div></div>';
+    }).join('') + (g.refused ? '<div class="tr-warn tr-bad">' + esc(g.refused) + '</div>' : '');
+    var to = (e.to || []).join(', ');
+    $('em-line').innerHTML = !e.enabled ? 'Signal email is <b>off</b>.' : (to ? 'Signals go to <b>' + esc(to) + '</b>' + (e.route === 'smtp' ? ' from your mailbox.' : e.route === 'relay' ? ' through the T58 mail relay.' : '. <b>Nothing can be sent yet:</b> add an app password below.') : '<b>No email on file.</b> Sign in with your license, or add an address under <a href="/settings/account">Settings → Notifications</a>.') +
+      (e.last && e.last.at ? '<br>Last email: ' + (e.last.ok ? 'sent' : esc(e.last.note)) + ' (' + new Date(e.last.at * 1000).toLocaleTimeString() + ')' : '');
+    $('em-toggle').textContent = e.enabled ? 'Turn email off' : 'Turn email on';
+    $('em-setup').hidden = !e.can_app_password;
+    if (e.can_app_password && e.enabled && e.route === 'none' && !$('em-setup').dataset.shown) { $('em-setup').open = true; $('em-setup').dataset.shown = '1'; }
+    if (e.app_password_url) $('em-help').href = e.app_password_url;
+    $('em-popup').hidden = !window.Notification || Notification.permission === 'granted';
   }
 
   function ready() {
     var b = bot(), start = $('tr-start'), why = '';
     $('br-confirm').hidden = !(where === 'broker' && b);
     if (!where) why = 'Pick where you will trade (step 1).';
-    else if (!b) why = 'Pick a bot (step 2).';
+    else if (!b) why = 'Pick a bot or a strategy (step 2).';
     else if (b.running) why = esc(b.name) + ' is already running. <a href="/live">Watch it live</a>, or stop it there to change its setup.';
     else if (where === 'broker') {
       var a = account();
@@ -148,26 +227,57 @@
       else if ($('br-phrase').value.trim() !== 'DEPLOY LIVE') why = 'Type DEPLOY LIVE below.';
     }
     start.disabled = busy || !!why;
+    start.textContent = where === 'signal' && b && waitingFor() === botId && !b.running ? 'Waiting for prices… (press to retry)' : 'Start';
+    $('tr-next-text').textContent = nextStep(why);
     $('tr-summary').innerHTML = why || '<b>' + esc(b.name) + '</b> on ' + (where === 'practice' ? 'a practice account (past data).' : where === 'signal' ? '<b>' + esc($('sg-label').value || 'your prop account') + '</b>. You place the orders.' : '<b>' + esc(account().name) + '</b>. The bot places the orders.');
   }
 
+  function setup() { return api('/trade/api/setup' + (botId ? '?bot=' + encodeURIComponent(botId) : '')); }
+
   function load() {
-    return api('/trade/api/setup').then(function (j) {
+    return setup().then(function (j) {
       if (!j.ok) { result(esc(j.error || 'Could not load.'), 'tr-bad'); return; }
       S = j;
-      if (!botId) { var q = new URLSearchParams(location.search).get('bot'); botId = (S.bots.filter(function (b) { return b.id === q; })[0] || S.bots[0] || {}).id || null; }
-      draw(); drawFeed();
+      if (!botId) {
+        var q = new URLSearchParams(location.search).get('bot') || waitingFor();
+        botId = (S.bots.filter(function (b) { return b.id === q; })[0] || S.bots[0] || {}).id || null;
+        var wanted = new URLSearchParams(location.search).get('strategy');
+        if (wanted) { history.replaceState(null, '', '/trade'); return useStrategy(wanted); }
+        if (botId) return load();           /* once more, now that the bot (and so its symbols) is known */
+      }
+      draw(); drawFeed(); ready();
     });
   }
 
-  $('tr-where').addEventListener('click', function (e) { var b = e.target.closest('[data-where]'); if (!b) return; where = b.getAttribute('data-where'); try { localStorage.setItem('t58-where', where); } catch (x) {} stopWaiting(); result(''); draw(); });
-  $('tr-bots').addEventListener('click', function (e) { var b = e.target.closest('[data-bot]'); if (!b) return; botId = b.getAttribute('data-bot'); stopWaiting(); result(''); draw(); });
+  $('tr-where').addEventListener('click', function (e) { var b = e.target.closest('[data-where]'); if (!b) return; where = b.getAttribute('data-where'); try { localStorage.setItem('t58-where', where); } catch (x) {} stopWaiting(); result(''); draw(); drawFeed(); });
+  $('tr-bots').addEventListener('click', function (e) { var b = e.target.closest('[data-bot]'); if (!b) return; botId = b.getAttribute('data-bot'); stopWaiting(); result(''); load(); });
+  function useStrategy(id) {
+    return api('/trade/api/strategy-bot', { strategy: id, goal: $('sg-stage').value === 'funded' ? 'B' : 'A' }).then(function (j) {
+      if (!j.ok) { result(esc(j.error), 'tr-bad'); return; }
+      botId = j.bot_id; stopWaiting();
+      result('Strategy ready as its own bot.' + (j.warnings.length ? ' ' + esc(j.warnings.join(' ')) : ''), j.warnings.length ? '' : 'tr-good');
+      return load();
+    });
+  }
+  $('tr-strategy-use').addEventListener('click', function () { useStrategy($('tr-strategy').value); });
+  $('fd-test').addEventListener('click', function () {
+    $('fd-test-msg').textContent = 'Sending…';
+    api('/trade/api/test-link', {}).then(function (j) { tested = !!j.ok; $('fd-test-msg').textContent = j.message || j.error; load(); });
+  });
+  function email(body, note) {
+    $('em-msg').textContent = note || '';
+    api('/trade/api/email', body).then(function (j) { $('em-msg').textContent = j.message || j.error || ''; if (j.ok) $('em-pass').value = ''; load(); });
+  }
+  $('em-test').addEventListener('click', function () { email({ action: 'test' }, 'Sending…'); });
+  $('em-save').addEventListener('click', function () { email({ action: 'password', password: $('em-pass').value }, 'Saving and sending a test…'); });
+  $('em-toggle').addEventListener('click', function () { email({ action: S.email.enabled ? 'off' : 'on' }); });
+  $('em-popup').addEventListener('click', function () { Notification.requestPermission().then(drawFeed); });
   ['br-account'].forEach(function (i) { $(i).addEventListener('change', draw); });
   ['br-phrase', 'sg-label'].forEach(function (i) { $(i).addEventListener('input', ready); });
   document.addEventListener('click', function (e) {
     var c = e.target.closest('[data-copy]');
     if (c && c.getAttribute('data-copy')) navigator.clipboard.writeText($(c.getAttribute('data-copy')).textContent).then(function () { var t = c.textContent; c.textContent = 'Copied'; setTimeout(function () { c.textContent = t; }, 1200); });
-    if (e.target.id === 'br-tosignal') { where = 'signal'; draw(); }
+    if (e.target.id === 'br-tosignal') { where = 'signal'; draw(); drawFeed(); }
     if (e.target.id === 'br-golive') api('/settings/account/mode', { mode: 'live' }).then(function (j) { if (!j.ok) result(esc(j.error), 'tr-bad'); load(); });
     if (e.target.id === 'br-enable') api('/deploy-live/enable', { phrase: $('br-enable-text').value }).then(function (j) { result(esc(j.message || j.error), j.ok ? 'tr-good' : 'tr-bad'); document.activeElement.blur(); load(); });
   });
@@ -205,7 +315,7 @@
       var acc = { venue: 'broker', account_id: id, preset_key: $('br-preset').value, floor_at_start: $('br-floor').value || 0 };
       var plan = S.rule_sets.filter(function (r) { return r.key === acc.preset_key; })[0];
       if (plan) acc.size = plan.size;
-      setAccount(acc).then(function (j) {
+      api('/trading-bots/api/bot/' + botId + '/settings', { account: acc, alerts: $('br-alerts').checked }).then(function (j) {
         if (!j.ok) return fail(j);
         api('/trading-bots/api/bot/' + botId + '/start', { confirm_text: $('br-phrase').value.trim() }).then(function (s) { s.ok ? location.assign('/live') : fail(s); });
       });
@@ -230,43 +340,64 @@
       api('/trading-bots/api/desk/auto-history', {}).then(function (h) {
         api('/trading-bots/api/desk/start', { bot_id: botId }).then(function (s) {
           if (s.ok) { stopWaiting(); done(s.message + (h.ok ? '' : ' History could not be loaded, so some strategies wait: ' + (h.error || ''))); return; }
-          if (s.can_practice || /bar is .* old/.test(s.error || '')) { busy = false; result(''); ready(); waitForPrices(); return; }
+          if (feed === 'push' && (s.can_practice || /bar is .* old/.test(s.error || ''))) { busy = false; waitForPrices(); return; }
           fail(s);
         });
       });
     });
   }
 
-  function drawFeed() {
-    if (!S) return;
-    var b = bot() || {};
-    $('fd-url').textContent = S.feed.url || 'Do step A first.';
-    $('fd-msg').textContent = S.feed.message;
-    var micro = { NQ: 'MNQ1!', ES: 'MES1!', GC: 'MGC1!' };
-    $('fd-symbols').textContent = (b.symbols || ['NQ']).map(function (s) { return micro[s] || s; }).join(', ');
-  }
-  function stopWaiting() { clearTimeout(waiting); waiting = null; $('tr-feed').hidden = true; }
+  function stopWaiting() { clearTimeout(waiting); waiting = null; setWaiting(''); }
+  /* Armed: the bot starts by itself when its first live price arrives, even if the page is reloaded meanwhile. */
   function waitForPrices() {
-    $('tr-feed').hidden = false; drawFeed(); $('tr-feed').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    var id = botId;
-    (function check() {
-      waiting = setTimeout(function () {
-        api('/trade/api/setup').then(function (j) {
-          if (id !== botId || $('tr-feed').hidden) return;
-          if (j.ok) { S = j; drawFeed(); }
-          var prim = j.ok && (bot().symbols || [])[0];
-          if (prim && j.feed.received.indexOf(prim) >= 0) {
-            $('fd-state').textContent = 'Price received. Starting…';
-            api('/trading-bots/api/desk/start', { bot_id: id }).then(function (s) { if (s.ok) { stopWaiting(); done(s.message); } else { $('fd-state').textContent = s.error; check(); } });
-          } else check();
-        });
-      }, 4000);
-    })();
+    setWaiting(botId); ready();
+    result('<b>Ready and waiting.</b> The bot starts by itself as soon as live prices arrive. Follow the “Do this next” line.');
   }
+  function tryStart() {
+    var b = bot();
+    if (!b || busy || waitingFor() !== botId || where !== 'signal') return;
+    if (b.running) { setWaiting(''); return; }
+    if (S.feed.received.indexOf((b.symbols || [])[0]) < 0) return;
+    busy = true;
+    api('/trading-bots/api/desk/start', { bot_id: botId }).then(function (s) {
+      if (s.ok) { setWaiting(''); done(s.message); } else { busy = false; result(esc(s.error), 'tr-bad'); }
+    });
+  }
+
+  /* Signals waiting for you, big, at the top. */
+  function drawSignals(tickets) {
+    var px = function (v) { return v == null ? '—' : Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    $('tr-signals').innerHTML = tickets.map(function (t) {
+      var closing = t.status === 'closing';
+      var call = (t.practice ? 'PRACTICE · ' : '') + (closing ? 'EXIT ' + esc(t.contract) + ' NOW' : (t.side === 'long' ? 'BUY ' : 'SELL ') + t.qty + ' ' + esc(t.contract));
+      var note = t.practice ? 'Delayed prices. Do not trade it.' : closing || t.your_entry != null ? '' : t.entry_check === 'late' ? 'Too late: skip it.' : t.entry_check === 'stopped' ? 'Do not enter: price is past the stop.' : t.entry_check === 'ok' ? 'Still good to enter.' : 'Check your chart first.';
+      var key = t.id + ':' + t.status;
+      if (!sigSeen[key]) { sigSeen[key] = 1; if (navigator.vibrate) navigator.vibrate([300, 120, 300]); if (window.Notification && Notification.permission === 'granted') try { new Notification('T58: ' + call.replace(/&[^;]+;/g, ''), { tag: key }); } catch (x) {} }
+      return '<div class="tr-sig ' + (closing ? 'closing' : esc(t.side)) + '"><div class="call">' + call + '</div>' +
+        (closing ? '<div>About <b>' + px(t.model_exit) + '</b></div>' : '<div class="tr-levels"><div><small>ENTRY</small><b>' + px(t.model_entry) + '</b></div><div class="down"><small>STOP</small><b>' + px(t.stop) + '</b></div><div class="up"><small>TARGET</small><b>' + (t.target ? px(t.target) : 'exit call') + '</b></div></div>') +
+        '<div class="tr-muted">' + esc(note) + ' ' + esc(t.bot_name) + (closing ? '' : ' · skip it past ' + px(t.chase_limit)) + '</div><div class="tr-row"><a class="tr-btn go" href="/live">Log what you did</a></div></div>';
+    }).join('');
+  }
+
+  var drawn = '';
+  function shape() { return JSON.stringify([S.bots, S.mode, S.accounts, S.checks]); }
+  /* Keep the page truthful while it is open. */
+  (function watch() {
+    waiting = null;
+    setTimeout(function () {
+      if (!S || document.hidden) return watch();
+      Promise.all([setup(), api('/live/api')]).then(function (r) {
+        var form = document.activeElement && /^(SELECT|INPUT)$/.test(document.activeElement.tagName);
+        if (r[0].ok) { S = r[0]; if (!form && shape() !== drawn) draw(); drawFeed(); ready(); tryStart(); }
+        if (r[1].ok) drawSignals(r[1].tickets);
+        watch();
+      });
+    }, 4000);
+  })();
   document.addEventListener('t58:tunnel', load);
 
   $('tr-start').addEventListener('click', function () {
-    busy = true; ready(); result('Starting…'); stopWaiting();
+    busy = true; stopWaiting(); ready(); result('Starting…');
     if (where === 'practice') startPractice(); else if (where === 'broker') startBroker(); else startSignal('push');
   });
   $('fd-practice').addEventListener('click', function () { busy = true; stopWaiting(); ready(); startSignal('delayed'); });
