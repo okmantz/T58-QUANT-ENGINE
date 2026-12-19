@@ -58,9 +58,64 @@ jobs:
       - name: Run the fast lane (unit + parity)
         run: pytest -q -p no:cacheprovider tests -m "fast and not slow" -n auto --durations=15
 
+  integrations:
+    name: Kalshi bot + Trade Engine suites (Node)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: false
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Trade Engine tests
+        working-directory: integrations/trade_engine
+        run: for f in engine dtr history alerts studies vision accuracy; do node "tests/$f.test.js" || exit 1; done
+      - name: Kalshi bot tests
+        working-directory: integrations/kalshi_bot
+        run: node tests/all.mjs
+
+  android:
+    # The T58 Trade Engine Android app (integrations/trade_engine/android: a WebView wrapper with the floating overlay scanner). A debug-signed
+    # APK, installable on any phone with "install unknown apps" allowed. It is bundled into every packaged Quant Engine (Trading Apps >
+    # T58 Trade Engine > Download for Android) and attached to the release on tags. If this job fails the packages are still built; the
+    # Android page then explains where to get the file.
+    name: Trade Engine Android APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          lfs: false
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - name: Build the debug APK
+        run: gradle -p integrations/trade_engine/android assembleDebug
+      - name: Name it T58-Trade-Engine.apk and check it
+        run: |
+          cp integrations/trade_engine/android/app/build/outputs/apk/debug/app-debug.apk T58-Trade-Engine.apk
+          test "$(stat -c %s T58-Trade-Engine.apk)" -gt 100000
+          unzip -l T58-Trade-Engine.apk | grep -q "assets/web/index.html"
+          unzip -l T58-Trade-Engine.apk | grep -q "AndroidManifest.xml"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: T58-Trade-Engine-apk
+          path: T58-Trade-Engine.apk
+          if-no-files-found: error
+          compression-level: 0
+      - name: Attach to the GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: T58-Trade-Engine.apk
+
   build:
     name: ${{ matrix.label }}
-    needs: test   # 2026-11-07 audit: no installer is built unless the fast tests pass
+    needs: [test, integrations, android]
+    if: ${{ !cancelled() && needs.test.result == 'success' && needs.integrations.result == 'success' }}   # 2026-11-07 audit: no installer is built unless the fast tests pass
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
     container: ${{ matrix.container }}
@@ -114,6 +169,7 @@ jobs:
           for p in launchers/run_web.py app/web/server.py app/web/launcher.py app/web/templates app/web/static \
                    build_tools/t58_web.spec build_tools/spec_common.py build_tools/package_release.py \
                    build_tools/frozen_smoke.py build_tools/bake_license_config.py config/pyproject.toml \
+                   app/web/embedded_apps.py integrations/kalshi_bot/index.html integrations/trade_engine/index.html \
                    strategies scripts/web_smoke_test.py data/data_pack.json data/data_manifest.json \
                    "data/raw/ES1!" "data/raw/NQ1!" "data/raw/GC1!"; do
             [ -e "$p" ] || { echo "MISSING: $p"; missing=1; }
@@ -125,7 +181,7 @@ jobs:
           pytest -q -p no:cacheprovider
           tests/web/test_web.py tests/web/test_web_license_gate.py tests/data/test_storage.py
           tests/web/test_validate_hub_links.py tests/ui/test_startup_speed_and_desktop_parity.py
-          tests/web/test_cross_platform_web.py tests/web/test_start_here_sections.py
+          tests/web/test_cross_platform_web.py tests/web/test_start_here_sections.py tests/web/test_embedded_apps.py
       - name: Start the real server from source and request every main page
         # No unlocked OS keychain on a CI runner (macOS especially): use the no-op keyring so nothing can block on a prompt.
         # PYTHONFAULTHANDLER + the script's own timeout dump make any hang show WHERE it hung instead of "exit code 1".
@@ -136,6 +192,13 @@ jobs:
         run: python -X faulthandler scripts/web_smoke_test.py
 
       # ---- packaging (not on pull requests) ----
+      - name: Fetch the Trade Engine Android APK (optional, bundled into the app when the android job produced one)
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        uses: actions/download-artifact@v6
+        with:
+          name: T58-Trade-Engine-apk
+          path: integrations/android_apk
       - name: Bake license build config
         if: github.event_name != 'pull_request'
         run: python build_tools/bake_license_config.py
