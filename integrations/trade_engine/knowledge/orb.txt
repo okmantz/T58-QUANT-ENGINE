@@ -1,0 +1,899 @@
+## ORB Definition Opening Range Breakout | opening range breakout orb range high low first minutes
+The opening range is the high and low printed during a fixed window after the session open, and an ORB trade triggers only when price breaks and holds beyond one side of that range. Define the anchor time, range length, entry trigger, stop, and target before the open so the setup is testable rather than discretionary. A break that immediately reclaims the range is a failed breakout, not a confirmed ORB.
+
+## ORB Session Anchor Equity Open 9:30 ET | session open nine thirty eastern cash open anchor
+For ES, NQ, RTY, and YM the common anchor is the 9:30 AM ET equity open, which is 8:30 AM CT, with 5, 15, and 30 minute ranges ending at 9:35, 9:45, and 10:00 AM ET. Use exchange timestamps consistently and do not mix premarket highs into the range unless that variant is named and backtested separately. Changing the anchor after seeing the break invalidates the setup definition.
+
+## ORB Anchor GC Gold Session Convention | gold gc opening range anchor comex session
+GC has no single equity-style cash open, so traders must choose and freeze an anchor such as the COMEX pit open convention or the 9:30 AM ET equity open. Each anchor creates a different range and must be backtested as a separate strategy with its own stop and target statistics. Never select whichever GC range looks cleanest after the move has already happened.
+
+## ORB Anchor CL Crude Session Convention | crude oil cl opening range anchor nymex inventory
+CL also requires a declared anchor, commonly the NYMEX pit convention or the 9:30 AM ET equity open, and the choice changes range width and breakout timing. Wednesday inventory releases and OPEC headlines can overwhelm a technical range break, so news windows need a separate rule. Treat CL ORB results from one anchor as non-transferable to another anchor.
+
+## ORB Range High Low Midpoint | range high range low midpoint fifty percent equilibrium
+The range high is first resistance, the range low is first support, and the midpoint is the 50 percent equilibrium line between them. Long breakouts that lose the midpoint after entry have usually lost acceptance above the range, while short breakouts that reclaim the midpoint show the same failure in reverse. Record all three levels before entry because stops, targets, and invalidation reference them.
+
+## ORB Measured Move Projection | measured move range projection target extension
+A measured move projects the opening range height beyond the breakout edge, so a long target equals range high plus range height and a short target equals range low minus range height. The projection is a planning reference, not a promise that price will travel that far. Compare the measured move with prior day high or low and nearby liquidity before choosing the final target.
+
+## ORB Acceptance Versus Wick Through Range | acceptance close beyond range wick rejection
+Acceptance means price closes beyond the range edge and follow-through candles hold outside, while a wick through the edge that closes back inside is rejection. Close-based triggers reduce some false breaks but enter later and widen the stop distance. Wick or touch triggers enter earlier but require stricter invalidation because ordinary range probing can trigger them.
+
+## ORB First Break Versus Second Break | first breakout second breakout rebreak attempt
+The first break is the initial move beyond the range and often carries the strongest momentum but also the most stop-running noise. A second break occurs after price returns inside, rebuilds, and breaks the same side again, which can offer a tighter structure stop. Log first and second breaks separately because their follow-through and failure behavior can differ materially.
+
+## ORB Retest Entry Logic | retest pullback range edge breakout confirmation
+A retest entry waits for price to break the range, pull back to the broken edge, and reject it with a close back in the breakout direction. The stop normally sits beyond the retest swing or back inside the range, which can be tighter than a stop at the opposite range side. If price slices through the edge and accepts inside the range, the retest has failed and the long or short thesis is invalid.
+
+## ORB Failed Breakout Fade | failed breakout fade trap reversal range reclaim
+A failed breakout fade trades against a break that cannot hold outside the range and closes back inside, targeting the midpoint first and the opposite edge second. The stop belongs beyond the failed breakout extreme, not at an arbitrary tick count inside the range. Fading a break with expanding volume and strong displacement is dangerous because the first reclaim can be a pause rather than a reversal.
+
+## ORB Range Width And Risk Unit | range width risk unit stop distance position size
+Range width sets the natural risk unit when the stop is placed at the midpoint or opposite edge, so position size must shrink as width grows. Calculate dollar risk from tick distance multiplied by tick value and contract count before entry, never after entry. Skip or reduce size when the minimum contract already exceeds the planned dollar risk.
+
+## ORB Direction Bias From Range Location | direction bias gap prior day value location
+Breakout direction is more meaningful when read against gap direction, prior day high and low, overnight range location, and whether price is inside or outside prior value. A long break into prior day high faces immediate supply, while a long break already above prior day high has cleaner space but may be extended. Record location context in the journal instead of treating every range break as identical.
+
+## ORB No Trade Middle Of Range | no trade middle chop inside range patience
+Price inside the opening range has not chosen direction, and entries near the midpoint usually offer poor location with stops on both sides close by. The default ORB decision inside the range is no trade until acceptance, a retest, or a failed break creates a defined edge. Forcing a trade because the range period ended is a process error, not a setup.
+
+## ORB Time Stop Concept | time stop expiration stale breakout no follow through
+A time stop exits or downgrades a breakout that makes no progress within a pre-set number of candles after entry. The rule must be fixed before the session, such as reassessing after two or three trigger-timeframe closes without a new extreme. Time stops are parameters to backtest, not universal truths, and they interact strongly with target choice.
+
+## ORB Education Decision Support Disclaimer | education decision support no profit promise risk disclosure
+T58 Trade Engine ORB material is education and decision support, not a promise of profit or a recommendation to trade any contract. Opening range breakout evidence is mixed and results depend on instrument, costs, slippage, filters, and execution quality. Paper trade and backtest any variant before risking capital, and size so a normal losing streak cannot end the account.
+
+## ORB Pre Session Checklist | pre session checklist levels calendar overnight gap
+Before the open, mark prior day high, low, and close, overnight high and low, gap size, scheduled news times, and the chosen range length. Decide maximum dollar risk, maximum attempts, and the exact invalidation rule while price is still quiet. If any required level or news time is unknown, the setup grade drops until the missing item is resolved.
+
+## ORB One Attempt Versus Two Attempts Rule | max attempts one trade two trades overtrading limit
+A one-attempt rule takes only the first qualified break and prevents revenge trading after a failed ORB. A two-attempt rule may allow a second break or a failed-break fade, but only if the second setup independently meets grade and total daily risk limits. Count attempts by setup, not by contract, and stop for the session when the attempt limit is reached.
+
+## ORB Long Short Symmetry And Asymmetry | long short symmetry asymmetry separate statistics
+Do not assume long and short ORB breaks behave symmetrically in a given instrument or regime. Track long and short results separately across gap direction, trend alignment, and weekday before combining them into one expectancy claim. A variant that only works long in a bull sample may be regime exposure rather than a durable breakout edge.
+
+## ORB Range Inside Prior Day Range | inside day opening range prior day range compression
+When the opening range sits entirely inside the prior day range, the first break may only be rotation toward prior value edges rather than a new directional move. Require stronger acceptance or target the prior day edge as the first objective instead of assuming a full measured move. Breaks that also clear prior day high or low are a different location class and should be logged separately.
+
+## ORB Range Outside Prior Day Range | outside prior day gap and go opening range
+When the opening range forms mostly outside the prior day range after a gap, breakout continuation and gap fade are competing hypotheses. Continuation needs acceptance away from the gap edge, while a reclaim of prior day high or low supports a fade toward the gap fill. Choose the hypothesis from the pre-written rule set, not from whichever direction price moved first.
+
+## 5m ORB ES Range Definition | five minute opening range breakout es s&p 500 e-mini
+The 5m ES opening range uses the high and low of the first 5 minutes after the 9:30 AM ET equity open, ending at 9:35 AM ET on an equity-open anchor when that anchor is used. ES is the S&P 500 E-mini, a broad equity index contract with a 0.25 point tick worth $12.50 per tick and $50 per point. This is the fastest and noisiest range, so require a close beyond the edge or a retest unless touch entries are separately validated, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 5m ORB MES Range Definition | five minute opening range breakout mes micro e-mini s&p 500
+The 5m MES opening range uses the high and low of the first 5 minutes after the 9:30 AM ET equity open, ending at 9:35 AM ET on an equity-open anchor when that anchor is used. MES is the Micro E-mini S&P 500, a micro broad equity index contract with a 0.25 point tick worth $1.25 per tick and $5 per point. This is the fastest and noisiest range, so require a close beyond the edge or a retest unless touch entries are separately validated, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 5m ORB NQ Range Definition | five minute opening range breakout nq nasdaq-100 e-mini
+The 5m NQ opening range uses the high and low of the first 5 minutes after the 9:30 AM ET equity open, ending at 9:35 AM ET on an equity-open anchor when that anchor is used. NQ is the Nasdaq-100 E-mini, a growth-heavy equity index contract with a 0.25 point tick worth $5 per tick and $20 per point. This is the fastest and noisiest range, so require a close beyond the edge or a retest unless touch entries are separately validated, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 5m ORB MNQ Range Definition | five minute opening range breakout mnq micro e-mini nasdaq-100
+The 5m MNQ opening range uses the high and low of the first 5 minutes after the 9:30 AM ET equity open, ending at 9:35 AM ET on an equity-open anchor when that anchor is used. MNQ is the Micro E-mini Nasdaq-100, a micro growth-heavy equity index contract with a 0.25 point tick worth $0.50 per tick and $2 per point. This is the fastest and noisiest range, so require a close beyond the edge or a retest unless touch entries are separately validated, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 5m ORB GC Range Definition | five minute opening range breakout gc gold futures
+The 5m GC opening range uses the high and low of the first 5 minutes after the declared session anchor, ending at 9:35 AM ET on an equity-open anchor when that anchor is used. GC is the Gold futures, a precious metal contract with a $0.10 per ounce tick worth $10 per tick and $100 per $1 move. This is the fastest and noisiest range, so require a close beyond the edge or a retest unless touch entries are separately validated, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 5m ORB MGC Range Definition | five minute opening range breakout mgc micro gold
+The 5m MGC opening range uses the high and low of the first 5 minutes after the declared session anchor, ending at 9:35 AM ET on an equity-open anchor when that anchor is used. MGC is the Micro Gold, a micro precious metal contract with a $0.10 per ounce tick worth $1 per tick and $10 per $1 move. This is the fastest and noisiest range, so require a close beyond the edge or a retest unless touch entries are separately validated, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 5m ORB RTY Range Definition | five minute opening range breakout rty russell 2000 e-mini
+The 5m RTY opening range uses the high and low of the first 5 minutes after the 9:30 AM ET equity open, ending at 9:35 AM ET on an equity-open anchor when that anchor is used. RTY is the Russell 2000 E-mini, a small-cap equity index contract with a 0.10 point tick worth $5 per tick and $50 per point. This is the fastest and noisiest range, so require a close beyond the edge or a retest unless touch entries are separately validated, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 5m ORB YM Range Definition | five minute opening range breakout ym dow jones e-mini
+The 5m YM opening range uses the high and low of the first 5 minutes after the 9:30 AM ET equity open, ending at 9:35 AM ET on an equity-open anchor when that anchor is used. YM is the Dow Jones E-mini, a large-cap Dow index contract with a 1 point tick worth $5 per tick and $5 per point. This is the fastest and noisiest range, so require a close beyond the edge or a retest unless touch entries are separately validated, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 5m ORB CL Range Definition | five minute opening range breakout cl crude oil futures
+The 5m CL opening range uses the high and low of the first 5 minutes after the declared session anchor, ending at 9:35 AM ET on an equity-open anchor when that anchor is used. CL is the Crude Oil futures, a energy commodity contract with a $0.01 per barrel tick worth $10 per tick and $1,000 per $1 move. This is the fastest and noisiest range, so require a close beyond the edge or a retest unless touch entries are separately validated, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 15m ORB ES Range Definition | fifteen minute opening range breakout es s&p 500 e-mini
+The 15m ES opening range uses the high and low of the first 15 minutes after the 9:30 AM ET equity open, ending at 9:45 AM ET on an equity-open anchor when that anchor is used. ES is the S&P 500 E-mini, a broad equity index contract with a 0.25 point tick worth $12.50 per tick and $50 per point. This is the balanced range that filters some opening noise while still entering during the first hour, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 15m ORB MES Range Definition | fifteen minute opening range breakout mes micro e-mini s&p 500
+The 15m MES opening range uses the high and low of the first 15 minutes after the 9:30 AM ET equity open, ending at 9:45 AM ET on an equity-open anchor when that anchor is used. MES is the Micro E-mini S&P 500, a micro broad equity index contract with a 0.25 point tick worth $1.25 per tick and $5 per point. This is the balanced range that filters some opening noise while still entering during the first hour, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 15m ORB NQ Range Definition | fifteen minute opening range breakout nq nasdaq-100 e-mini
+The 15m NQ opening range uses the high and low of the first 15 minutes after the 9:30 AM ET equity open, ending at 9:45 AM ET on an equity-open anchor when that anchor is used. NQ is the Nasdaq-100 E-mini, a growth-heavy equity index contract with a 0.25 point tick worth $5 per tick and $20 per point. This is the balanced range that filters some opening noise while still entering during the first hour, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 15m ORB MNQ Range Definition | fifteen minute opening range breakout mnq micro e-mini nasdaq-100
+The 15m MNQ opening range uses the high and low of the first 15 minutes after the 9:30 AM ET equity open, ending at 9:45 AM ET on an equity-open anchor when that anchor is used. MNQ is the Micro E-mini Nasdaq-100, a micro growth-heavy equity index contract with a 0.25 point tick worth $0.50 per tick and $2 per point. This is the balanced range that filters some opening noise while still entering during the first hour, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 15m ORB GC Range Definition | fifteen minute opening range breakout gc gold futures
+The 15m GC opening range uses the high and low of the first 15 minutes after the declared session anchor, ending at 9:45 AM ET on an equity-open anchor when that anchor is used. GC is the Gold futures, a precious metal contract with a $0.10 per ounce tick worth $10 per tick and $100 per $1 move. This is the balanced range that filters some opening noise while still entering during the first hour, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 15m ORB MGC Range Definition | fifteen minute opening range breakout mgc micro gold
+The 15m MGC opening range uses the high and low of the first 15 minutes after the declared session anchor, ending at 9:45 AM ET on an equity-open anchor when that anchor is used. MGC is the Micro Gold, a micro precious metal contract with a $0.10 per ounce tick worth $1 per tick and $10 per $1 move. This is the balanced range that filters some opening noise while still entering during the first hour, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 15m ORB RTY Range Definition | fifteen minute opening range breakout rty russell 2000 e-mini
+The 15m RTY opening range uses the high and low of the first 15 minutes after the 9:30 AM ET equity open, ending at 9:45 AM ET on an equity-open anchor when that anchor is used. RTY is the Russell 2000 E-mini, a small-cap equity index contract with a 0.10 point tick worth $5 per tick and $50 per point. This is the balanced range that filters some opening noise while still entering during the first hour, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 15m ORB YM Range Definition | fifteen minute opening range breakout ym dow jones e-mini
+The 15m YM opening range uses the high and low of the first 15 minutes after the 9:30 AM ET equity open, ending at 9:45 AM ET on an equity-open anchor when that anchor is used. YM is the Dow Jones E-mini, a large-cap Dow index contract with a 1 point tick worth $5 per tick and $5 per point. This is the balanced range that filters some opening noise while still entering during the first hour, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 15m ORB CL Range Definition | fifteen minute opening range breakout cl crude oil futures
+The 15m CL opening range uses the high and low of the first 15 minutes after the declared session anchor, ending at 9:45 AM ET on an equity-open anchor when that anchor is used. CL is the Crude Oil futures, a energy commodity contract with a $0.01 per barrel tick worth $10 per tick and $1,000 per $1 move. This is the balanced range that filters some opening noise while still entering during the first hour, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 30m ORB ES Range Definition | thirty minute opening range breakout es s&p 500 e-mini
+The 30m ES opening range uses the high and low of the first 30 minutes after the 9:30 AM ET equity open, ending at 10:00 AM ET on an equity-open anchor when that anchor is used. ES is the S&P 500 E-mini, a broad equity index contract with a 0.25 point tick worth $12.50 per tick and $50 per point. This is the slowest and widest common range, so breakout entries are later and measured-move targets are farther away, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 30m ORB MES Range Definition | thirty minute opening range breakout mes micro e-mini s&p 500
+The 30m MES opening range uses the high and low of the first 30 minutes after the 9:30 AM ET equity open, ending at 10:00 AM ET on an equity-open anchor when that anchor is used. MES is the Micro E-mini S&P 500, a micro broad equity index contract with a 0.25 point tick worth $1.25 per tick and $5 per point. This is the slowest and widest common range, so breakout entries are later and measured-move targets are farther away, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 30m ORB NQ Range Definition | thirty minute opening range breakout nq nasdaq-100 e-mini
+The 30m NQ opening range uses the high and low of the first 30 minutes after the 9:30 AM ET equity open, ending at 10:00 AM ET on an equity-open anchor when that anchor is used. NQ is the Nasdaq-100 E-mini, a growth-heavy equity index contract with a 0.25 point tick worth $5 per tick and $20 per point. This is the slowest and widest common range, so breakout entries are later and measured-move targets are farther away, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 30m ORB MNQ Range Definition | thirty minute opening range breakout mnq micro e-mini nasdaq-100
+The 30m MNQ opening range uses the high and low of the first 30 minutes after the 9:30 AM ET equity open, ending at 10:00 AM ET on an equity-open anchor when that anchor is used. MNQ is the Micro E-mini Nasdaq-100, a micro growth-heavy equity index contract with a 0.25 point tick worth $0.50 per tick and $2 per point. This is the slowest and widest common range, so breakout entries are later and measured-move targets are farther away, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 30m ORB GC Range Definition | thirty minute opening range breakout gc gold futures
+The 30m GC opening range uses the high and low of the first 30 minutes after the declared session anchor, ending at 10:00 AM ET on an equity-open anchor when that anchor is used. GC is the Gold futures, a precious metal contract with a $0.10 per ounce tick worth $10 per tick and $100 per $1 move. This is the slowest and widest common range, so breakout entries are later and measured-move targets are farther away, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 30m ORB MGC Range Definition | thirty minute opening range breakout mgc micro gold
+The 30m MGC opening range uses the high and low of the first 30 minutes after the declared session anchor, ending at 10:00 AM ET on an equity-open anchor when that anchor is used. MGC is the Micro Gold, a micro precious metal contract with a $0.10 per ounce tick worth $1 per tick and $10 per $1 move. This is the slowest and widest common range, so breakout entries are later and measured-move targets are farther away, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 30m ORB RTY Range Definition | thirty minute opening range breakout rty russell 2000 e-mini
+The 30m RTY opening range uses the high and low of the first 30 minutes after the 9:30 AM ET equity open, ending at 10:00 AM ET on an equity-open anchor when that anchor is used. RTY is the Russell 2000 E-mini, a small-cap equity index contract with a 0.10 point tick worth $5 per tick and $50 per point. This is the slowest and widest common range, so breakout entries are later and measured-move targets are farther away, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 30m ORB YM Range Definition | thirty minute opening range breakout ym dow jones e-mini
+The 30m YM opening range uses the high and low of the first 30 minutes after the 9:30 AM ET equity open, ending at 10:00 AM ET on an equity-open anchor when that anchor is used. YM is the Dow Jones E-mini, a large-cap Dow index contract with a 1 point tick worth $5 per tick and $5 per point. This is the slowest and widest common range, so breakout entries are later and measured-move targets are farther away, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## 30m ORB CL Range Definition | thirty minute opening range breakout cl crude oil futures
+The 30m CL opening range uses the high and low of the first 30 minutes after the declared session anchor, ending at 10:00 AM ET on an equity-open anchor when that anchor is used. CL is the Crude Oil futures, a energy commodity contract with a $0.01 per barrel tick worth $10 per tick and $1,000 per $1 move. This is the slowest and widest common range, so breakout entries are later and measured-move targets are farther away, and invalidation is acceptance back inside the range or loss of the midpoint after entry depending on the written rule.
+
+## ORB First Break Close Entry ES | first break close confirmation candle close beyond es s&p 500 e-mini
+Enter only after a trigger candle closes beyond the range edge in the breakout direction, then place the stop at the written structure level before sending the order. On ES, each tick is 0.25 point worth $12.50, so convert the stop distance to dollars before choosing contract count. The close filter trades later entry for fewer wick-only false breaks, so backtests must charge the worse fill rather than the range edge price.
+
+## ORB First Break Close Entry NQ | first break close confirmation candle close beyond nq nasdaq-100 e-mini
+Enter only after a trigger candle closes beyond the range edge in the breakout direction, then place the stop at the written structure level before sending the order. On NQ, each tick is 0.25 point worth $5, so convert the stop distance to dollars before choosing contract count. The close filter trades later entry for fewer wick-only false breaks, so backtests must charge the worse fill rather than the range edge price.
+
+## ORB First Break Close Entry GC | first break close confirmation candle close beyond gc gold futures
+Enter only after a trigger candle closes beyond the range edge in the breakout direction, then place the stop at the written structure level before sending the order. On GC, each tick is $0.10 per ounce worth $10, so convert the stop distance to dollars before choosing contract count. The close filter trades later entry for fewer wick-only false breaks, so backtests must charge the worse fill rather than the range edge price.
+
+## ORB First Break Close Entry RTY | first break close confirmation candle close beyond rty russell 2000 e-mini
+Enter only after a trigger candle closes beyond the range edge in the breakout direction, then place the stop at the written structure level before sending the order. On RTY, each tick is 0.10 point worth $5, so convert the stop distance to dollars before choosing contract count. The close filter trades later entry for fewer wick-only false breaks, so backtests must charge the worse fill rather than the range edge price.
+
+## ORB First Break Close Entry YM | first break close confirmation candle close beyond ym dow jones e-mini
+Enter only after a trigger candle closes beyond the range edge in the breakout direction, then place the stop at the written structure level before sending the order. On YM, each tick is 1 point worth $5, so convert the stop distance to dollars before choosing contract count. The close filter trades later entry for fewer wick-only false breaks, so backtests must charge the worse fill rather than the range edge price.
+
+## ORB First Break Close Entry CL | first break close confirmation candle close beyond cl crude oil futures
+Enter only after a trigger candle closes beyond the range edge in the breakout direction, then place the stop at the written structure level before sending the order. On CL, each tick is $0.01 per barrel worth $10, so convert the stop distance to dollars before choosing contract count. The close filter trades later entry for fewer wick-only false breaks, so backtests must charge the worse fill rather than the range edge price.
+
+## ORB First Break Touch Entry ES | first break touch stop order range edge trigger es s&p 500 e-mini
+A touch entry triggers when price trades one tick beyond the range edge, which captures fast breaks that never retest. On ES, each tick is 0.25 point worth $12.50, so convert the stop distance to dollars before choosing contract count. Because ordinary probing can trigger a touch entry, require the pre-set volume, VWAP, or trend filter and exit quickly on acceptance back inside the range.
+
+## ORB First Break Touch Entry NQ | first break touch stop order range edge trigger nq nasdaq-100 e-mini
+A touch entry triggers when price trades one tick beyond the range edge, which captures fast breaks that never retest. On NQ, each tick is 0.25 point worth $5, so convert the stop distance to dollars before choosing contract count. Because ordinary probing can trigger a touch entry, require the pre-set volume, VWAP, or trend filter and exit quickly on acceptance back inside the range.
+
+## ORB First Break Touch Entry GC | first break touch stop order range edge trigger gc gold futures
+A touch entry triggers when price trades one tick beyond the range edge, which captures fast breaks that never retest. On GC, each tick is $0.10 per ounce worth $10, so convert the stop distance to dollars before choosing contract count. Because ordinary probing can trigger a touch entry, require the pre-set volume, VWAP, or trend filter and exit quickly on acceptance back inside the range.
+
+## ORB First Break Touch Entry RTY | first break touch stop order range edge trigger rty russell 2000 e-mini
+A touch entry triggers when price trades one tick beyond the range edge, which captures fast breaks that never retest. On RTY, each tick is 0.10 point worth $5, so convert the stop distance to dollars before choosing contract count. Because ordinary probing can trigger a touch entry, require the pre-set volume, VWAP, or trend filter and exit quickly on acceptance back inside the range.
+
+## ORB First Break Touch Entry YM | first break touch stop order range edge trigger ym dow jones e-mini
+A touch entry triggers when price trades one tick beyond the range edge, which captures fast breaks that never retest. On YM, each tick is 1 point worth $5, so convert the stop distance to dollars before choosing contract count. Because ordinary probing can trigger a touch entry, require the pre-set volume, VWAP, or trend filter and exit quickly on acceptance back inside the range.
+
+## ORB First Break Touch Entry CL | first break touch stop order range edge trigger cl crude oil futures
+A touch entry triggers when price trades one tick beyond the range edge, which captures fast breaks that never retest. On CL, each tick is $0.01 per barrel worth $10, so convert the stop distance to dollars before choosing contract count. Because ordinary probing can trigger a touch entry, require the pre-set volume, VWAP, or trend filter and exit quickly on acceptance back inside the range.
+
+## ORB Second Break Entry ES | second breakout rebreak after return inside range es s&p 500 e-mini
+After a first break returns inside and rebuilds near the edge, the second break of the same side is a fresh trigger with its own stop beyond the rebuild structure. On ES, each tick is 0.25 point worth $12.50, so convert the stop distance to dollars before choosing contract count. Do not average into the failed first break while waiting, and count the second break as a separate attempt in the journal and daily risk limit.
+
+## ORB Second Break Entry NQ | second breakout rebreak after return inside range nq nasdaq-100 e-mini
+After a first break returns inside and rebuilds near the edge, the second break of the same side is a fresh trigger with its own stop beyond the rebuild structure. On NQ, each tick is 0.25 point worth $5, so convert the stop distance to dollars before choosing contract count. Do not average into the failed first break while waiting, and count the second break as a separate attempt in the journal and daily risk limit.
+
+## ORB Second Break Entry GC | second breakout rebreak after return inside range gc gold futures
+After a first break returns inside and rebuilds near the edge, the second break of the same side is a fresh trigger with its own stop beyond the rebuild structure. On GC, each tick is $0.10 per ounce worth $10, so convert the stop distance to dollars before choosing contract count. Do not average into the failed first break while waiting, and count the second break as a separate attempt in the journal and daily risk limit.
+
+## ORB Second Break Entry RTY | second breakout rebreak after return inside range rty russell 2000 e-mini
+After a first break returns inside and rebuilds near the edge, the second break of the same side is a fresh trigger with its own stop beyond the rebuild structure. On RTY, each tick is 0.10 point worth $5, so convert the stop distance to dollars before choosing contract count. Do not average into the failed first break while waiting, and count the second break as a separate attempt in the journal and daily risk limit.
+
+## ORB Second Break Entry YM | second breakout rebreak after return inside range ym dow jones e-mini
+After a first break returns inside and rebuilds near the edge, the second break of the same side is a fresh trigger with its own stop beyond the rebuild structure. On YM, each tick is 1 point worth $5, so convert the stop distance to dollars before choosing contract count. Do not average into the failed first break while waiting, and count the second break as a separate attempt in the journal and daily risk limit.
+
+## ORB Second Break Entry CL | second breakout rebreak after return inside range cl crude oil futures
+After a first break returns inside and rebuilds near the edge, the second break of the same side is a fresh trigger with its own stop beyond the rebuild structure. On CL, each tick is $0.01 per barrel worth $10, so convert the stop distance to dollars before choosing contract count. Do not average into the failed first break while waiting, and count the second break as a separate attempt in the journal and daily risk limit.
+
+## ORB Retest Entry ES | retest pullback broken edge hold rejection entry es s&p 500 e-mini
+Wait for the break, a pullback to the broken edge, and a rejection close back in the breakout direction before entering. On ES, each tick is 0.25 point worth $12.50, so convert the stop distance to dollars before choosing contract count. The stop sits beyond the retest swing or inside the range, and a close that accepts back inside the range invalidates the retest long or short.
+
+## ORB Retest Entry NQ | retest pullback broken edge hold rejection entry nq nasdaq-100 e-mini
+Wait for the break, a pullback to the broken edge, and a rejection close back in the breakout direction before entering. On NQ, each tick is 0.25 point worth $5, so convert the stop distance to dollars before choosing contract count. The stop sits beyond the retest swing or inside the range, and a close that accepts back inside the range invalidates the retest long or short.
+
+## ORB Retest Entry GC | retest pullback broken edge hold rejection entry gc gold futures
+Wait for the break, a pullback to the broken edge, and a rejection close back in the breakout direction before entering. On GC, each tick is $0.10 per ounce worth $10, so convert the stop distance to dollars before choosing contract count. The stop sits beyond the retest swing or inside the range, and a close that accepts back inside the range invalidates the retest long or short.
+
+## ORB Retest Entry RTY | retest pullback broken edge hold rejection entry rty russell 2000 e-mini
+Wait for the break, a pullback to the broken edge, and a rejection close back in the breakout direction before entering. On RTY, each tick is 0.10 point worth $5, so convert the stop distance to dollars before choosing contract count. The stop sits beyond the retest swing or inside the range, and a close that accepts back inside the range invalidates the retest long or short.
+
+## ORB Retest Entry YM | retest pullback broken edge hold rejection entry ym dow jones e-mini
+Wait for the break, a pullback to the broken edge, and a rejection close back in the breakout direction before entering. On YM, each tick is 1 point worth $5, so convert the stop distance to dollars before choosing contract count. The stop sits beyond the retest swing or inside the range, and a close that accepts back inside the range invalidates the retest long or short.
+
+## ORB Retest Entry CL | retest pullback broken edge hold rejection entry cl crude oil futures
+Wait for the break, a pullback to the broken edge, and a rejection close back in the breakout direction before entering. On CL, each tick is $0.01 per barrel worth $10, so convert the stop distance to dollars before choosing contract count. The stop sits beyond the retest swing or inside the range, and a close that accepts back inside the range invalidates the retest long or short.
+
+## ORB Failed Breakout Fade Entry ES | failed breakout fade trap reclaim opposite direction es s&p 500 e-mini
+Fade only after price breaks the edge, fails to hold outside, and closes back inside the range with the failed extreme clearly defined. On ES, each tick is 0.25 point worth $12.50, so convert the stop distance to dollars before choosing contract count. Target the midpoint first and the opposite edge second, with the stop beyond the failed extreme rather than inside the chop.
+
+## ORB Failed Breakout Fade Entry NQ | failed breakout fade trap reclaim opposite direction nq nasdaq-100 e-mini
+Fade only after price breaks the edge, fails to hold outside, and closes back inside the range with the failed extreme clearly defined. On NQ, each tick is 0.25 point worth $5, so convert the stop distance to dollars before choosing contract count. Target the midpoint first and the opposite edge second, with the stop beyond the failed extreme rather than inside the chop.
+
+## ORB Failed Breakout Fade Entry GC | failed breakout fade trap reclaim opposite direction gc gold futures
+Fade only after price breaks the edge, fails to hold outside, and closes back inside the range with the failed extreme clearly defined. On GC, each tick is $0.10 per ounce worth $10, so convert the stop distance to dollars before choosing contract count. Target the midpoint first and the opposite edge second, with the stop beyond the failed extreme rather than inside the chop.
+
+## ORB Failed Breakout Fade Entry RTY | failed breakout fade trap reclaim opposite direction rty russell 2000 e-mini
+Fade only after price breaks the edge, fails to hold outside, and closes back inside the range with the failed extreme clearly defined. On RTY, each tick is 0.10 point worth $5, so convert the stop distance to dollars before choosing contract count. Target the midpoint first and the opposite edge second, with the stop beyond the failed extreme rather than inside the chop.
+
+## ORB Failed Breakout Fade Entry YM | failed breakout fade trap reclaim opposite direction ym dow jones e-mini
+Fade only after price breaks the edge, fails to hold outside, and closes back inside the range with the failed extreme clearly defined. On YM, each tick is 1 point worth $5, so convert the stop distance to dollars before choosing contract count. Target the midpoint first and the opposite edge second, with the stop beyond the failed extreme rather than inside the chop.
+
+## ORB Failed Breakout Fade Entry CL | failed breakout fade trap reclaim opposite direction cl crude oil futures
+Fade only after price breaks the edge, fails to hold outside, and closes back inside the range with the failed extreme clearly defined. On CL, each tick is $0.01 per barrel worth $10, so convert the stop distance to dollars before choosing contract count. Target the midpoint first and the opposite edge second, with the stop beyond the failed extreme rather than inside the chop.
+
+## ORB Midpoint Reclaim Entry ES | midpoint reclaim fifty percent flip entry es s&p 500 e-mini
+A midpoint reclaim entry triggers when a failed break returns through the 50 percent line, shifting short-term control toward the opposite edge. On ES, each tick is 0.25 point worth $12.50, so convert the stop distance to dollars before choosing contract count. This is a range-rotation entry, not a trend breakout, so targets stay at the opposite edge unless acceptance beyond that edge creates a new setup.
+
+## ORB Midpoint Reclaim Entry NQ | midpoint reclaim fifty percent flip entry nq nasdaq-100 e-mini
+A midpoint reclaim entry triggers when a failed break returns through the 50 percent line, shifting short-term control toward the opposite edge. On NQ, each tick is 0.25 point worth $5, so convert the stop distance to dollars before choosing contract count. This is a range-rotation entry, not a trend breakout, so targets stay at the opposite edge unless acceptance beyond that edge creates a new setup.
+
+## ORB Midpoint Reclaim Entry GC | midpoint reclaim fifty percent flip entry gc gold futures
+A midpoint reclaim entry triggers when a failed break returns through the 50 percent line, shifting short-term control toward the opposite edge. On GC, each tick is $0.10 per ounce worth $10, so convert the stop distance to dollars before choosing contract count. This is a range-rotation entry, not a trend breakout, so targets stay at the opposite edge unless acceptance beyond that edge creates a new setup.
+
+## ORB Midpoint Reclaim Entry RTY | midpoint reclaim fifty percent flip entry rty russell 2000 e-mini
+A midpoint reclaim entry triggers when a failed break returns through the 50 percent line, shifting short-term control toward the opposite edge. On RTY, each tick is 0.10 point worth $5, so convert the stop distance to dollars before choosing contract count. This is a range-rotation entry, not a trend breakout, so targets stay at the opposite edge unless acceptance beyond that edge creates a new setup.
+
+## ORB Midpoint Reclaim Entry YM | midpoint reclaim fifty percent flip entry ym dow jones e-mini
+A midpoint reclaim entry triggers when a failed break returns through the 50 percent line, shifting short-term control toward the opposite edge. On YM, each tick is 1 point worth $5, so convert the stop distance to dollars before choosing contract count. This is a range-rotation entry, not a trend breakout, so targets stay at the opposite edge unless acceptance beyond that edge creates a new setup.
+
+## ORB Midpoint Reclaim Entry CL | midpoint reclaim fifty percent flip entry cl crude oil futures
+A midpoint reclaim entry triggers when a failed break returns through the 50 percent line, shifting short-term control toward the opposite edge. On CL, each tick is $0.01 per barrel worth $10, so convert the stop distance to dollars before choosing contract count. This is a range-rotation entry, not a trend breakout, so targets stay at the opposite edge unless acceptance beyond that edge creates a new setup.
+
+## ORB Displacement Break Entry ES | displacement strong candle break expansion entry es s&p 500 e-mini
+Require a breakout candle whose body and range clearly exceed recent candles and which closes near its extreme beyond the range edge. On ES, each tick is 0.25 point worth $12.50, so convert the stop distance to dollars before choosing contract count. Displacement without follow-through on the next candle downgrades the trade, because a single expansion candle can also mark exhaustion at a liquidity level.
+
+## ORB Displacement Break Entry NQ | displacement strong candle break expansion entry nq nasdaq-100 e-mini
+Require a breakout candle whose body and range clearly exceed recent candles and which closes near its extreme beyond the range edge. On NQ, each tick is 0.25 point worth $5, so convert the stop distance to dollars before choosing contract count. Displacement without follow-through on the next candle downgrades the trade, because a single expansion candle can also mark exhaustion at a liquidity level.
+
+## ORB Displacement Break Entry GC | displacement strong candle break expansion entry gc gold futures
+Require a breakout candle whose body and range clearly exceed recent candles and which closes near its extreme beyond the range edge. On GC, each tick is $0.10 per ounce worth $10, so convert the stop distance to dollars before choosing contract count. Displacement without follow-through on the next candle downgrades the trade, because a single expansion candle can also mark exhaustion at a liquidity level.
+
+## ORB Displacement Break Entry RTY | displacement strong candle break expansion entry rty russell 2000 e-mini
+Require a breakout candle whose body and range clearly exceed recent candles and which closes near its extreme beyond the range edge. On RTY, each tick is 0.10 point worth $5, so convert the stop distance to dollars before choosing contract count. Displacement without follow-through on the next candle downgrades the trade, because a single expansion candle can also mark exhaustion at a liquidity level.
+
+## ORB Displacement Break Entry YM | displacement strong candle break expansion entry ym dow jones e-mini
+Require a breakout candle whose body and range clearly exceed recent candles and which closes near its extreme beyond the range edge. On YM, each tick is 1 point worth $5, so convert the stop distance to dollars before choosing contract count. Displacement without follow-through on the next candle downgrades the trade, because a single expansion candle can also mark exhaustion at a liquidity level.
+
+## ORB Displacement Break Entry CL | displacement strong candle break expansion entry cl crude oil futures
+Require a breakout candle whose body and range clearly exceed recent candles and which closes near its extreme beyond the range edge. On CL, each tick is $0.01 per barrel worth $10, so convert the stop distance to dollars before choosing contract count. Displacement without follow-through on the next candle downgrades the trade, because a single expansion candle can also mark exhaustion at a liquidity level.
+
+## ORB Inside Bar After Range Entry ES | inside bar compression after opening range break es s&p 500 e-mini
+When candles compress inside or just beyond the range edge after the opening window, an inside-bar break in the range-break direction is the trigger. On ES, each tick is 0.25 point worth $12.50, so convert the stop distance to dollars before choosing contract count. The stop belongs beyond the inside-bar structure, and a break opposite the opening range direction cancels the continuation thesis.
+
+## ORB Inside Bar After Range Entry NQ | inside bar compression after opening range break nq nasdaq-100 e-mini
+When candles compress inside or just beyond the range edge after the opening window, an inside-bar break in the range-break direction is the trigger. On NQ, each tick is 0.25 point worth $5, so convert the stop distance to dollars before choosing contract count. The stop belongs beyond the inside-bar structure, and a break opposite the opening range direction cancels the continuation thesis.
+
+## ORB Inside Bar After Range Entry GC | inside bar compression after opening range break gc gold futures
+When candles compress inside or just beyond the range edge after the opening window, an inside-bar break in the range-break direction is the trigger. On GC, each tick is $0.10 per ounce worth $10, so convert the stop distance to dollars before choosing contract count. The stop belongs beyond the inside-bar structure, and a break opposite the opening range direction cancels the continuation thesis.
+
+## ORB Inside Bar After Range Entry RTY | inside bar compression after opening range break rty russell 2000 e-mini
+When candles compress inside or just beyond the range edge after the opening window, an inside-bar break in the range-break direction is the trigger. On RTY, each tick is 0.10 point worth $5, so convert the stop distance to dollars before choosing contract count. The stop belongs beyond the inside-bar structure, and a break opposite the opening range direction cancels the continuation thesis.
+
+## ORB Inside Bar After Range Entry YM | inside bar compression after opening range break ym dow jones e-mini
+When candles compress inside or just beyond the range edge after the opening window, an inside-bar break in the range-break direction is the trigger. On YM, each tick is 1 point worth $5, so convert the stop distance to dollars before choosing contract count. The stop belongs beyond the inside-bar structure, and a break opposite the opening range direction cancels the continuation thesis.
+
+## ORB Inside Bar After Range Entry CL | inside bar compression after opening range break cl crude oil futures
+When candles compress inside or just beyond the range edge after the opening window, an inside-bar break in the range-break direction is the trigger. On CL, each tick is $0.01 per barrel worth $10, so convert the stop distance to dollars before choosing contract count. The stop belongs beyond the inside-bar structure, and a break opposite the opening range direction cancels the continuation thesis.
+
+## ORB Relative Volume Filter Strict | relative volume rvol breakout volume confirmation strict filter
+The strict version requires the trader to compare breakout candle volume with the median volume of the same time of day over a lookback window. Use a test threshold such as 1.2 times median for loose and 1.5 times for strict, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Relative Volume Filter Loose | relative volume rvol breakout volume confirmation loose filter
+The loose version requires the trader to compare breakout candle volume with the median volume of the same time of day over a lookback window. Use a test threshold such as 1.2 times median for loose and 1.5 times for strict, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB EMA 9 20 Alignment Filter Strict | ema nine twenty alignment short term trend strict filter
+The strict version requires the trader to require price and the 9 EMA to be on the breakout side of the 20 EMA for longs, with the mirror rule for shorts. Use alignment on the trigger timeframe, optionally confirmed on the 15 minute chart, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB EMA 9 20 Alignment Filter Loose | ema nine twenty alignment short term trend loose filter
+The loose version requires the trader to require price and the 9 EMA to be on the breakout side of the 20 EMA for longs, with the mirror rule for shorts. Use alignment on the trigger timeframe, optionally confirmed on the 15 minute chart, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB EMA 50 Trend Filter Strict | ema fifty trend filter intermediate trend strict filter
+The strict version requires the trader to take long breaks only above a rising 50 EMA and short breaks only below a falling 50 EMA. Use the 50 EMA on the 15 minute chart as the default test setting, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB EMA 50 Trend Filter Loose | ema fifty trend filter intermediate trend loose filter
+The loose version requires the trader to take long breaks only above a rising 50 EMA and short breaks only below a falling 50 EMA. Use the 50 EMA on the 15 minute chart as the default test setting, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB EMA 200 Regime Filter Strict | ema two hundred regime long term trend bias strict filter
+The strict version requires the trader to use the 200 EMA as a regime bias so counter-regime breaks need a higher grade or are skipped. Use price versus the daily or 60 minute 200 EMA, declared before testing, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB EMA 200 Regime Filter Loose | ema two hundred regime long term trend bias loose filter
+The loose version requires the trader to use the 200 EMA as a regime bias so counter-regime breaks need a higher grade or are skipped. Use price versus the daily or 60 minute 200 EMA, declared before testing, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB RSI Momentum Filter Strict | rsi relative strength momentum overbought oversold strict filter
+The strict version requires the trader to require RSI to confirm breakout direction without being so extended that entry location is chasing. Use a test band such as RSI above 55 for longs and below 45 for shorts, with extension caps tested separately, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB RSI Momentum Filter Loose | rsi relative strength momentum overbought oversold loose filter
+The loose version requires the trader to require RSI to confirm breakout direction without being so extended that entry location is chasing. Use a test band such as RSI above 55 for longs and below 45 for shorts, with extension caps tested separately, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB VWAP Side Filter Strict | vwap side above below volume weighted average price strict filter
+The strict version requires the trader to take long breaks only above session VWAP and short breaks only below session VWAP. Use session VWAP anchored at the same open as the opening range, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB VWAP Side Filter Loose | vwap side above below volume weighted average price loose filter
+The loose version requires the trader to take long breaks only above session VWAP and short breaks only below session VWAP. Use session VWAP anchored at the same open as the opening range, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB VWAP Slope Filter Strict | vwap slope rising falling trend direction strict filter
+The strict version requires the trader to require VWAP itself to slope in the breakout direction over a fixed lookback. Use slope measured over the last three to five trigger candles as a test parameter, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB VWAP Slope Filter Loose | vwap slope rising falling trend direction loose filter
+The loose version requires the trader to require VWAP itself to slope in the breakout direction over a fixed lookback. Use slope measured over the last three to five trigger candles as a test parameter, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB ATR Range Size Filter Strict | atr range size relative average true range too wide too narrow strict filter
+The strict version requires the trader to compare opening range height with ATR so ranges that are tiny noise or already exhausted moves are filtered out. Use a test band such as range height between 0.25 and 0.8 times the chosen ATR, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB ATR Range Size Filter Loose | atr range size relative average true range too wide too narrow loose filter
+The loose version requires the trader to compare opening range height with ATR so ranges that are tiny noise or already exhausted moves are filtered out. Use a test band such as range height between 0.25 and 0.8 times the chosen ATR, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Range Too Wide Filter Strict | range too wide skip exhausted opening range strict filter
+The strict version requires the trader to skip breaks when the opening range already consumed most of a typical day range because remaining reward rarely justifies the stop. Use range height above a tested fraction of ATR or of the prior day range, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Range Too Wide Filter Loose | range too wide skip exhausted opening range loose filter
+The loose version requires the trader to skip breaks when the opening range already consumed most of a typical day range because remaining reward rarely justifies the stop. Use range height above a tested fraction of ATR or of the prior day range, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Range Too Narrow Filter Strict | range too narrow compression false break noise strict filter
+The strict version requires the trader to treat very narrow ranges as compression that can break violently but also whipsaw on ordinary ticks. Use range height below a tested fraction of ATR, with close confirmation required, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Range Too Narrow Filter Loose | range too narrow compression false break noise loose filter
+The loose version requires the trader to treat very narrow ranges as compression that can break violently but also whipsaw on ordinary ticks. Use range height below a tested fraction of ATR, with close confirmation required, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Gap Size Filter Strict | gap size gap up gap down overnight gap filter strict filter
+The strict version requires the trader to classify the open by gap size versus prior close because large gaps change continuation and fade behavior. Use gap buckets such as under 0.25 percent, 0.25 to 0.75 percent, and over 0.75 percent for equity indexes, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Gap Size Filter Loose | gap size gap up gap down overnight gap filter loose filter
+The loose version requires the trader to classify the open by gap size versus prior close because large gaps change continuation and fade behavior. Use gap buckets such as under 0.25 percent, 0.25 to 0.75 percent, and over 0.75 percent for equity indexes, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Overnight Range Location Filter Strict | overnight range globex high low location filter strict filter
+The strict version requires the trader to note whether the opening range breaks the overnight high or low or merely rotates inside overnight value. Use overnight range defined from the prior close to the session open, frozen in the test spec, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Overnight Range Location Filter Loose | overnight range globex high low location filter loose filter
+The loose version requires the trader to note whether the opening range breaks the overnight high or low or merely rotates inside overnight value. Use overnight range defined from the prior close to the session open, frozen in the test spec, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB News Event Filter Strict | news event red folder cpi fomc nfp no trade window strict filter
+The strict version requires the trader to block new ORB entries inside a pre-set window around high-impact releases unless a news variant is separately tested. Use no entries from two minutes before to five minutes after the release as one testable window, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB News Event Filter Loose | news event red folder cpi fomc nfp no trade window loose filter
+The loose version requires the trader to block new ORB entries inside a pre-set window around high-impact releases unless a news variant is separately tested. Use no entries from two minutes before to five minutes after the release as one testable window, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Prior Day High Low Proximity Filter Strict | prior day high low proximity resistance support filter strict filter
+The strict version requires the trader to downgrade long breaks directly into prior day high and short breaks directly into prior day low unless acceptance clears the level. Use distance to the prior day level measured in ATR fractions or range heights, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Prior Day High Low Proximity Filter Loose | prior day high low proximity resistance support filter loose filter
+The loose version requires the trader to downgrade long breaks directly into prior day high and short breaks directly into prior day low unless acceptance clears the level. Use distance to the prior day level measured in ATR fractions or range heights, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Candle Body Quality Filter Strict | candle body quality close location breakout candle strict filter
+The strict version requires the trader to require the breakout candle to close in the outer portion of its range in the breakout direction. Use close location in the top or bottom quartile of the candle as a test threshold, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Candle Body Quality Filter Loose | candle body quality close location breakout candle loose filter
+The loose version requires the trader to require the breakout candle to close in the outer portion of its range in the breakout direction. Use close location in the top or bottom quartile of the candle as a test threshold, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Spread And Liquidity Filter Strict | spread liquidity slippage bid ask filter strict filter
+The strict version requires the trader to skip or reduce size when the quoted spread is wider than the instrument normal spread for that time of day. Use spread measured in ticks at trigger time and logged with every fill, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Spread And Liquidity Filter Loose | spread liquidity slippage bid ask filter loose filter
+The loose version requires the trader to skip or reduce size when the quoted spread is wider than the instrument normal spread for that time of day. Use spread measured in ticks at trigger time and logged with every fill, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Higher Timeframe Structure Filter Strict | higher timeframe structure trend higher high lower low strict filter
+The strict version requires the trader to align the break with 60 minute structure, meaning higher highs and higher lows for longs and the mirror for shorts. Use structure defined by swing points, not by eyeballing the chart after the move, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Higher Timeframe Structure Filter Loose | higher timeframe structure trend higher high lower low loose filter
+The loose version requires the trader to align the break with 60 minute structure, meaning higher highs and higher lows for longs and the mirror for shorts. Use structure defined by swing points, not by eyeballing the chart after the move, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Time Of Day Cutoff Filter Strict | time cutoff late breakout first hour deadline strict filter
+The strict version requires the trader to stop taking first-break entries after a fixed cutoff because late breaks are a different setup from opening momentum. Use cutoffs such as 10:30 AM ET and 11:00 AM ET tested as separate variants, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a hard gate so a failed reading means no trade regardless of candle appearance. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## ORB Time Of Day Cutoff Filter Loose | time cutoff late breakout first hour deadline loose filter
+The loose version requires the trader to stop taking first-break entries after a fixed cutoff because late breaks are a different setup from opening momentum. Use cutoffs such as 10:30 AM ET and 11:00 AM ET tested as separate variants, and record the filter reading at entry so results can be split by pass and fail. Apply the filter as a grade adjustment so a failed reading downgrades the setup instead of automatically blocking it. Filter thresholds are hypotheses to validate out of sample, not proven edges.
+
+## Monday ORB Session Effect | monday opening range weekend gap session
+Monday ranges can inherit weekend news gaps, so gap size and overnight range location deserve extra weight in grading. Do not assume a Monday effect exists in a given instrument until weekday-split backtests show it out of sample. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## Tuesday ORB Session Effect | tuesday opening range weekday effect
+Tuesday has no universal ORB advantage, so treat it as a baseline weekday and compare its results against the full sample. Any Tuesday rule must survive transaction costs and out-of-sample testing before it changes size or grade. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## Wednesday ORB Inventory And FOMC Risk | wednesday crude inventory fomc opening range
+Wednesday adds crude inventory releases for CL and scheduled FOMC risk on announcement days, both of which can invalidate a quiet range break. Check the calendar before grading and apply the news window rule instead of improvising around the release. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## Thursday ORB Session Effect | thursday opening range jobless claims weekday
+Thursday morning data such as jobless claims can arrive before the equity open and widen the overnight range before the ORB window starts. Log scheduled releases with the trade so Thursday results are not credited to the range pattern alone. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## Friday ORB Session Effect | friday opening range weekend risk session
+Friday breaks can fade into weekend position squaring, especially late in the session, so time stops and partial rules matter more. Test Friday separately and never extend a Friday ORB hold over the weekend unless that swing variant was planned and sized in advance. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## ORB First Hour Session Window | first hour nine thirty ten thirty opening momentum
+The first hour after the equity open usually contains the range formation and the highest opening participation, making it the default ORB window. Breaks after the first hour are late-break variants with different behavior and must not be pooled with first-hour results. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## ORB Midday Session Avoidance | midday lunch chop low volume opening range
+Midday rotation often lacks the participation that opening breaks rely on, so a midday range break is not the same setup as a morning ORB. If midday entries are tested, define them as a separate strategy with their own range anchor and statistics. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## ORB Power Hour Relationship | power hour afternoon continuation opening range
+An opening range break that holds into the afternoon can become a trend day reference, but afternoon entries are continuation trades, not fresh ORBs. Use the morning range edges as support and resistance references rather than re-labeling afternoon breaks as opening range setups. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## ORB Premarket Range Variant | premarket range globex opening range variant
+A premarket range variant uses a fixed pre-open window instead of the post-open window and produces different levels and false-break rates. Name it distinctly in the journal and backtest it separately from the standard post-open ORB. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## ORB European Session Overlap Effect | european session london overlap opening range
+Equity index ranges formed while European markets are still active can react to overseas headlines during the opening window. Log major overseas events rather than attributing every overlapping-session move to the range break itself. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## ORB Options Expiration Session Effect | options expiration opex pinning opening range
+Monthly and quarterly expiration sessions can pin index prices near large strikes and distort breakout follow-through. Flag expiration days in the data set and test whether excluding or downgrading them changes results. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## ORB Holiday Shortened Session Effect | holiday shortened session low volume opening range
+Shortened sessions often have thinner liquidity and wider relative spreads, which raises slippage on breakout entries. Reduce size or skip when spread and volume readings fail their normal-session thresholds. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## ORB CPI Release Morning Effect | cpi inflation release morning opening range news
+CPI mornings can gap the overnight range and produce an opening range that is already extended before the equity open. Apply the news filter and gap classification, and do not compare CPI-day ranges with quiet-day ranges as if they were identical. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## ORB NFP Release Morning Effect | nfp jobs report nonfarm payrolls opening range
+Nonfarm payroll mornings carry the same extension and whipsaw risk as CPI mornings, with the first range often forming after a large premarket move. Separate NFP days in backtests and require the written news rule before any first-break entry. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## ORB FOMC Day Session Effect | fomc day federal reserve opening range afternoon risk
+On FOMC days the morning ORB can be overtaken by the afternoon statement, so holding a morning breakout through the release is a distinct risk decision. Decide before entry whether the position exits before the statement or is sized for release volatility. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## ORB Earnings Season Index Effect | earnings season index opening range mega cap
+Heavy mega-cap earnings can move NQ and ES opening ranges on single-stock news rather than broad index momentum. Check the earnings calendar for index-heavy names and log it as context, not as a standalone signal. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## ORB Overnight High Low Break Session | overnight high low break globex range session
+A break of both the opening range and the overnight extreme is a stronger location statement than a break inside overnight value. Record which level broke first because sequence changes the meaning of acceptance. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## ORB Asia Europe Range Context | asia europe overnight range context opening range
+The overnight path through Asia and Europe sessions shows whether price arrives at the open trending, rotating, or extended. Use that context for grading only, since context alone never triggers an ORB entry without a range break. Invalidation remains acceptance back inside the opening range or loss of the written structure stop.
+
+## ORB Opposite Range Side Stop ES | opposite side stop full range invalidation es stop loss
+Place the stop beyond the opposite edge of the opening range so the trade is wrong only if the entire range flips. On ES each tick is worth $12.50, so a 20 tick stop risks twenty times that amount per contract before slippage. This is the widest common stop, so contract count must fall as range width rises and targets usually need at least the measured move to justify risk.
+
+## ORB Opposite Range Side Stop NQ | opposite side stop full range invalidation nq stop loss
+Place the stop beyond the opposite edge of the opening range so the trade is wrong only if the entire range flips. On NQ each tick is worth $5, so a 20 tick stop risks twenty times that amount per contract before slippage. This is the widest common stop, so contract count must fall as range width rises and targets usually need at least the measured move to justify risk.
+
+## ORB Opposite Range Side Stop GC | opposite side stop full range invalidation gc stop loss
+Place the stop beyond the opposite edge of the opening range so the trade is wrong only if the entire range flips. On GC each tick is worth $10, so a 20 tick stop risks twenty times that amount per contract before slippage. This is the widest common stop, so contract count must fall as range width rises and targets usually need at least the measured move to justify risk.
+
+## ORB Opposite Range Side Stop CL | opposite side stop full range invalidation cl stop loss
+Place the stop beyond the opposite edge of the opening range so the trade is wrong only if the entire range flips. On CL each tick is worth $10, so a 20 tick stop risks twenty times that amount per contract before slippage. This is the widest common stop, so contract count must fall as range width rises and targets usually need at least the measured move to justify risk.
+
+## ORB Midpoint Stop ES | midpoint stop fifty percent invalidation es stop loss
+Place the stop beyond the range midpoint so loss of equilibrium ends the breakout thesis. On ES each tick is worth $12.50, so a 20 tick stop risks twenty times that amount per contract before slippage. The midpoint stop roughly halves range-width risk versus the opposite-edge stop but exits more often on ordinary retests.
+
+## ORB Midpoint Stop NQ | midpoint stop fifty percent invalidation nq stop loss
+Place the stop beyond the range midpoint so loss of equilibrium ends the breakout thesis. On NQ each tick is worth $5, so a 20 tick stop risks twenty times that amount per contract before slippage. The midpoint stop roughly halves range-width risk versus the opposite-edge stop but exits more often on ordinary retests.
+
+## ORB Midpoint Stop GC | midpoint stop fifty percent invalidation gc stop loss
+Place the stop beyond the range midpoint so loss of equilibrium ends the breakout thesis. On GC each tick is worth $10, so a 20 tick stop risks twenty times that amount per contract before slippage. The midpoint stop roughly halves range-width risk versus the opposite-edge stop but exits more often on ordinary retests.
+
+## ORB Midpoint Stop CL | midpoint stop fifty percent invalidation cl stop loss
+Place the stop beyond the range midpoint so loss of equilibrium ends the breakout thesis. On CL each tick is worth $10, so a 20 tick stop risks twenty times that amount per contract before slippage. The midpoint stop roughly halves range-width risk versus the opposite-edge stop but exits more often on ordinary retests.
+
+## ORB ATR Fraction Stop ES | atr fraction stop volatility based stop es stop loss
+Set the stop at a fixed fraction of ATR beyond entry, such as a tested 0.25 or 0.5 ATR, regardless of range width. On ES each tick is worth $12.50, so a 20 tick stop risks twenty times that amount per contract before slippage. ATR stops normalize risk across volatility regimes but can sit inside obvious structure, so compare them against structure stops in backtests.
+
+## ORB ATR Fraction Stop NQ | atr fraction stop volatility based stop nq stop loss
+Set the stop at a fixed fraction of ATR beyond entry, such as a tested 0.25 or 0.5 ATR, regardless of range width. On NQ each tick is worth $5, so a 20 tick stop risks twenty times that amount per contract before slippage. ATR stops normalize risk across volatility regimes but can sit inside obvious structure, so compare them against structure stops in backtests.
+
+## ORB ATR Fraction Stop GC | atr fraction stop volatility based stop gc stop loss
+Set the stop at a fixed fraction of ATR beyond entry, such as a tested 0.25 or 0.5 ATR, regardless of range width. On GC each tick is worth $10, so a 20 tick stop risks twenty times that amount per contract before slippage. ATR stops normalize risk across volatility regimes but can sit inside obvious structure, so compare them against structure stops in backtests.
+
+## ORB ATR Fraction Stop CL | atr fraction stop volatility based stop cl stop loss
+Set the stop at a fixed fraction of ATR beyond entry, such as a tested 0.25 or 0.5 ATR, regardless of range width. On CL each tick is worth $10, so a 20 tick stop risks twenty times that amount per contract before slippage. ATR stops normalize risk across volatility regimes but can sit inside obvious structure, so compare them against structure stops in backtests.
+
+## ORB Structure Swing Stop ES | structure stop swing high swing low retest es stop loss
+Place the stop beyond the most recent swing that defines the breakout or retest, such as the retest low for a long. On ES each tick is worth $12.50, so a 20 tick stop risks twenty times that amount per contract before slippage. Structure stops are tightest when the retest is clean and become arbitrary when swings are messy, which is itself a grade downgrade.
+
+## ORB Structure Swing Stop NQ | structure stop swing high swing low retest nq stop loss
+Place the stop beyond the most recent swing that defines the breakout or retest, such as the retest low for a long. On NQ each tick is worth $5, so a 20 tick stop risks twenty times that amount per contract before slippage. Structure stops are tightest when the retest is clean and become arbitrary when swings are messy, which is itself a grade downgrade.
+
+## ORB Structure Swing Stop GC | structure stop swing high swing low retest gc stop loss
+Place the stop beyond the most recent swing that defines the breakout or retest, such as the retest low for a long. On GC each tick is worth $10, so a 20 tick stop risks twenty times that amount per contract before slippage. Structure stops are tightest when the retest is clean and become arbitrary when swings are messy, which is itself a grade downgrade.
+
+## ORB Structure Swing Stop CL | structure stop swing high swing low retest cl stop loss
+Place the stop beyond the most recent swing that defines the breakout or retest, such as the retest low for a long. On CL each tick is worth $10, so a 20 tick stop risks twenty times that amount per contract before slippage. Structure stops are tightest when the retest is clean and become arbitrary when swings are messy, which is itself a grade downgrade.
+
+## ORB Breakout Candle Extreme Stop ES | breakout candle stop candle high low invalidation es stop loss
+Place the stop beyond the opposite extreme of the breakout candle so a full candle reversal ends the trade. On ES each tick is worth $12.50, so a 20 tick stop risks twenty times that amount per contract before slippage. This stop suits displacement entries and is usually too tight for slow, overlapping breakout candles.
+
+## ORB Breakout Candle Extreme Stop NQ | breakout candle stop candle high low invalidation nq stop loss
+Place the stop beyond the opposite extreme of the breakout candle so a full candle reversal ends the trade. On NQ each tick is worth $5, so a 20 tick stop risks twenty times that amount per contract before slippage. This stop suits displacement entries and is usually too tight for slow, overlapping breakout candles.
+
+## ORB Breakout Candle Extreme Stop GC | breakout candle stop candle high low invalidation gc stop loss
+Place the stop beyond the opposite extreme of the breakout candle so a full candle reversal ends the trade. On GC each tick is worth $10, so a 20 tick stop risks twenty times that amount per contract before slippage. This stop suits displacement entries and is usually too tight for slow, overlapping breakout candles.
+
+## ORB Breakout Candle Extreme Stop CL | breakout candle stop candle high low invalidation cl stop loss
+Place the stop beyond the opposite extreme of the breakout candle so a full candle reversal ends the trade. On CL each tick is worth $10, so a 20 tick stop risks twenty times that amount per contract before slippage. This stop suits displacement entries and is usually too tight for slow, overlapping breakout candles.
+
+## ORB Fixed Tick Stop With Risk Cap ES | fixed tick stop maximum dollar risk cap es stop loss
+A fixed tick stop is allowed only when tick distance multiplied by tick value and contracts stays under the maximum dollar risk cap. On ES each tick is worth $12.50, so a 20 tick stop risks twenty times that amount per contract before slippage. Fixed tick stops ignore range width and volatility, so they must be validated per instrument and never copied across contracts with different tick values.
+
+## ORB Fixed Tick Stop With Risk Cap NQ | fixed tick stop maximum dollar risk cap nq stop loss
+A fixed tick stop is allowed only when tick distance multiplied by tick value and contracts stays under the maximum dollar risk cap. On NQ each tick is worth $5, so a 20 tick stop risks twenty times that amount per contract before slippage. Fixed tick stops ignore range width and volatility, so they must be validated per instrument and never copied across contracts with different tick values.
+
+## ORB Fixed Tick Stop With Risk Cap GC | fixed tick stop maximum dollar risk cap gc stop loss
+A fixed tick stop is allowed only when tick distance multiplied by tick value and contracts stays under the maximum dollar risk cap. On GC each tick is worth $10, so a 20 tick stop risks twenty times that amount per contract before slippage. Fixed tick stops ignore range width and volatility, so they must be validated per instrument and never copied across contracts with different tick values.
+
+## ORB Fixed Tick Stop With Risk Cap CL | fixed tick stop maximum dollar risk cap cl stop loss
+A fixed tick stop is allowed only when tick distance multiplied by tick value and contracts stays under the maximum dollar risk cap. On CL each tick is worth $10, so a 20 tick stop risks twenty times that amount per contract before slippage. Fixed tick stops ignore range width and volatility, so they must be validated per instrument and never copied across contracts with different tick values.
+
+## ORB Half R Target ES | half r 0.5r target partial profit es target take profit
+A 0.5R target banks half the initial risk distance and suits partial-profit plans rather than full exits. On ES each tick is worth $12.50, so convert the target distance to dollars and compare it with the stop distance before entry. Exiting everything at 0.5R requires a high win rate to overcome costs, so test it as a partial level first.
+
+## ORB Half R Target NQ | half r 0.5r target partial profit nq target take profit
+A 0.5R target banks half the initial risk distance and suits partial-profit plans rather than full exits. On NQ each tick is worth $5, so convert the target distance to dollars and compare it with the stop distance before entry. Exiting everything at 0.5R requires a high win rate to overcome costs, so test it as a partial level first.
+
+## ORB Half R Target GC | half r 0.5r target partial profit gc target take profit
+A 0.5R target banks half the initial risk distance and suits partial-profit plans rather than full exits. On GC each tick is worth $10, so convert the target distance to dollars and compare it with the stop distance before entry. Exiting everything at 0.5R requires a high win rate to overcome costs, so test it as a partial level first.
+
+## ORB Half R Target CL | half r 0.5r target partial profit cl target take profit
+A 0.5R target banks half the initial risk distance and suits partial-profit plans rather than full exits. On CL each tick is worth $10, so convert the target distance to dollars and compare it with the stop distance before entry. Exiting everything at 0.5R requires a high win rate to overcome costs, so test it as a partial level first.
+
+## ORB One R Target ES | one r 1r target risk reward es target take profit
+A 1R target exits at a profit equal to the initial stop distance and is the baseline reward unit for comparing variants. On ES each tick is worth $12.50, so convert the target distance to dollars and compare it with the stop distance before entry. Report results net of commissions and slippage because gross 1R outcomes overstate what the account keeps.
+
+## ORB One R Target NQ | one r 1r target risk reward nq target take profit
+A 1R target exits at a profit equal to the initial stop distance and is the baseline reward unit for comparing variants. On NQ each tick is worth $5, so convert the target distance to dollars and compare it with the stop distance before entry. Report results net of commissions and slippage because gross 1R outcomes overstate what the account keeps.
+
+## ORB One R Target GC | one r 1r target risk reward gc target take profit
+A 1R target exits at a profit equal to the initial stop distance and is the baseline reward unit for comparing variants. On GC each tick is worth $10, so convert the target distance to dollars and compare it with the stop distance before entry. Report results net of commissions and slippage because gross 1R outcomes overstate what the account keeps.
+
+## ORB One R Target CL | one r 1r target risk reward cl target take profit
+A 1R target exits at a profit equal to the initial stop distance and is the baseline reward unit for comparing variants. On CL each tick is worth $10, so convert the target distance to dollars and compare it with the stop distance before entry. Report results net of commissions and slippage because gross 1R outcomes overstate what the account keeps.
+
+## ORB Two R Target ES | two r 2r target runner extension es target take profit
+A 2R target holds for twice the initial risk distance and usually fits measured-move or trend-day continuation plans. On ES each tick is worth $12.50, so convert the target distance to dollars and compare it with the stop distance before entry. Fewer trades reach 2R, so judge it by expectancy across many trades rather than by how satisfying the winners feel.
+
+## ORB Two R Target NQ | two r 2r target runner extension nq target take profit
+A 2R target holds for twice the initial risk distance and usually fits measured-move or trend-day continuation plans. On NQ each tick is worth $5, so convert the target distance to dollars and compare it with the stop distance before entry. Fewer trades reach 2R, so judge it by expectancy across many trades rather than by how satisfying the winners feel.
+
+## ORB Two R Target GC | two r 2r target runner extension gc target take profit
+A 2R target holds for twice the initial risk distance and usually fits measured-move or trend-day continuation plans. On GC each tick is worth $10, so convert the target distance to dollars and compare it with the stop distance before entry. Fewer trades reach 2R, so judge it by expectancy across many trades rather than by how satisfying the winners feel.
+
+## ORB Two R Target CL | two r 2r target runner extension cl target take profit
+A 2R target holds for twice the initial risk distance and usually fits measured-move or trend-day continuation plans. On CL each tick is worth $10, so convert the target distance to dollars and compare it with the stop distance before entry. Fewer trades reach 2R, so judge it by expectancy across many trades rather than by how satisfying the winners feel.
+
+## ORB Measured Move Target ES | measured move target range height projection es target take profit
+The measured-move target projects one full range height beyond the breakout edge. On ES each tick is worth $12.50, so convert the target distance to dollars and compare it with the stop distance before entry. When the measured move lands beyond a major prior day level, consider the nearer level the realistic first target.
+
+## ORB Measured Move Target NQ | measured move target range height projection nq target take profit
+The measured-move target projects one full range height beyond the breakout edge. On NQ each tick is worth $5, so convert the target distance to dollars and compare it with the stop distance before entry. When the measured move lands beyond a major prior day level, consider the nearer level the realistic first target.
+
+## ORB Measured Move Target GC | measured move target range height projection gc target take profit
+The measured-move target projects one full range height beyond the breakout edge. On GC each tick is worth $10, so convert the target distance to dollars and compare it with the stop distance before entry. When the measured move lands beyond a major prior day level, consider the nearer level the realistic first target.
+
+## ORB Measured Move Target CL | measured move target range height projection cl target take profit
+The measured-move target projects one full range height beyond the breakout edge. On CL each tick is worth $10, so convert the target distance to dollars and compare it with the stop distance before entry. When the measured move lands beyond a major prior day level, consider the nearer level the realistic first target.
+
+## ORB Prior Day High Low Target ES | prior day high low target liquidity level es target take profit
+Prior day high is the first major target for long breaks below it, and prior day low is the mirror target for shorts. On ES each tick is worth $12.50, so convert the target distance to dollars and compare it with the stop distance before entry. Acceptance beyond the prior day level can extend the target, while rejection there is a reason to take partials or tighten the stop.
+
+## ORB Prior Day High Low Target NQ | prior day high low target liquidity level nq target take profit
+Prior day high is the first major target for long breaks below it, and prior day low is the mirror target for shorts. On NQ each tick is worth $5, so convert the target distance to dollars and compare it with the stop distance before entry. Acceptance beyond the prior day level can extend the target, while rejection there is a reason to take partials or tighten the stop.
+
+## ORB Prior Day High Low Target GC | prior day high low target liquidity level gc target take profit
+Prior day high is the first major target for long breaks below it, and prior day low is the mirror target for shorts. On GC each tick is worth $10, so convert the target distance to dollars and compare it with the stop distance before entry. Acceptance beyond the prior day level can extend the target, while rejection there is a reason to take partials or tighten the stop.
+
+## ORB Prior Day High Low Target CL | prior day high low target liquidity level cl target take profit
+Prior day high is the first major target for long breaks below it, and prior day low is the mirror target for shorts. On CL each tick is worth $10, so convert the target distance to dollars and compare it with the stop distance before entry. Acceptance beyond the prior day level can extend the target, while rejection there is a reason to take partials or tighten the stop.
+
+## ORB Liquidity Pool Target ES | liquidity target equal highs equal lows stop pool es target take profit
+Equal highs, equal lows, and obvious swing extremes mark liquidity pools that price may probe before reversing. On ES each tick is worth $12.50, so convert the target distance to dollars and compare it with the stop distance before entry. Treat the liquidity pool as a place to reduce risk, not as proof price must reach it or reverse there.
+
+## ORB Liquidity Pool Target NQ | liquidity target equal highs equal lows stop pool nq target take profit
+Equal highs, equal lows, and obvious swing extremes mark liquidity pools that price may probe before reversing. On NQ each tick is worth $5, so convert the target distance to dollars and compare it with the stop distance before entry. Treat the liquidity pool as a place to reduce risk, not as proof price must reach it or reverse there.
+
+## ORB Liquidity Pool Target GC | liquidity target equal highs equal lows stop pool gc target take profit
+Equal highs, equal lows, and obvious swing extremes mark liquidity pools that price may probe before reversing. On GC each tick is worth $10, so convert the target distance to dollars and compare it with the stop distance before entry. Treat the liquidity pool as a place to reduce risk, not as proof price must reach it or reverse there.
+
+## ORB Liquidity Pool Target CL | liquidity target equal highs equal lows stop pool cl target take profit
+Equal highs, equal lows, and obvious swing extremes mark liquidity pools that price may probe before reversing. On CL each tick is worth $10, so convert the target distance to dollars and compare it with the stop distance before entry. Treat the liquidity pool as a place to reduce risk, not as proof price must reach it or reverse there.
+
+## ORB Partial At One R Then Runner Conservative | partial profit one r runner breakeven conservative partials management
+Exit a fixed fraction at 1R and let the remainder run toward the measured move or 2R with the stop moved per the written rule. The conservative version scales one half of the position at the first management level and leaves the rest under the original invalidation rule. Define fractions before entry because changing them mid-trade destroys the comparability of journal results.
+
+## ORB Partial At One R Then Runner Aggressive | partial profit one r runner breakeven aggressive partials management
+Exit a fixed fraction at 1R and let the remainder run toward the measured move or 2R with the stop moved per the written rule. The aggressive version scales one third of the position at the first management level and leaves the rest under the original invalidation rule. Define fractions before entry because changing them mid-trade destroys the comparability of journal results.
+
+## ORB Partial At Measured Move Half Conservative | partial half measured move scale out conservative partials management
+Exit a fixed fraction halfway to the measured move so a stall at equilibrium still banks part of the move. The conservative version scales one half of the position at the first management level and leaves the rest under the original invalidation rule. Define fractions before entry because changing them mid-trade destroys the comparability of journal results.
+
+## ORB Partial At Measured Move Half Aggressive | partial half measured move scale out aggressive partials management
+Exit a fixed fraction halfway to the measured move so a stall at equilibrium still banks part of the move. The aggressive version scales one third of the position at the first management level and leaves the rest under the original invalidation rule. Define fractions before entry because changing them mid-trade destroys the comparability of journal results.
+
+## ORB Breakeven After One R Rule Conservative | move stop breakeven after one r conservative partials management
+Move the stop to entry only after price reaches 1R, accepting that some eventual winners will scratch at breakeven. The conservative version scales one half of the position at the first management level and leaves the rest under the original invalidation rule. Define fractions before entry because changing them mid-trade destroys the comparability of journal results.
+
+## ORB Breakeven After One R Rule Aggressive | move stop breakeven after one r aggressive partials management
+Move the stop to entry only after price reaches 1R, accepting that some eventual winners will scratch at breakeven. The aggressive version scales one third of the position at the first management level and leaves the rest under the original invalidation rule. Define fractions before entry because changing them mid-trade destroys the comparability of journal results.
+
+## ORB Breakeven After Retest Hold Rule Conservative | breakeven after retest hold confirmation conservative partials management
+Move the stop to entry after a successful retest hold creates a higher low for longs or a lower high for shorts. The conservative version scales one half of the position at the first management level and leaves the rest under the original invalidation rule. Define fractions before entry because changing them mid-trade destroys the comparability of journal results.
+
+## ORB Breakeven After Retest Hold Rule Aggressive | breakeven after retest hold confirmation aggressive partials management
+Move the stop to entry after a successful retest hold creates a higher low for longs or a lower high for shorts. The aggressive version scales one third of the position at the first management level and leaves the rest under the original invalidation rule. Define fractions before entry because changing them mid-trade destroys the comparability of journal results.
+
+## ORB No Breakeven Structure Trail Rule Conservative | no breakeven trail structure swing stop conservative partials management
+Keep trailing behind structure swings instead of forcing breakeven, accepting give-back in exchange for staying in trend moves. The conservative version scales one half of the position at the first management level and leaves the rest under the original invalidation rule. Define fractions before entry because changing them mid-trade destroys the comparability of journal results.
+
+## ORB No Breakeven Structure Trail Rule Aggressive | no breakeven trail structure swing stop aggressive partials management
+Keep trailing behind structure swings instead of forcing breakeven, accepting give-back in exchange for staying in trend moves. The aggressive version scales one third of the position at the first management level and leaves the rest under the original invalidation rule. Define fractions before entry because changing them mid-trade destroys the comparability of journal results.
+
+## ORB Scale Out Thirds Rule Conservative | scale out thirds partial exits ladder conservative partials management
+Exit in thirds at three pre-set levels so the plan is mechanical and not renegotiated candle by candle. The conservative version scales one half of the position at the first management level and leaves the rest under the original invalidation rule. Define fractions before entry because changing them mid-trade destroys the comparability of journal results.
+
+## ORB Scale Out Thirds Rule Aggressive | scale out thirds partial exits ladder aggressive partials management
+Exit in thirds at three pre-set levels so the plan is mechanical and not renegotiated candle by candle. The aggressive version scales one third of the position at the first management level and leaves the rest under the original invalidation rule. Define fractions before entry because changing them mid-trade destroys the comparability of journal results.
+
+## ORB All Out At Target Rule Conservative | all out single target no partials conservative partials management
+Exit the full position at one target to keep statistics clean and execution simple, especially while validating a new variant. The conservative version scales one half of the position at the first management level and leaves the rest under the original invalidation rule. Define fractions before entry because changing them mid-trade destroys the comparability of journal results.
+
+## ORB All Out At Target Rule Aggressive | all out single target no partials aggressive partials management
+Exit the full position at one target to keep statistics clean and execution simple, especially while validating a new variant. The aggressive version scales one third of the position at the first management level and leaves the rest under the original invalidation rule. Define fractions before entry because changing them mid-trade destroys the comparability of journal results.
+
+## ORB Partial Before Prior Day Level Rule Conservative | partial before prior day high low level conservative partials management
+Take a partial just before prior day high or low because rejection at that level is a common failure point. The conservative version scales one half of the position at the first management level and leaves the rest under the original invalidation rule. Define fractions before entry because changing them mid-trade destroys the comparability of journal results.
+
+## ORB Partial Before Prior Day Level Rule Aggressive | partial before prior day high low level aggressive partials management
+Take a partial just before prior day high or low because rejection at that level is a common failure point. The aggressive version scales one third of the position at the first management level and leaves the rest under the original invalidation rule. Define fractions before entry because changing them mid-trade destroys the comparability of journal results.
+
+## ORB Grade A+ Long 15m Checklist | grade a+ long checklist setup quality 15m
+A grade A+ long 15m ORB requires range width inside the tested ATR band, breakout with displacement and relative volume confirmation, VWAP and EMA alignment in the trade direction, clean space to the measured move, and no news window conflict. Full planned size is permitted within the daily risk cap, and the trade still exits on invalidation without negotiation. Grade the setup before entry and record the grade in the journal even when the trade is skipped.
+
+## ORB Grade A+ Long 30m Checklist | grade a+ long checklist setup quality 30m
+A grade A+ long 30m ORB requires range width inside the tested ATR band, breakout with displacement and relative volume confirmation, VWAP and EMA alignment in the trade direction, clean space to the measured move, and no news window conflict. Full planned size is permitted within the daily risk cap, and the trade still exits on invalidation without negotiation. Grade the setup before entry and record the grade in the journal even when the trade is skipped.
+
+## ORB Grade A+ Short 15m Checklist | grade a+ short checklist setup quality 15m
+A grade A+ short 15m ORB requires range width inside the tested ATR band, breakout with displacement and relative volume confirmation, VWAP and EMA alignment in the trade direction, clean space to the measured move, and no news window conflict. Full planned size is permitted within the daily risk cap, and the trade still exits on invalidation without negotiation. Grade the setup before entry and record the grade in the journal even when the trade is skipped.
+
+## ORB Grade A+ Short 30m Checklist | grade a+ short checklist setup quality 30m
+A grade A+ short 30m ORB requires range width inside the tested ATR band, breakout with displacement and relative volume confirmation, VWAP and EMA alignment in the trade direction, clean space to the measured move, and no news window conflict. Full planned size is permitted within the daily risk cap, and the trade still exits on invalidation without negotiation. Grade the setup before entry and record the grade in the journal even when the trade is skipped.
+
+## ORB Grade A Long 15m Checklist | grade a long checklist setup quality 15m
+A grade A long 15m ORB requires most filters aligned with one minor flaw such as average volume or a nearby prior day level that still leaves at least 1R of clean space. Planned size is permitted, with partials taken at the first written level rather than holding for extension by default. Grade the setup before entry and record the grade in the journal even when the trade is skipped.
+
+## ORB Grade A Long 30m Checklist | grade a long checklist setup quality 30m
+A grade A long 30m ORB requires most filters aligned with one minor flaw such as average volume or a nearby prior day level that still leaves at least 1R of clean space. Planned size is permitted, with partials taken at the first written level rather than holding for extension by default. Grade the setup before entry and record the grade in the journal even when the trade is skipped.
+
+## ORB Grade A Short 15m Checklist | grade a short checklist setup quality 15m
+A grade A short 15m ORB requires most filters aligned with one minor flaw such as average volume or a nearby prior day level that still leaves at least 1R of clean space. Planned size is permitted, with partials taken at the first written level rather than holding for extension by default. Grade the setup before entry and record the grade in the journal even when the trade is skipped.
+
+## ORB Grade A Short 30m Checklist | grade a short checklist setup quality 30m
+A grade A short 30m ORB requires most filters aligned with one minor flaw such as average volume or a nearby prior day level that still leaves at least 1R of clean space. Planned size is permitted, with partials taken at the first written level rather than holding for extension by default. Grade the setup before entry and record the grade in the journal even when the trade is skipped.
+
+## ORB Grade B Long 15m Checklist | grade b long checklist setup quality 15m
+A grade B long 15m ORB requires mixed filters, such as VWAP agreement but EMA disagreement, a wide range, or a target partially blocked by prior day high or low. Reduce size or require a retest entry, because the checklist flaws must be paid for with either smaller risk or better location. Grade the setup before entry and record the grade in the journal even when the trade is skipped.
+
+## ORB Grade B Long 30m Checklist | grade b long checklist setup quality 30m
+A grade B long 30m ORB requires mixed filters, such as VWAP agreement but EMA disagreement, a wide range, or a target partially blocked by prior day high or low. Reduce size or require a retest entry, because the checklist flaws must be paid for with either smaller risk or better location. Grade the setup before entry and record the grade in the journal even when the trade is skipped.
+
+## ORB Grade B Short 15m Checklist | grade b short checklist setup quality 15m
+A grade B short 15m ORB requires mixed filters, such as VWAP agreement but EMA disagreement, a wide range, or a target partially blocked by prior day high or low. Reduce size or require a retest entry, because the checklist flaws must be paid for with either smaller risk or better location. Grade the setup before entry and record the grade in the journal even when the trade is skipped.
+
+## ORB Grade B Short 30m Checklist | grade b short checklist setup quality 30m
+A grade B short 30m ORB requires mixed filters, such as VWAP agreement but EMA disagreement, a wide range, or a target partially blocked by prior day high or low. Reduce size or require a retest entry, because the checklist flaws must be paid for with either smaller risk or better location. Grade the setup before entry and record the grade in the journal even when the trade is skipped.
+
+## ORB Grade C Long 15m Checklist | grade c long checklist setup quality 15m
+A grade C long 15m ORB requires counter-trend break, poor location into a major level, failed volume and VWAP filters, news conflict, or range width outside the tested band. Skip the trade or paper log it only, since a C grade documents what not to take rather than a smaller version of a good trade. Grade the setup before entry and record the grade in the journal even when the trade is skipped.
+
+## ORB Grade C Long 30m Checklist | grade c long checklist setup quality 30m
+A grade C long 30m ORB requires counter-trend break, poor location into a major level, failed volume and VWAP filters, news conflict, or range width outside the tested band. Skip the trade or paper log it only, since a C grade documents what not to take rather than a smaller version of a good trade. Grade the setup before entry and record the grade in the journal even when the trade is skipped.
+
+## ORB Grade C Short 15m Checklist | grade c short checklist setup quality 15m
+A grade C short 15m ORB requires counter-trend break, poor location into a major level, failed volume and VWAP filters, news conflict, or range width outside the tested band. Skip the trade or paper log it only, since a C grade documents what not to take rather than a smaller version of a good trade. Grade the setup before entry and record the grade in the journal even when the trade is skipped.
+
+## ORB Grade C Short 30m Checklist | grade c short checklist setup quality 30m
+A grade C short 30m ORB requires counter-trend break, poor location into a major level, failed volume and VWAP filters, news conflict, or range width outside the tested band. Skip the trade or paper log it only, since a C grade documents what not to take rather than a smaller version of a good trade. Grade the setup before entry and record the grade in the journal even when the trade is skipped.
+
+## Acceptance Back Inside Range Invalidation | acceptance back inside range invalidation exit
+A close back inside the range followed by a hold inside ends the breakout thesis. Exit per plan rather than waiting for the midpoint when acceptance is clear, and log the failure as a failed break.
+
+## Midpoint Loss Invalidation | midpoint loss fifty percent invalidation
+Losing the midpoint after a breakout entry shows equilibrium has flipped against the trade. This is the standard invalidation for midpoint-stop variants and a downgrade signal for wider-stop variants.
+
+## Opposite Edge Break Invalidation | opposite edge break full range flip invalidation
+A break of the opposite range edge means the original direction is fully wrong. Never flip immediately into the opposite direction unless the fade or second-break rule independently qualifies.
+
+## VWAP Reclaim Against Position Invalidation | vwap reclaim against position invalidation
+When price reclaims VWAP against the position and holds there, session value has shifted away from the breakout. Use VWAP invalidation only if it was written before entry, not as a panic exit invented mid-trade.
+
+## EMA Flip Invalidation | ema flip nine twenty cross invalidation
+A 9 and 20 EMA flip against the position on the trigger timeframe signals short-term trend failure. EMA invalidation lags price, so pair it with a hard structure stop rather than using it alone.
+
+## No Follow Through Time Invalidation | no follow through time stop stale trade invalidation
+No new extreme within the pre-set candle count after entry means the breakout lacks urgency. Exit or reduce per the time-stop rule and record time in trade for every ORB attempt.
+
+## Volume Climax Rejection Invalidation | volume climax rejection exhaustion invalidation
+A climax volume candle that rejects a liquidity level and closes back toward the range warns of exhaustion. Take partials or exit per plan instead of assuming climax volume always means continuation.
+
+## News Release Invalidation | news release invalidation headline exit rule
+A high-impact release during the trade changes the volatility regime the setup was graded under. Follow the pre-written news rule, which may be exit before the release or hold only at reduced size.
+
+## Spread Blowout Invalidation | spread blowout liquidity invalidation exit
+A spread that widens far beyond normal makes stops and targets unreliable at quoted prices. Reduce or exit when execution quality collapses, and log actual fill slippage against the trigger price.
+
+## Retest Failure Invalidation | retest failure edge loss invalidation
+A retest that closes through the broken edge and accepts inside the range invalidates the continuation entry. The failed retest can become a fade candidate only under the separate failed-breakout rule set.
+
+## Higher Timeframe Level Rejection Invalidation | higher timeframe rejection prior day level invalidation
+Rejection at prior day high, prior day low, or a weekly level can end an otherwise valid range break. Bank partials at the level and let the written stop decide the remainder.
+
+## Daily Loss Limit Invalidation | daily loss limit stop trading invalidation
+Reaching the daily loss limit invalidates all further ORB attempts for the session regardless of setup grade. The limit is a risk rule, not a suggestion, and overriding it converts a strategy test into gambling.
+
+## Attempt Limit Invalidation | attempt limit max trades invalidation
+Exhausting the maximum attempts ends ORB trading for the session even if a later break looks clean. Log the skipped later break for research without taking it, so discipline and data both survive.
+
+## Data Feed Gap Invalidation | data gap feed error invalidation bad data
+Missing candles, timestamp errors, or a frozen feed make range levels untrustworthy. Stand down until data integrity is restored and mark the session unusable for backtest statistics.
+
+## ORB Evidence Strength Mixed Research | evidence research mixed opening range breakout studies
+Published and practitioner evidence for opening range breakouts is mixed, with results sensitive to instrument, period, filters, and cost assumptions. Label ORB evidence strength as mixed and never quote a universal win rate for the pattern. Evidence strength label: mixed and variant-specific, not proven.
+
+## ORB No Guaranteed Win Rate | no guaranteed win rate expectancy honesty
+No ORB variant carries a guaranteed win rate, and any claimed rate without sample size, period, and costs is marketing rather than evidence. Require trade count, date range, instrument, slippage, and commissions before believing any performance claim. Evidence strength label: mixed and variant-specific, not proven.
+
+## ORB Costs Slippage Drag | costs slippage commissions drag breakout fills
+Breakout entries cross the spread and can slip during fast opening moves, so gross backtest results overstate live expectancy. Charge at least one tick of slippage per side in tests and compare against actual fills once paper trading. Evidence strength label: mixed and variant-specific, not proven.
+
+## ORB Survivorship And Selection Bias | survivorship selection bias backtest honesty
+ORB studies that only report surviving variants or favorable years overstate the edge available to a trader choosing rules in advance. Pre-register the variant and report all tested variants, including the failures. Evidence strength label: mixed and variant-specific, not proven.
+
+## ORB Regime Dependence Evidence | regime dependence trend volatility evidence
+Breakout follow-through depends on volatility and trend regime, so a variant tuned in a trending sample may fail in rotation. Split results by ATR regime and trend alignment instead of reporting one pooled number. Evidence strength label: mixed and variant-specific, not proven.
+
+## ORB Sample Size Requirement | sample size statistical significance trades needed
+A few dozen ORB trades cannot separate edge from luck, especially when filters shrink the sample further. Treat small-sample results as hypotheses and keep collecting out-of-sample trades before increasing size. Evidence strength label: mixed and variant-specific, not proven.
+
+## ORB In Sample Overfitting Warning | overfitting in sample curve fitting warning
+Optimizing range length, filters, stops, and targets on the same data inflates backtest performance. Reserve untouched out-of-sample data and prefer parameter plateaus over single best settings. Evidence strength label: mixed and variant-specific, not proven.
+
+## ORB Walk Forward Validation | walk forward validation out of sample testing
+Walk-forward testing re-optimizes on rolling windows and evaluates on the next unseen window to imitate live adaptation. A variant that only works with full-sample hindsight parameters has not demonstrated a tradable edge. Evidence strength label: mixed and variant-specific, not proven.
+
+## ORB Paper Trading Evidence Gap | paper trading live fills evidence gap
+Paper fills ignore queue position, partial fills, and emotional execution errors that affect live ORB trading. Compare paper results with small-size live fills before trusting either number. Evidence strength label: mixed and variant-specific, not proven.
+
+## ORB Prop Firm Rule Interaction | prop firm rules drawdown consistency opening range
+Prop firm drawdown, consistency, and news rules can make a statistically fine ORB variant unusable on a funded account. Check the firm rulebook for automation, news, and holding restrictions before deploying any variant. Evidence strength label: mixed and variant-specific, not proven.
+
+## ORB Automation Ban Awareness | automation ban manual execution prop firm rules
+Some firms prohibit automated trading, so an ORB system may need to remain decision support with manual execution. Verify current firm rules directly because policies change and violations can forfeit payouts. Evidence strength label: mixed and variant-specific, not proven.
+
+## ORB Honest Reporting Standard | honest reporting expectancy drawdown evidence standard
+Honest ORB reporting shows expectancy, win rate, average win and loss, maximum drawdown, trade count, and costs together. Any report missing drawdown or costs is incomplete for decision-making. Evidence strength label: mixed and variant-specific, not proven.
+
+## Chasing Extended Break Failure | chasing extended breakout late entry failure
+Entering far beyond the range edge after displacement leaves a wide stop and poor reward to the first target. Require a retest or skip when entry distance from the edge exceeds the tested limit.
+
+## Stop Run Wick Failure | stop run wick liquidity grab false break failure
+Price probes beyond the edge, triggers touch entries and stops, then reverses inside the range. Close confirmation or retest entries reduce this failure at the cost of later fills.
+
+## Range Too Wide Exhaustion Failure | wide range exhaustion no room target failure
+A very wide opening range may already contain the day move, leaving breakout entries buying the end of it. Apply the ATR range-size filter and demand measured-move space beyond major levels.
+
+## Range Too Narrow Noise Failure | narrow range noise whipsaw failure
+A tiny range breaks on ordinary noise and flips repeatedly before real direction emerges. Require displacement and volume confirmation or use a longer range window.
+
+## Counter Trend Break Failure | counter trend breakout fade failure
+Breaks against EMA and VWAP alignment often stall at the first opposing level. Grade counter-trend breaks lower and require retest location before risking capital.
+
+## News Spike False Break Failure | news spike false breakout headline failure
+A headline spike can break the range violently and reverse once the release is digested. Apply the news window rule and separate news-day statistics from quiet-day statistics.
+
+## Midday Drift Entry Failure | midday drift low volume entry failure
+Late entries during midday rotation lack opening participation and drift back to value. Enforce the time-of-day cutoff for first-break entries.
+
+## Averaging Down Failure | averaging down adding to loser failure
+Adding to a failed breakout converts a defined-risk trade into an undefined range bet. Adds are allowed only under a pre-written scale-in rule with total risk still capped.
+
+## Moving Stop Wider Failure | moving stop wider risk creep failure
+Widening the stop after entry breaks the risk unit that position size was based on. Stops may tighten per plan but never widen beyond the original invalidation.
+
+## Revenge Second Attempt Failure | revenge trading second attempt failure
+A second attempt taken to recover the first loss usually ignores grade and attempt limits. The second setup must independently qualify and total daily risk must still allow it.
+
+## Ignoring Prior Day Level Failure | ignoring prior day high low level failure
+Long breaks directly into prior day high without acceptance repeatedly stall at supply. Take partials before the level or require acceptance beyond it.
+
+## Overtrading Both Sides Failure | overtrading both sides whipsaw failure
+Trading every break in both directions during a rotational day pays spread and slippage to the range. Cap attempts and require grade improvement before flipping direction.
+
+## Oversized Micro To Mini Jump Failure | position size jump micro mini oversize failure
+Jumping from micros to minis multiplies tick value, such as MES at $1.25 to ES at $12.50 per tick. Recalculate dollar risk from tick value every time contract type changes.
+
+## Slippage Underestimate Failure | slippage underestimate fill quality failure
+Fast opening breaks fill worse than the trigger price, quietly erasing small edges. Log trigger versus fill on every trade and feed the real number back into backtests.
+
+## Filter Stacking Overfit Failure | filter stacking overfitting too many filters failure
+Stacking many filters can leave a tiny, overfit sample that looks perfect and generalizes poorly. Add one filter at a time and watch trade count as closely as expectancy.
+
+## Journal Skipping Failure | journal skipping no records failure
+Unlogged trades cannot be split by grade, filter, weekday, or variant, so improvement becomes guesswork. Log skipped C-grade setups too, because avoided trades are evidence about the checklist.
+
+## Holding Through Release Failure | holding through news release failure
+Holding a morning breakout through a major release exposes the trade to a volatility regime it was not sized for. Decide the release plan before entry and honor it.
+
+## Weekend Hold Drift Failure | weekend hold gap risk failure
+A Friday ORB position held over the weekend takes gap risk unrelated to the opening range thesis. Close or explicitly re-underwrite the position as a swing trade with weekend size.
+
+## ORB Journal Core Fields | journal fields date instrument range levels entry stop target
+Record date, instrument, range length, range high, low, and midpoint, entry trigger type, entry price, stop, target, and contract count. These core fields make every later split by variant, grade, or instrument possible.
+
+## ORB Journal Context Fields | journal context gap overnight prior day news fields
+Record gap size and direction, overnight high and low, prior day high and low, scheduled news, and weekday. Context fields prevent crediting the pattern for moves driven by releases or gap location.
+
+## ORB Journal Filter Readings | journal filter readings vwap ema rsi volume atr
+Record relative volume, EMA alignment, RSI, VWAP side and slope, ATR, and range height as an ATR fraction at entry. Filter readings must be captured at entry time, not reconstructed from memory after the outcome is known.
+
+## ORB Journal Grade And Checklist | journal grade checklist a plus a b c fields
+Record the pre-entry grade and which checklist items passed or failed for every taken and skipped setup. Grade-versus-outcome splits show whether the checklist actually sorts trade quality.
+
+## ORB Journal Execution Quality Fields | journal execution slippage fill trigger spread fields
+Record trigger price, fill price, slippage in ticks, spread at entry, and any partial fill or rejection. Execution fields convert backtest assumptions into measured live costs.
+
+## ORB Journal Management Fields | journal management partials breakeven trail fields
+Record partial exits, breakeven moves, trailing stop changes, time stop actions, and the rule that authorized each change. Management fields separate entry edge from exit-rule effects in review.
+
+## ORB Journal Outcome Fields | journal outcome r multiple mae mfe fields
+Record profit or loss in dollars and R multiples, maximum adverse excursion, maximum favorable excursion, and time in trade. MAE and MFE show whether stops and targets fit the actual path price took.
+
+## ORB Journal Invalidation Reason Field | journal invalidation reason exit reason field
+Record the exact exit reason using fixed categories such as stop, target, midpoint loss, time stop, news rule, or manual override. Manual overrides must be labeled honestly because they contaminate variant statistics.
+
+## ORB Journal Screenshot And Replay Field | journal screenshot chart replay review field
+Save a chart image or replay timestamp showing the range, entry, stop, and target at decision time. Images taken after the move teach hindsight, so capture the decision state before the outcome.
+
+## ORB Journal Emotional State Field | journal emotional state discipline revenge field
+Record a brief state note such as calm, rushed, revenge, or fear of missing out before entry. State-versus-outcome review exposes process leaks that pure price statistics hide.
+
+## ORB Journal Skipped Setup Log | journal skipped setups c grade log field
+Log skipped setups with grade, reason, and what price did afterward without counting them as trades. Skipped-setup data tests whether filters avoid losses or merely avoid winners.
+
+## ORB Journal Weekly Review Fields | journal weekly review expectancy drawdown fields
+Summarize weekly expectancy, win rate, average R, maximum drawdown, attempts, and rule violations by variant. Review decisions, such as filter changes, must cite this summary rather than the most recent trade.
+
+## Backtest Range Length Parameter | backtest parameter range length five fifteen thirty
+Test 5, 15, and 30 minute ranges as separate variants on identical data and cost assumptions. Prefer a parameter plateau where neighboring lengths also work over a single isolated best length.
+
+## Backtest Entry Trigger Parameter | backtest parameter entry trigger close touch retest
+Compare touch, close-confirmation, retest, and second-break triggers with fills modeled at realistic prices. Close and retest triggers must not be credited with range-edge fills they could not have received.
+
+## Backtest Stop Placement Parameter | backtest parameter stop placement midpoint opposite atr
+Compare opposite-edge, midpoint, ATR-fraction, and structure stops while holding target rules constant. Report how stop choice changes win rate, average loss, and drawdown together.
+
+## Backtest Target Parameter | backtest parameter target half r one r two r measured move
+Compare 0.5R, 1R, 2R, measured-move, and prior-day-level targets under the same entries and stops. A target that wins gross but loses after slippage and commissions is not a viable setting.
+
+## Backtest Slippage Commission Assumptions | backtest slippage commission cost assumptions ticks
+Charge commissions per contract and test slippage at zero, one, and two ticks per side as sensitivity cases. If the edge only exists at zero slippage, label the variant not tradable as tested.
+
+## Backtest Filter Threshold Sweep | backtest filter threshold sweep relative volume atr band
+Sweep one filter threshold at a time, such as relative volume or ATR range band, and record trade count at each setting. Reject thresholds that improve expectancy only by shrinking the sample to a handful of trades.
+
+## Backtest Weekday Split Parameter | backtest weekday split monday friday session
+Split results by weekday and by news-day status before adopting any session rule. Weekday effects need out-of-sample confirmation because five buckets invite false discoveries.
+
+## Backtest Long Short Split Parameter | backtest long short split direction asymmetry
+Report long and short variants separately across gap direction and trend alignment. Combined results can hide a one-direction regime bet inside an apparently balanced strategy.
+
+## Backtest Instrument Transfer Test | backtest instrument transfer es nq gc cl generalization
+Test the frozen rule set across ES, NQ, GC, RTY, YM, and CL without re-tuning per instrument. Transfer failure is information about regime specificity, not an invitation to curve fit each contract.
+
+## Backtest Gap Bucket Parameter | backtest gap bucket size direction parameter
+Bucket trades by gap size and direction to see where continuation or fade behavior concentrates. Gap buckets must be defined before looking at outcomes to avoid cherry-picked boundaries.
+
+## Backtest News Exclusion Parameter | backtest news exclusion cpi fomc nfp inventory
+Compare results with high-impact news windows excluded, included, and traded as a separate variant. News handling is part of the strategy definition, not a post hoc excuse for losing days.
+
+## Backtest Time Cutoff Parameter | backtest time cutoff entry deadline parameter
+Test first-break entry cutoffs such as 10:30 AM ET and 11:00 AM ET against no cutoff. Late breaks pooled with opening breaks contaminate both samples.
+
+## Backtest Partial Breakeven Parameter | backtest partials breakeven management parameter
+Compare all-out exits against partial and breakeven rules using identical entries and initial stops. Management rules change the R distribution, so compare expectancy and drawdown rather than win rate alone.
+
+## Backtest Maximum Attempts Parameter | backtest maximum attempts one two trades parameter
+Compare one-attempt and two-attempt daily rules including the failed-break fade as a possible second attempt. Count total daily risk across attempts so the two-attempt version is not secretly risking double.
+
+## Backtest Out Of Sample Protocol | backtest out of sample walk forward protocol holdout
+Freeze rules on the training window, then evaluate once on untouched out-of-sample data before any live size decision. Repeatedly peeking at the holdout converts it into training data and voids the test.

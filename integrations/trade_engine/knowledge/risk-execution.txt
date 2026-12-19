@@ -1,0 +1,899 @@
+## ES Tick Value and Point Value | ES E-mini S&P 500 tick point contract multiplier spoken es tick value
+E-mini S&P 500 (ES) has a minimum tick of 0.25 and each tick is worth $12.50 per contract, while a full 1.00 point move is worth $50 per contract. Profit or loss equals contracts x ticks moved x $12.50, before commissions, fees, and slippage.
+
+## ES Position Sizing Formula | ES size contracts risk stop ticks formula how many contracts
+Contracts for ES equal floor(risk budget / (stop distance in ticks x $12.50)), always rounding down so planned risk is not exceeded. If the result is zero, the stop is too wide for that budget on ES; skip the trade or use a smaller contract instead of rounding up.
+
+## ES Sizing Worked Example | ES example 300 dollar risk 16 tick stop contracts
+With a $300 risk budget and a 16-tick stop on ES, risk per contract is 16 x $12.50 = $200, so size is floor(300 / 200) = 1 contract(s). Planned risk is therefore $200, and the unused $100 stays unused rather than justifying an extra contract.
+
+## ES Two-R Target Math | ES target 2R reward risk breakeven win rate ticks
+Against a 16-tick stop on ES, a 2R target sits 32 ticks away and pays $400 per contract before costs, versus $200 risked. At exactly 2R the breakeven win rate is 1 / (1 + 2) = 33.3% before costs, so commissions and slippage push the required win rate above 33.3%.
+
+## ES Slippage Cost in Sizing | ES slippage one tick both sides effective risk commission
+One tick of slippage on entry and one on exit costs 2 x $12.50 = $25 per ES contract, or $250 across 10 contracts. For honest sizing use effective risk per contract = (stop ticks + expected slippage ticks) x $12.50 + round-trip commission, then divide the risk budget by that figure.
+
+## MES Tick Value and Point Value | MES Micro E-mini S&P 500 tick point contract multiplier spoken mes tick value
+Micro E-mini S&P 500 (MES) has a minimum tick of 0.25 and each tick is worth $1.25 per contract, while a full 1.00 point move is worth $5 per contract. Profit or loss equals contracts x ticks moved x $1.25, before commissions, fees, and slippage.
+
+## MES Position Sizing Formula | MES size contracts risk stop ticks formula how many contracts
+Contracts for MES equal floor(risk budget / (stop distance in ticks x $1.25)), always rounding down so planned risk is not exceeded. If the result is zero, the stop is too wide for that budget on MES; skip the trade or use a smaller contract instead of rounding up.
+
+## MES Sizing Worked Example | MES example 150 dollar risk 16 tick stop contracts
+With a $150 risk budget and a 16-tick stop on MES, risk per contract is 16 x $1.25 = $20, so size is floor(150 / 20) = 7 contract(s). Planned risk is therefore $140, and the unused $10 stays unused rather than justifying an extra contract.
+
+## MES Two-R Target Math | MES target 2R reward risk breakeven win rate ticks
+Against a 16-tick stop on MES, a 2R target sits 32 ticks away and pays $40 per contract before costs, versus $20 risked. At exactly 2R the breakeven win rate is 1 / (1 + 2) = 33.3% before costs, so commissions and slippage push the required win rate above 33.3%.
+
+## MES Slippage Cost in Sizing | MES slippage one tick both sides effective risk commission
+One tick of slippage on entry and one on exit costs 2 x $1.25 = $2.50 per MES contract, or $25 across 10 contracts. For honest sizing use effective risk per contract = (stop ticks + expected slippage ticks) x $1.25 + round-trip commission, then divide the risk budget by that figure.
+
+## NQ Tick Value and Point Value | NQ E-mini Nasdaq-100 tick point contract multiplier spoken nq tick value
+E-mini Nasdaq-100 (NQ) has a minimum tick of 0.25 and each tick is worth $5 per contract, while a full 1.00 point move is worth $20 per contract. Profit or loss equals contracts x ticks moved x $5, before commissions, fees, and slippage.
+
+## NQ Position Sizing Formula | NQ size contracts risk stop ticks formula how many contracts
+Contracts for NQ equal floor(risk budget / (stop distance in ticks x $5)), always rounding down so planned risk is not exceeded. If the result is zero, the stop is too wide for that budget on NQ; skip the trade or use a smaller contract instead of rounding up.
+
+## NQ Sizing Worked Example | NQ example 300 dollar risk 40 tick stop contracts
+With a $300 risk budget and a 40-tick stop on NQ, risk per contract is 40 x $5 = $200, so size is floor(300 / 200) = 1 contract(s). Planned risk is therefore $200, and the unused $100 stays unused rather than justifying an extra contract.
+
+## NQ Two-R Target Math | NQ target 2R reward risk breakeven win rate ticks
+Against a 40-tick stop on NQ, a 2R target sits 80 ticks away and pays $400 per contract before costs, versus $200 risked. At exactly 2R the breakeven win rate is 1 / (1 + 2) = 33.3% before costs, so commissions and slippage push the required win rate above 33.3%.
+
+## NQ Slippage Cost in Sizing | NQ slippage one tick both sides effective risk commission
+One tick of slippage on entry and one on exit costs 2 x $5 = $10 per NQ contract, or $100 across 10 contracts. For honest sizing use effective risk per contract = (stop ticks + expected slippage ticks) x $5 + round-trip commission, then divide the risk budget by that figure.
+
+## MNQ Tick Value and Point Value | MNQ Micro E-mini Nasdaq-100 tick point contract multiplier spoken mnq tick value
+Micro E-mini Nasdaq-100 (MNQ) has a minimum tick of 0.25 and each tick is worth $0.50 per contract, while a full 1.00 point move is worth $2 per contract. Profit or loss equals contracts x ticks moved x $0.50, before commissions, fees, and slippage.
+
+## MNQ Position Sizing Formula | MNQ size contracts risk stop ticks formula how many contracts
+Contracts for MNQ equal floor(risk budget / (stop distance in ticks x $0.50)), always rounding down so planned risk is not exceeded. If the result is zero, the stop is too wide for that budget on MNQ; skip the trade or use a smaller contract instead of rounding up.
+
+## MNQ Sizing Worked Example | MNQ example 75 dollar risk 40 tick stop contracts
+With a $75 risk budget and a 40-tick stop on MNQ, risk per contract is 40 x $0.50 = $20, so size is floor(75 / 20) = 3 contract(s). Planned risk is therefore $60, and the unused $15 stays unused rather than justifying an extra contract.
+
+## MNQ Two-R Target Math | MNQ target 2R reward risk breakeven win rate ticks
+Against a 40-tick stop on MNQ, a 2R target sits 80 ticks away and pays $40 per contract before costs, versus $20 risked. At exactly 2R the breakeven win rate is 1 / (1 + 2) = 33.3% before costs, so commissions and slippage push the required win rate above 33.3%.
+
+## MNQ Slippage Cost in Sizing | MNQ slippage one tick both sides effective risk commission
+One tick of slippage on entry and one on exit costs 2 x $0.50 = $1 per MNQ contract, or $10 across 10 contracts. For honest sizing use effective risk per contract = (stop ticks + expected slippage ticks) x $0.50 + round-trip commission, then divide the risk budget by that figure.
+
+## GC Tick Value and Point Value | GC Gold futures tick point contract multiplier spoken gc tick value
+Gold futures (GC) has a minimum tick of 0.1 and each tick is worth $10 per contract, while a full 1.00 point move is worth $100 per contract. Profit or loss equals contracts x ticks moved x $10, before commissions, fees, and slippage.
+
+## GC Position Sizing Formula | GC size contracts risk stop ticks formula how many contracts
+Contracts for GC equal floor(risk budget / (stop distance in ticks x $10)), always rounding down so planned risk is not exceeded. If the result is zero, the stop is too wide for that budget on GC; skip the trade or use a smaller contract instead of rounding up.
+
+## GC Sizing Worked Example | GC example 300 dollar risk 30 tick stop contracts
+With a $300 risk budget and a 30-tick stop on GC, risk per contract is 30 x $10 = $300, so size is floor(300 / 300) = 1 contract(s). Planned risk is therefore $300, and the unused $0 stays unused rather than justifying an extra contract.
+
+## GC Two-R Target Math | GC target 2R reward risk breakeven win rate ticks
+Against a 30-tick stop on GC, a 2R target sits 60 ticks away and pays $600 per contract before costs, versus $300 risked. At exactly 2R the breakeven win rate is 1 / (1 + 2) = 33.3% before costs, so commissions and slippage push the required win rate above 33.3%.
+
+## GC Slippage Cost in Sizing | GC slippage one tick both sides effective risk commission
+One tick of slippage on entry and one on exit costs 2 x $10 = $20 per GC contract, or $200 across 10 contracts. For honest sizing use effective risk per contract = (stop ticks + expected slippage ticks) x $10 + round-trip commission, then divide the risk budget by that figure.
+
+## MGC Tick Value and Point Value | MGC Micro Gold futures tick point contract multiplier spoken mgc tick value
+Micro Gold futures (MGC) has a minimum tick of 0.1 and each tick is worth $1 per contract, while a full 1.00 point move is worth $10 per contract. Profit or loss equals contracts x ticks moved x $1, before commissions, fees, and slippage.
+
+## MGC Position Sizing Formula | MGC size contracts risk stop ticks formula how many contracts
+Contracts for MGC equal floor(risk budget / (stop distance in ticks x $1)), always rounding down so planned risk is not exceeded. If the result is zero, the stop is too wide for that budget on MGC; skip the trade or use a smaller contract instead of rounding up.
+
+## MGC Sizing Worked Example | MGC example 100 dollar risk 30 tick stop contracts
+With a $100 risk budget and a 30-tick stop on MGC, risk per contract is 30 x $1 = $30, so size is floor(100 / 30) = 3 contract(s). Planned risk is therefore $90, and the unused $10 stays unused rather than justifying an extra contract.
+
+## MGC Two-R Target Math | MGC target 2R reward risk breakeven win rate ticks
+Against a 30-tick stop on MGC, a 2R target sits 60 ticks away and pays $60 per contract before costs, versus $30 risked. At exactly 2R the breakeven win rate is 1 / (1 + 2) = 33.3% before costs, so commissions and slippage push the required win rate above 33.3%.
+
+## MGC Slippage Cost in Sizing | MGC slippage one tick both sides effective risk commission
+One tick of slippage on entry and one on exit costs 2 x $1 = $2 per MGC contract, or $20 across 10 contracts. For honest sizing use effective risk per contract = (stop ticks + expected slippage ticks) x $1 + round-trip commission, then divide the risk budget by that figure.
+
+## RTY Tick Value and Point Value | RTY E-mini Russell 2000 tick point contract multiplier spoken rty tick value
+E-mini Russell 2000 (RTY) has a minimum tick of 0.1 and each tick is worth $5 per contract, while a full 1.00 point move is worth $50 per contract. Profit or loss equals contracts x ticks moved x $5, before commissions, fees, and slippage.
+
+## RTY Position Sizing Formula | RTY size contracts risk stop ticks formula how many contracts
+Contracts for RTY equal floor(risk budget / (stop distance in ticks x $5)), always rounding down so planned risk is not exceeded. If the result is zero, the stop is too wide for that budget on RTY; skip the trade or use a smaller contract instead of rounding up.
+
+## RTY Sizing Worked Example | RTY example 250 dollar risk 50 tick stop contracts
+With a $250 risk budget and a 50-tick stop on RTY, risk per contract is 50 x $5 = $250, so size is floor(250 / 250) = 1 contract(s). Planned risk is therefore $250, and the unused $0 stays unused rather than justifying an extra contract.
+
+## RTY Two-R Target Math | RTY target 2R reward risk breakeven win rate ticks
+Against a 50-tick stop on RTY, a 2R target sits 100 ticks away and pays $500 per contract before costs, versus $250 risked. At exactly 2R the breakeven win rate is 1 / (1 + 2) = 33.3% before costs, so commissions and slippage push the required win rate above 33.3%.
+
+## RTY Slippage Cost in Sizing | RTY slippage one tick both sides effective risk commission
+One tick of slippage on entry and one on exit costs 2 x $5 = $10 per RTY contract, or $100 across 10 contracts. For honest sizing use effective risk per contract = (stop ticks + expected slippage ticks) x $5 + round-trip commission, then divide the risk budget by that figure.
+
+## M2K Tick Value and Point Value | M2K Micro E-mini Russell 2000 tick point contract multiplier spoken m2k tick value
+Micro E-mini Russell 2000 (M2K) has a minimum tick of 0.1 and each tick is worth $0.50 per contract, while a full 1.00 point move is worth $5 per contract. Profit or loss equals contracts x ticks moved x $0.50, before commissions, fees, and slippage.
+
+## M2K Position Sizing Formula | M2K size contracts risk stop ticks formula how many contracts
+Contracts for M2K equal floor(risk budget / (stop distance in ticks x $0.50)), always rounding down so planned risk is not exceeded. If the result is zero, the stop is too wide for that budget on M2K; skip the trade or use a smaller contract instead of rounding up.
+
+## M2K Sizing Worked Example | M2K example 75 dollar risk 50 tick stop contracts
+With a $75 risk budget and a 50-tick stop on M2K, risk per contract is 50 x $0.50 = $25, so size is floor(75 / 25) = 3 contract(s). Planned risk is therefore $75, and the unused $0 stays unused rather than justifying an extra contract.
+
+## M2K Two-R Target Math | M2K target 2R reward risk breakeven win rate ticks
+Against a 50-tick stop on M2K, a 2R target sits 100 ticks away and pays $50 per contract before costs, versus $25 risked. At exactly 2R the breakeven win rate is 1 / (1 + 2) = 33.3% before costs, so commissions and slippage push the required win rate above 33.3%.
+
+## M2K Slippage Cost in Sizing | M2K slippage one tick both sides effective risk commission
+One tick of slippage on entry and one on exit costs 2 x $0.50 = $1 per M2K contract, or $10 across 10 contracts. For honest sizing use effective risk per contract = (stop ticks + expected slippage ticks) x $0.50 + round-trip commission, then divide the risk budget by that figure.
+
+## YM Tick Value and Point Value | YM E-mini Dow tick point contract multiplier spoken ym tick value
+E-mini Dow (YM) has a minimum tick of 1 and each tick is worth $5 per contract, while a full 1.00 point move is worth $5 per contract. Profit or loss equals contracts x ticks moved x $5, before commissions, fees, and slippage.
+
+## YM Position Sizing Formula | YM size contracts risk stop ticks formula how many contracts
+Contracts for YM equal floor(risk budget / (stop distance in ticks x $5)), always rounding down so planned risk is not exceeded. If the result is zero, the stop is too wide for that budget on YM; skip the trade or use a smaller contract instead of rounding up.
+
+## YM Sizing Worked Example | YM example 250 dollar risk 40 tick stop contracts
+With a $250 risk budget and a 40-tick stop on YM, risk per contract is 40 x $5 = $200, so size is floor(250 / 200) = 1 contract(s). Planned risk is therefore $200, and the unused $50 stays unused rather than justifying an extra contract.
+
+## YM Two-R Target Math | YM target 2R reward risk breakeven win rate ticks
+Against a 40-tick stop on YM, a 2R target sits 80 ticks away and pays $400 per contract before costs, versus $200 risked. At exactly 2R the breakeven win rate is 1 / (1 + 2) = 33.3% before costs, so commissions and slippage push the required win rate above 33.3%.
+
+## YM Slippage Cost in Sizing | YM slippage one tick both sides effective risk commission
+One tick of slippage on entry and one on exit costs 2 x $5 = $10 per YM contract, or $100 across 10 contracts. For honest sizing use effective risk per contract = (stop ticks + expected slippage ticks) x $5 + round-trip commission, then divide the risk budget by that figure.
+
+## MYM Tick Value and Point Value | MYM Micro E-mini Dow tick point contract multiplier spoken mym tick value
+Micro E-mini Dow (MYM) has a minimum tick of 1 and each tick is worth $0.50 per contract, while a full 1.00 point move is worth $0.50 per contract. Profit or loss equals contracts x ticks moved x $0.50, before commissions, fees, and slippage.
+
+## MYM Position Sizing Formula | MYM size contracts risk stop ticks formula how many contracts
+Contracts for MYM equal floor(risk budget / (stop distance in ticks x $0.50)), always rounding down so planned risk is not exceeded. If the result is zero, the stop is too wide for that budget on MYM; skip the trade or use a smaller contract instead of rounding up.
+
+## MYM Sizing Worked Example | MYM example 50 dollar risk 40 tick stop contracts
+With a $50 risk budget and a 40-tick stop on MYM, risk per contract is 40 x $0.50 = $20, so size is floor(50 / 20) = 2 contract(s). Planned risk is therefore $40, and the unused $10 stays unused rather than justifying an extra contract.
+
+## MYM Two-R Target Math | MYM target 2R reward risk breakeven win rate ticks
+Against a 40-tick stop on MYM, a 2R target sits 80 ticks away and pays $40 per contract before costs, versus $20 risked. At exactly 2R the breakeven win rate is 1 / (1 + 2) = 33.3% before costs, so commissions and slippage push the required win rate above 33.3%.
+
+## MYM Slippage Cost in Sizing | MYM slippage one tick both sides effective risk commission
+One tick of slippage on entry and one on exit costs 2 x $0.50 = $1 per MYM contract, or $10 across 10 contracts. For honest sizing use effective risk per contract = (stop ticks + expected slippage ticks) x $0.50 + round-trip commission, then divide the risk budget by that figure.
+
+## CL Tick Value and Point Value | CL Crude Oil futures tick point contract multiplier spoken cl tick value
+Crude Oil futures (CL) has a minimum tick of 0.01 and each tick is worth $10 per contract, while a full 1.00 point move is worth $1,000 per contract. Profit or loss equals contracts x ticks moved x $10, before commissions, fees, and slippage.
+
+## CL Position Sizing Formula | CL size contracts risk stop ticks formula how many contracts
+Contracts for CL equal floor(risk budget / (stop distance in ticks x $10)), always rounding down so planned risk is not exceeded. If the result is zero, the stop is too wide for that budget on CL; skip the trade or use a smaller contract instead of rounding up.
+
+## CL Sizing Worked Example | CL example 300 dollar risk 30 tick stop contracts
+With a $300 risk budget and a 30-tick stop on CL, risk per contract is 30 x $10 = $300, so size is floor(300 / 300) = 1 contract(s). Planned risk is therefore $300, and the unused $0 stays unused rather than justifying an extra contract.
+
+## CL Two-R Target Math | CL target 2R reward risk breakeven win rate ticks
+Against a 30-tick stop on CL, a 2R target sits 60 ticks away and pays $600 per contract before costs, versus $300 risked. At exactly 2R the breakeven win rate is 1 / (1 + 2) = 33.3% before costs, so commissions and slippage push the required win rate above 33.3%.
+
+## CL Slippage Cost in Sizing | CL slippage one tick both sides effective risk commission
+One tick of slippage on entry and one on exit costs 2 x $10 = $20 per CL contract, or $200 across 10 contracts. For honest sizing use effective risk per contract = (stop ticks + expected slippage ticks) x $10 + round-trip commission, then divide the risk budget by that figure.
+
+## MCL Tick Value and Point Value | MCL Micro Crude Oil futures tick point contract multiplier spoken mcl tick value
+Micro Crude Oil futures (MCL) has a minimum tick of 0.01 and each tick is worth $1 per contract, while a full 1.00 point move is worth $100 per contract. Profit or loss equals contracts x ticks moved x $1, before commissions, fees, and slippage.
+
+## MCL Position Sizing Formula | MCL size contracts risk stop ticks formula how many contracts
+Contracts for MCL equal floor(risk budget / (stop distance in ticks x $1)), always rounding down so planned risk is not exceeded. If the result is zero, the stop is too wide for that budget on MCL; skip the trade or use a smaller contract instead of rounding up.
+
+## MCL Sizing Worked Example | MCL example 100 dollar risk 30 tick stop contracts
+With a $100 risk budget and a 30-tick stop on MCL, risk per contract is 30 x $1 = $30, so size is floor(100 / 30) = 3 contract(s). Planned risk is therefore $90, and the unused $10 stays unused rather than justifying an extra contract.
+
+## MCL Two-R Target Math | MCL target 2R reward risk breakeven win rate ticks
+Against a 30-tick stop on MCL, a 2R target sits 60 ticks away and pays $60 per contract before costs, versus $30 risked. At exactly 2R the breakeven win rate is 1 / (1 + 2) = 33.3% before costs, so commissions and slippage push the required win rate above 33.3%.
+
+## MCL Slippage Cost in Sizing | MCL slippage one tick both sides effective risk commission
+One tick of slippage on entry and one on exit costs 2 x $1 = $2 per MCL contract, or $20 across 10 contracts. For honest sizing use effective risk per contract = (stop ticks + expected slippage ticks) x $1 + round-trip commission, then divide the risk budget by that figure.
+
+## Fixed Fractional Risk | risk percent per trade fixed fractional sizing
+Fixed fractional sizing risks a set percentage of current equity per trade, so dollar risk shrinks after losses and grows after gains. At 0.5% on a $50,000 account, risk per trade is $250, and after a $1,000 drawdown it falls to 0.5% x $49,000 = $245.
+
+## Risk Percent Bands | 0.25 percent 0.5 percent 1 percent conservative aggressive
+Common education bands are 0.25% conservative, 0.5% standard, and 1% aggressive per trade, with anything above 2% usually treated as account-threatening for leveraged futures. Ten straight losses at 1% cost 1 - 0.99^10 = 9.6% of equity, while ten at 2% cost 18.3%.
+
+## Risk Against Drawdown Buffer | prop buffer remaining drawdown risk sizing
+On a prop account, size against the remaining drawdown buffer, not the nominal account size, because the buffer is what can actually be lost before breach. With a $2,000 buffer, risking 5% of buffer is $100 per trade and allows roughly 20 full losses, while 1% of a $50,000 account is $500 and allows only 4.
+
+## Daily Loss Cap in R | daily stop max daily loss two R three R circuit breaker
+A daily loss cap of 2R to 3R stops trading after two or three full planned losses, where R is the planned risk per trade. If R is $250, a 2R cap is $500 and a 3R cap is $750, and the cap should be set before the session, not negotiated after losses.
+
+## Weekly and Monthly Loss Caps | weekly stop monthly drawdown limit halt
+A weekly cap near 5R to 6R and a monthly review trigger near 10R prevent one bad stretch from becoming an account event. Hitting a weekly cap means stopping or cutting size by half until the next week, and the rule only works if it is written before the week starts.
+
+## Correlated Risk Heat | portfolio heat correlated positions ES NQ same direction total risk
+Portfolio heat is the sum of planned risk across open positions, and correlated longs in ES, NQ, and RTY are effectively one equity bet, not three independent trades. Cap total heat at a fixed level such as 2R, so three correlated trades at 1R each already exceed the cap before any of them moves.
+
+## Kelly Criterion Capped | kelly formula optimal f fraction growth
+Kelly fraction f = W - (1 - W) / R, where W is win rate and R is average win divided by average loss; at W = 0.45 and R = 2, f = 0.45 - 0.55 / 2 = 17.5% of equity. Full Kelly assumes known odds and tolerates brutal drawdowns, so practitioners use quarter-Kelly or less, here about 4.4%, and usually far below that in futures.
+
+## Risk of Ruin Intuition | risk of ruin losing streak probability gamblers ruin
+Risk of ruin rises fast with size: at 2% risk, a 35% drawdown needs only about 21 net full losses, a streak that is plausible over hundreds of trades. Cutting risk to 0.5% requires roughly 86 net losses for the same damage, which is why survival math dominates return math.
+
+## Scaling Down After Drawdown | reduce size drawdown recovery percent gain needed
+Recovery math is asymmetric: a 10% loss needs an 11.1% gain, a 25% loss needs 33.3%, and a 50% loss needs 100% just to break even. A standard rule cuts size by half after a 5% drawdown and again after 10%, restoring full size only at new equity highs.
+
+## No Martingale Sizing | martingale doubling down averaging down forbidden
+Doubling size after losses turns a string of small losses into one account-ending loss: risks of $100, $200, $400, $800, and $1,600 total $3,100 after five losses. Position size should be set by stop distance and risk budget only, never by the need to win back prior losses.
+
+## Rounding Down and Minimum Size | round down contracts skip trade too big
+Always round contract count down; rounding 1.6 contracts up to 2 increases planned risk by 25% over budget. If one micro contract still exceeds the budget at the required stop, the correct size is zero and the trade is skipped.
+
+## Risk Per Idea Versus Per Trade | scale in adds total idea risk pyramid
+When scaling into one idea with multiple entries, the sum of all entries' risk must fit the single-idea budget, for example three adds at 0.33R each for a 1R idea. Adding to a winner by moving the stop to breakeven frees risk budget only if the stop is actually resting at breakeven and fill risk is understood.
+
+## Risk Example 0.25% on $25,000 | risk 0.25 percent 25000 account dollars daily cap
+Risking 0.25% of a $25,000 account is $62.50 per trade, so a 2R daily cap is $125 and a 3R cap is $187.50. Ten consecutive full losses at this size cost about 2.5% of starting equity before costs, which is the survival check to run before adopting the percentage.
+
+## Risk Example 0.5% on $25,000 | risk 0.5 percent 25000 account dollars daily cap
+Risking 0.5% of a $25,000 account is $125 per trade, so a 2R daily cap is $250 and a 3R cap is $375. Ten consecutive full losses at this size cost about 4.9% of starting equity before costs, which is the survival check to run before adopting the percentage.
+
+## Risk Example 1% on $25,000 | risk 1.0 percent 25000 account dollars daily cap
+Risking 1% of a $25,000 account is $250 per trade, so a 2R daily cap is $500 and a 3R cap is $750. Ten consecutive full losses at this size cost about 9.6% of starting equity before costs, which is the survival check to run before adopting the percentage.
+
+## Risk Example 0.25% on $50,000 | risk 0.25 percent 50000 account dollars daily cap
+Risking 0.25% of a $50,000 account is $125 per trade, so a 2R daily cap is $250 and a 3R cap is $375. Ten consecutive full losses at this size cost about 2.5% of starting equity before costs, which is the survival check to run before adopting the percentage.
+
+## Risk Example 0.5% on $50,000 | risk 0.5 percent 50000 account dollars daily cap
+Risking 0.5% of a $50,000 account is $250 per trade, so a 2R daily cap is $500 and a 3R cap is $750. Ten consecutive full losses at this size cost about 4.9% of starting equity before costs, which is the survival check to run before adopting the percentage.
+
+## Risk Example 1% on $50,000 | risk 1.0 percent 50000 account dollars daily cap
+Risking 1% of a $50,000 account is $500 per trade, so a 2R daily cap is $1,000 and a 3R cap is $1,500. Ten consecutive full losses at this size cost about 9.6% of starting equity before costs, which is the survival check to run before adopting the percentage.
+
+## Risk Example 0.25% on $100,000 | risk 0.25 percent 100000 account dollars daily cap
+Risking 0.25% of a $100,000 account is $250 per trade, so a 2R daily cap is $500 and a 3R cap is $750. Ten consecutive full losses at this size cost about 2.5% of starting equity before costs, which is the survival check to run before adopting the percentage.
+
+## Risk Example 0.5% on $100,000 | risk 0.5 percent 100000 account dollars daily cap
+Risking 0.5% of a $100,000 account is $500 per trade, so a 2R daily cap is $1,000 and a 3R cap is $1,500. Ten consecutive full losses at this size cost about 4.9% of starting equity before costs, which is the survival check to run before adopting the percentage.
+
+## Risk Example 1% on $100,000 | risk 1.0 percent 100000 account dollars daily cap
+Risking 1% of a $100,000 account is $1,000 per trade, so a 2R daily cap is $2,000 and a 3R cap is $3,000. Ten consecutive full losses at this size cost about 9.6% of starting equity before costs, which is the survival check to run before adopting the percentage.
+
+## Risk Example 0.25% on $150,000 | risk 0.25 percent 150000 account dollars daily cap
+Risking 0.25% of a $150,000 account is $375 per trade, so a 2R daily cap is $750 and a 3R cap is $1,125. Ten consecutive full losses at this size cost about 2.5% of starting equity before costs, which is the survival check to run before adopting the percentage.
+
+## Risk Example 0.5% on $150,000 | risk 0.5 percent 150000 account dollars daily cap
+Risking 0.5% of a $150,000 account is $750 per trade, so a 2R daily cap is $1,500 and a 3R cap is $2,250. Ten consecutive full losses at this size cost about 4.9% of starting equity before costs, which is the survival check to run before adopting the percentage.
+
+## Risk Example 1% on $150,000 | risk 1.0 percent 150000 account dollars daily cap
+Risking 1% of a $150,000 account is $1,500 per trade, so a 2R daily cap is $3,000 and a 3R cap is $4,500. Ten consecutive full losses at this size cost about 9.6% of starting equity before costs, which is the survival check to run before adopting the percentage.
+
+## Prop Firm Rules Vary Verify Current | prop firm rules change verify current official rulebook
+Prop firm rules differ by firm, account type, and purchase date, and firms revise them, so every rule in this pack is general education only. Verify drawdown type, consistency, news, automation, and payout terms in the firm's current official rulebook before trading or buying.
+
+## Trailing Drawdown Explained | trailing drawdown max loss limit follows equity high
+A trailing drawdown raises the breach floor as equity makes new highs, so the allowed loss from the peak stays fixed even as profits accumulate. On a $50,000 account with a $2,000 trailing drawdown, a peak of $51,500 lifts the floor to $49,500, and falling to that floor breaches the account.
+
+## Static Drawdown Explained | static drawdown fixed floor does not trail
+A static drawdown keeps the breach floor fixed, for example $48,000 on a $50,000 account with $2,000 of allowed loss, no matter how high equity climbs. Static floors are more forgiving after profits because the buffer grows dollar for dollar with gains.
+
+## EOD Trailing Drawdown | end of day trailing drawdown balance based
+End-of-day trailing drawdown recalculates the floor from the closing balance rather than intraday equity peaks, so an intraday spike that fades does not raise the floor. It is generally more forgiving than intraday trailing, but the exact snapshot time and whether it uses balance or equity vary by firm; verify current terms.
+
+## Intraday Trailing Drawdown | intraday trailing unrealized peak equity drawdown
+Intraday trailing drawdown follows the highest unrealized equity tick by tick, so giving back open profit can breach the account even while still net positive on the day. Example: peak equity $51,500 with a $2,000 trail sets a $49,500 floor, and a reversal to $49,500 ends the account despite starting the day at $50,000.
+
+## Drawdown Lock Threshold | trailing drawdown locks stops trailing breakeven
+Many firms stop trailing once the floor reaches the starting balance or a set profit level, after which the drawdown behaves like a static floor. The lock point, and whether it locks at start balance or above it, is firm-specific; verify current rules before assuming profits are protected.
+
+## Daily Loss Limit Hard Versus Soft | daily loss limit DLL hard breach soft lockout
+A hard daily loss limit breaches or closes the account when hit, while a soft limit locks trading for the day and lets the account continue tomorrow. Know which type applies, whether it is measured on realized or unrealized loss, and the reset time; all three vary by firm.
+
+## Consistency Rule Math | consistency rule best day percent total profit
+Consistency rules cap how much of total profit one day may represent, commonly 30% to 50% for payouts or passing. With a 40% rule and a best day of $800, total profit must reach $800 / 0.40 = $2,000 before that day is compliant, so more smaller winning days are required.
+
+## Consistency Rule Worked Example | consistency example best day 500 total needed
+If the best day is $500 under a 30% consistency rule, required total profit is $500 / 0.30 = $1,667, meaning at least $1,167 more profit spread across other days. One oversized day early can therefore delay a payout for weeks; verify the current percentage and whether it applies to evaluations, funded accounts, or both.
+
+## Maximum Contracts and Scaling Plan | scaling plan max contracts position limit funded
+Scaling plans cap contracts by account balance or profit tier, for example 2 contracts until a profit threshold, then 4, then more. Exceeding the cap can void profits or breach the account even on a winning trade, so the current tier limit belongs in the pre-trade checklist.
+
+## News Trading Restrictions Prop | news restriction red folder two minutes prop firm
+Some firms prohibit opening or closing trades within a window around high-impact releases, often 2 minutes before and after, and some ban news trading entirely on funded accounts. Holding through a release may be allowed while placing orders inside the window is not; verify the current event list, window, and penalty.
+
+## Automation Ban Prop Firms | automation ban bots algo AI prohibited manual trading
+Many prop firms prohibit fully automated trading, bots, and AI order placement, while allowing indicators, alerts, and semi-automated tools with manual execution. The line between an alert and an auto-trader is defined by each firm and violations can mean closure and forfeited profits; verify current policy in writing.
+
+## Copy Trading Rules Prop | copy trading own accounts trade copier allowed
+Copying your own accounts through the firm's platform copier is often allowed, while copying another trader, signal services, or account management by a third party is commonly banned. Mirrored or reverse trades between accounts to game evaluations are typically prohibited; verify current terms.
+
+## Hedging and Reverse Trading Bans | hedging reverse trading opposite positions prohibited
+Holding opposite positions in the same or correlated instruments across accounts to guarantee one account passes is generally treated as hedging or reverse trading and banned. Legitimate hedging inside one account is also restricted at many firms; verify current definitions before running offsetting positions.
+
+## Overnight and Weekend Holding | hold overnight weekend swing positions prop
+Many futures prop accounts require positions flat by the daily close, commonly 3:00 PM or 4:00 PM CT, and ban weekend holds, while a minority allow overnight margin at reduced size. An auto-liquidation at the cutoff can realize a loss at a bad price, so set a personal flat time earlier than the firm's.
+
+## Payout Split and Minimum | payout split 90 10 minimum withdrawal request
+Payout terms typically include a profit split such as 80/20 or 90/10, a minimum request often $200 to $500, and a cap per request on smaller accounts. On $1,000 of approved profit at a 90% split, the trader receives $900 before any fees or taxes; verify current split, minimum, and caps.
+
+## Payout Frequency and Winning Days | winning days payout eligibility five days 200
+Many firms require a set number of winning days, often 5 days of at least $100 to $200 net profit, between payout requests, plus a maximum number of requests per month. Winning days usually need not be consecutive, but the threshold and count vary; verify current requirements.
+
+## Payout Buffer Requirement | buffer before payout safety cushion keep balance
+Some firms require leaving a buffer above the drawdown floor after a payout, or only allow withdrawing a percentage of profits, such as 50% per request. Withdrawing down to the floor leaves no room for normal losses, so keeping at least one full drawdown of buffer is a common defensive practice.
+
+## Evaluation Versus Funded Rules | evaluation phase funded phase rules differ pass
+Evaluation rules and funded rules often differ: consistency may apply only to one phase, daily loss limits may appear only when funded, and contract caps may change after passing. Read both rule sets before buying, because passing under one set and breaching under another is a common failure mode.
+
+## Reset and Activation Fees | reset fee activation fee monthly subscription costs
+Evaluation economics include purchase price, possible monthly fees, reset fees after a breach, and sometimes a one-time activation fee when funded. Total cost to first payout equals all fees paid across attempts, so track cumulative spend per firm rather than judging by the headline discount price.
+
+## Prohibited Strategies Prop | scalping minimum hold tick scalping latency arbitrage prohibited
+Prohibited-strategy lists commonly include latency arbitrage, exploiting simulated fills, excessive tick scalping with tiny holds, and trading illiquid products to game pricing. Some firms set minimum hold expectations or pattern-based scalping bans rather than a hard timer; verify current wording before using fast strategies.
+
+## Breach Floor Formula | breach floor calculation peak minus drawdown
+The breach floor under trailing drawdown equals peak equity minus the drawdown allowance, and remaining buffer equals current equity minus that floor. Example: peak $52,300, allowance $2,500, floor $49,800; at current equity $51,000 the true buffer is $1,200, not the $1,000 profit above start.
+
+## Simulated Versus Live Funded | sim funded live account real money payout source
+Many funded prop accounts are simulated, with payouts paid from firm revenue under contract terms rather than from live market profits. That makes payout rules, consistency, and conduct clauses contractual, so the signed agreement, not marketing pages, governs; verify current terms.
+
+## One Account Rule Violations | breach violation void profits warning first offense
+Penalties range from a warning and voided profits for a first news or rule violation to immediate breach and forfeiture for automation or hedging violations. Because penalties differ by rule and firm, the safe assumption is that any violation can end the account; verify current penalty schedule.
+
+## Prop Buffer Example $25,000 Trailing $1,500 | prop 25000 account 1500 trailing drawdown buffer floor example
+Illustrative only, verify current firm rules: a $25,000 account with $1,500 of trailing drawdown starts with a breach floor of $23,500 and a $1,500 buffer. Risking 5% of buffer is $75 per trade, which survives about 20 full losses, while risking $375 per trade survives only about 4.
+
+## Prop Buffer Example $25,000 Static $1,500 | prop 25000 account 1500 static drawdown buffer floor example
+Illustrative only, verify current firm rules: a $25,000 account with $1,500 of static drawdown starts with a breach floor of $23,500 and a $1,500 buffer. Risking 5% of buffer is $75 per trade, which survives about 20 full losses, while risking $375 per trade survives only about 4.
+
+## Prop Buffer Example $50,000 Trailing $2,000 | prop 50000 account 2000 trailing drawdown buffer floor example
+Illustrative only, verify current firm rules: a $50,000 account with $2,000 of trailing drawdown starts with a breach floor of $48,000 and a $2,000 buffer. Risking 5% of buffer is $100 per trade, which survives about 20 full losses, while risking $500 per trade survives only about 4.
+
+## Prop Buffer Example $50,000 Static $2,000 | prop 50000 account 2000 static drawdown buffer floor example
+Illustrative only, verify current firm rules: a $50,000 account with $2,000 of static drawdown starts with a breach floor of $48,000 and a $2,000 buffer. Risking 5% of buffer is $100 per trade, which survives about 20 full losses, while risking $500 per trade survives only about 4.
+
+## Prop Buffer Example $50,000 Trailing $2,500 | prop 50000 account 2500 trailing drawdown buffer floor example
+Illustrative only, verify current firm rules: a $50,000 account with $2,500 of trailing drawdown starts with a breach floor of $47,500 and a $2,500 buffer. Risking 5% of buffer is $125 per trade, which survives about 20 full losses, while risking $625 per trade survives only about 4.
+
+## Prop Buffer Example $50,000 Static $2,500 | prop 50000 account 2500 static drawdown buffer floor example
+Illustrative only, verify current firm rules: a $50,000 account with $2,500 of static drawdown starts with a breach floor of $47,500 and a $2,500 buffer. Risking 5% of buffer is $125 per trade, which survives about 20 full losses, while risking $625 per trade survives only about 4.
+
+## Prop Buffer Example $100,000 Trailing $3,000 | prop 100000 account 3000 trailing drawdown buffer floor example
+Illustrative only, verify current firm rules: a $100,000 account with $3,000 of trailing drawdown starts with a breach floor of $97,000 and a $3,000 buffer. Risking 5% of buffer is $150 per trade, which survives about 20 full losses, while risking $750 per trade survives only about 4.
+
+## Prop Buffer Example $100,000 Static $3,000 | prop 100000 account 3000 static drawdown buffer floor example
+Illustrative only, verify current firm rules: a $100,000 account with $3,000 of static drawdown starts with a breach floor of $97,000 and a $3,000 buffer. Risking 5% of buffer is $150 per trade, which survives about 20 full losses, while risking $750 per trade survives only about 4.
+
+## Prop Buffer Example $100,000 Trailing $3,500 | prop 100000 account 3500 trailing drawdown buffer floor example
+Illustrative only, verify current firm rules: a $100,000 account with $3,500 of trailing drawdown starts with a breach floor of $96,500 and a $3,500 buffer. Risking 5% of buffer is $175 per trade, which survives about 20 full losses, while risking $875 per trade survives only about 4.
+
+## Prop Buffer Example $100,000 Static $3,500 | prop 100000 account 3500 static drawdown buffer floor example
+Illustrative only, verify current firm rules: a $100,000 account with $3,500 of static drawdown starts with a breach floor of $96,500 and a $3,500 buffer. Risking 5% of buffer is $175 per trade, which survives about 20 full losses, while risking $875 per trade survives only about 4.
+
+## Prop Buffer Example $150,000 Trailing $4,500 | prop 150000 account 4500 trailing drawdown buffer floor example
+Illustrative only, verify current firm rules: a $150,000 account with $4,500 of trailing drawdown starts with a breach floor of $145,500 and a $4,500 buffer. Risking 5% of buffer is $225 per trade, which survives about 20 full losses, while risking $1,125 per trade survives only about 4.
+
+## Prop Buffer Example $150,000 Static $4,500 | prop 150000 account 4500 static drawdown buffer floor example
+Illustrative only, verify current firm rules: a $150,000 account with $4,500 of static drawdown starts with a breach floor of $145,500 and a $4,500 buffer. Risking 5% of buffer is $225 per trade, which survives about 20 full losses, while risking $1,125 per trade survives only about 4.
+
+## Expectancy in Dollars | expectancy expected value per trade formula
+Expectancy per trade equals win rate x average win minus loss rate x average loss, minus average costs. At 45% wins averaging $400 and 55% losses averaging $200, expectancy is 0.45 x 400 - 0.55 x 200 = $70 per trade before costs.
+
+## Expectancy in R | expectancy R multiple per trade average R
+Expectancy in R equals win rate x average win in R minus loss rate x average loss in R, normalizing trades of different dollar sizes. A system winning 40% at +2R and losing 60% at -1R has expectancy 0.40 x 2 - 0.60 x 1 = +0.20R per trade before costs.
+
+## Win Rate and Payoff Ratio | win rate payoff ratio average win average loss
+Payoff ratio equals average win divided by average loss, and it must be read together with win rate, never alone. A 70% win rate with a 0.4 payoff ratio loses money: 0.70 x 0.4 - 0.30 x 1 = -0.02R per trade.
+
+## Breakeven Win Rate Formula | breakeven win rate required reward risk
+Breakeven win rate equals 1 / (1 + payoff ratio), so 1R targets need 50%, 1.5R needs 40%, 2R needs 33.3%, and 3R needs 25% before costs. Costs raise every threshold, which is why small targets are fragile when slippage is a large fraction of the target.
+
+## Profit Factor | profit factor gross profit gross loss ratio
+Profit factor equals gross profits divided by gross losses; $12,000 of wins over $8,000 of losses gives 1.50. Below 1.0 loses money, 1.2 to 1.5 is modest, and very high values on small samples usually reflect overfitting or a few outlier trades.
+
+## R Multiple Definition | R multiple planned risk unit outcome
+One R is the planned initial risk on a trade, so a $250 planned risk that makes $625 is a +2.5R outcome and one that loses $300 after slippage is -1.2R. Recording outcomes in R exposes slippage beyond the stop and makes different instruments and sizes comparable.
+
+## MAE Maximum Adverse Excursion | MAE maximum adverse excursion heat drawdown trade
+MAE is the worst unrealized loss during a trade, measured in dollars, ticks, or R, before exit. If winning trades routinely show MAE near -0.9R, stops are barely wide enough, while winners with MAE under -0.3R may allow tighter stops or larger size at the same risk.
+
+## MFE Maximum Favorable Excursion | MFE maximum favorable excursion open profit peak
+MFE is the best unrealized profit reached during a trade, and comparing exit profit to MFE gives capture efficiency. Exiting at +1.2R on trades that reached +2.4R MFE is 50% capture, suggesting targets, trailing rules, or exit timing leave half the move behind.
+
+## MAE MFE Stop and Target Tuning | MAE MFE optimize stop target placement
+Plotting MAE of winners against stop distance shows whether stops sit inside normal noise, and plotting MFE of losers shows whether targets were nearly reached before reversals. Tune on large samples only, because fitting stops to a handful of MAE values is overfitting to noise.
+
+## Sharpe Ratio | sharpe ratio risk adjusted return volatility
+Sharpe ratio equals mean excess return divided by standard deviation of returns, annualized by multiplying daily Sharpe by sqrt(252). A strategy averaging 0.10% daily with 0.50% daily volatility has daily Sharpe 0.20 and annualized Sharpe about 3.17, a figure that should trigger skepticism and data checks.
+
+## Sortino Ratio | sortino ratio downside deviation harmful volatility
+Sortino ratio divides mean excess return by downside deviation, counting only returns below a target, usually zero. It suits asymmetric strategies where upside volatility is welcome, but it still depends on sample length and can look flattering when losses are rare and large.
+
+## Maximum Drawdown Math | max drawdown peak to trough percent recovery
+Maximum drawdown is the largest peak-to-trough equity decline, in dollars and percent: a fall from $60,000 to $51,000 is $9,000 and 15%. Recovering from 15% down requires a 17.6% gain, and drawdown duration, the time spent below the peak, matters as much as depth.
+
+## Calmar Ratio | calmar ratio annual return max drawdown
+Calmar ratio equals annualized return divided by maximum drawdown; 30% annual return with 15% max drawdown gives 2.0. It punishes deep drawdowns directly, but a short backtest with no real drawdown inflates it, so pair it with Monte Carlo drawdown estimates.
+
+## CAGR Compound Annual Growth | cagr compound annual growth rate formula
+CAGR equals (ending equity / starting equity)^(1 / years) - 1, smoothing growth into a constant yearly rate. Growing $50,000 to $75,000 in 2 years is (1.5)^(0.5) - 1 = 22.5% CAGR, regardless of the path taken.
+
+## Volatility and Standard Deviation | volatility standard deviation returns dispersion
+Volatility is the standard deviation of returns, scaled by sqrt(time): 1% daily volatility annualizes to 1% x sqrt(252) = 15.9%. Position size for a volatility target scales inversely, so doubling instrument volatility halves contracts for the same dollar swing.
+
+## Downside Deviation | downside deviation below target returns sortino input
+Downside deviation is the root mean square of returns below a minimum acceptable return, usually zero, ignoring gains entirely. Two systems with equal volatility can have very different downside deviation if one has steady small losses and the other has rare large ones.
+
+## System Quality Number SQN | sqn system quality number expectancy stddev trades
+SQN equals sqrt(number of trades) x mean R / standard deviation of R, rewarding consistent expectancy across many trades. Values under 1.6 are weak, 2.0 to 3.0 average to good, and above 5.0 on real data is rare enough to suspect data errors.
+
+## T Statistic of Expectancy | t statistic significance mean R standard error
+The t-statistic of trade expectancy equals mean R divided by (standard deviation of R / sqrt(n)); t above about 2 suggests the mean is distinguishable from zero. With mean 0.20R, standard deviation 1.4R, and 100 trades, t = 0.20 / 0.14 = 1.43, not yet convincing.
+
+## Consecutive Losses Probability | losing streak probability consecutive losses chance
+The probability of k consecutive losses at loss rate q is q^k for a specified block, and over hundreds of trades long streaks become likely, not freak events. At a 60% loss rate, a 10-loss streak has probability 0.6^10 = 0.6% per block and should be expected eventually in a large sample.
+
+## Recovery Factor | recovery factor net profit max drawdown
+Recovery factor equals net profit divided by maximum drawdown; $20,000 profit with an $8,000 max drawdown gives 2.5. It answers how much profit was earned per unit of worst pain, and values under 1.0 mean the drawdown exceeded total profit.
+
+## Average Trade and Trade Count | average trade net profit per trade frequency
+Average trade equals net profit divided by number of trades, and it must comfortably exceed round-trip costs to survive live execution. A $25 average trade with $10 of commission and slippage per round trip keeps only $15, a 40% cost drag.
+
+## Gross Versus Net Performance | gross net costs commissions slippage deducted
+Gross performance ignores commissions, fees, spread, and slippage; net performance subtracts all of them and is the only figure that spends. A backtest showing $30,000 gross over 1,000 trades at $12 all-in cost per trade is really $18,000 net.
+
+## Equity Curve Smoothness | equity curve drawdown duration underwater time
+Equity curve quality combines slope, drawdown depth, and time underwater; a curve that makes money in one month and bleeds for eleven is fragile. Long flat or declining stretches test both prop consistency rules and the trader's willingness to keep executing.
+
+## Return on Drawdown Buffer | return on buffer prop profit per drawdown risk
+For prop accounts, return on buffer equals profit divided by the drawdown allowance risked, for example $2,000 profit on a $2,000 buffer is 100%. This frames performance against what could actually be lost, rather than against the nominal account size.
+
+## Expectancy Example 35% Wins at 2R | expectancy example win rate 0.35 payoff 2 breakeven
+Winning 35% of trades at +2R and losing 65% at -1R gives expectancy 0.35 x 2 - 0.65 x 1 = +0.05R per trade before costs. Breakeven win rate at this payoff is 33.3%, so the system has a 1.7 percentage-point cushion above breakeven before commissions and slippage.
+
+## Expectancy Example 40% Wins at 2R | expectancy example win rate 0.4 payoff 2 breakeven
+Winning 40% of trades at +2R and losing 60% at -1R gives expectancy 0.40 x 2 - 0.60 x 1 = +0.20R per trade before costs. Breakeven win rate at this payoff is 33.3%, so the system has a 6.7 percentage-point cushion above breakeven before commissions and slippage.
+
+## Expectancy Example 50% Wins at 1.5R | expectancy example win rate 0.5 payoff 1.5 breakeven
+Winning 50% of trades at +1.5R and losing 50% at -1R gives expectancy 0.50 x 1.5 - 0.50 x 1 = +0.25R per trade before costs. Breakeven win rate at this payoff is 40.0%, so the system has a 10.0 percentage-point cushion above breakeven before commissions and slippage.
+
+## Expectancy Example 60% Wins at 1R | expectancy example win rate 0.6 payoff 1 breakeven
+Winning 60% of trades at +1R and losing 40% at -1R gives expectancy 0.60 x 1 - 0.40 x 1 = +0.20R per trade before costs. Breakeven win rate at this payoff is 50.0%, so the system has a 10.0 percentage-point cushion above breakeven before commissions and slippage.
+
+## Expectancy Example 45% Wins at 1.8R | expectancy example win rate 0.45 payoff 1.8 breakeven
+Winning 45% of trades at +1.8R and losing 55% at -1R gives expectancy 0.45 x 1.8 - 0.55 x 1 = +0.26R per trade before costs. Breakeven win rate at this payoff is 35.7%, so the system has a 9.3 percentage-point cushion above breakeven before commissions and slippage.
+
+## Expectancy Example 30% Wins at 3R | expectancy example win rate 0.3 payoff 3 breakeven
+Winning 30% of trades at +3R and losing 70% at -1R gives expectancy 0.30 x 3 - 0.70 x 1 = +0.20R per trade before costs. Breakeven win rate at this payoff is 25.0%, so the system has a 5.0 percentage-point cushion above breakeven before commissions and slippage.
+
+## Expectancy Example 55% Wins at 1.2R | expectancy example win rate 0.55 payoff 1.2 breakeven
+Winning 55% of trades at +1.2R and losing 45% at -1R gives expectancy 0.55 x 1.2 - 0.45 x 1 = +0.21R per trade before costs. Breakeven win rate at this payoff is 45.5%, so the system has a 9.5 percentage-point cushion above breakeven before commissions and slippage.
+
+## Expectancy Example 65% Wins at 0.8R | expectancy example win rate 0.65 payoff 0.8 breakeven
+Winning 65% of trades at +0.8R and losing 35% at -1R gives expectancy 0.65 x 0.8 - 0.35 x 1 = +0.17R per trade before costs. Breakeven win rate at this payoff is 55.6%, so the system has a 9.4 percentage-point cushion above breakeven before commissions and slippage.
+
+## Expectancy Example 40% Wins at 1.5R | expectancy example win rate 0.4 payoff 1.5 breakeven
+Winning 40% of trades at +1.5R and losing 60% at -1R gives expectancy 0.40 x 1.5 - 0.60 x 1 = +0.00R per trade before costs. Breakeven win rate at this payoff is 40.0%, so the system has a 0.0 percentage-point shortfall below breakeven before commissions and slippage.
+
+## Expectancy Example 50% Wins at 2R | expectancy example win rate 0.5 payoff 2 breakeven
+Winning 50% of trades at +2R and losing 50% at -1R gives expectancy 0.50 x 2 - 0.50 x 1 = +0.50R per trade before costs. Breakeven win rate at this payoff is 33.3%, so the system has a 16.7 percentage-point cushion above breakeven before commissions and slippage.
+
+## Expectancy Example 70% Wins at 0.6R | expectancy example win rate 0.7 payoff 0.6 breakeven
+Winning 70% of trades at +0.6R and losing 30% at -1R gives expectancy 0.70 x 0.6 - 0.30 x 1 = +0.12R per trade before costs. Breakeven win rate at this payoff is 62.5%, so the system has a 7.5 percentage-point cushion above breakeven before commissions and slippage.
+
+## Expectancy Example 25% Wins at 4R | expectancy example win rate 0.25 payoff 4 breakeven
+Winning 25% of trades at +4R and losing 75% at -1R gives expectancy 0.25 x 4 - 0.75 x 1 = +0.25R per trade before costs. Breakeven win rate at this payoff is 20.0%, so the system has a 5.0 percentage-point cushion above breakeven before commissions and slippage.
+
+## Journal Core Fields | journal fields date instrument setup direction entry stop target
+Minimum journal fields are date, entry and exit time with timezone, instrument, direction, setup name, planned entry, stop, and target, plus actual fills and contract count. Without planned-versus-actual prices, slippage and rule adherence cannot be measured later.
+
+## Journal Risk Fields R | journal risk dollars R planned actual outcome
+Record planned risk in dollars and R, actual outcome in dollars and R, and commissions and fees per trade. A planned -1R loss that realizes -1.3R flags stop slippage or oversizing, and R fields make MES and ES trades comparable in one dataset.
+
+## Journal Market Context Fields | journal context higher timeframe trend range news session
+Context fields capture higher-timeframe bias, market regime such as trend or range, session, and any scheduled news within 30 minutes. Tagging context lets review answer whether a setup works only in trends, only in the morning, or fails on news days.
+
+## Journal Screenshot Discipline | journal screenshot chart entry exit annotation
+Save a chart screenshot at entry and exit with entry, stop, and target marked, using the same timeframe template every time. Screenshots prevent hindsight rewriting, because the chart as seen live often looks different from the chart reviewed after the move.
+
+## Journal Emotion and State Fields | journal emotions tilt fatigue focus rating
+Rate focus, fatigue, and emotional state from 1 to 5 before the session and note any urge to revenge trade after losses. Correlating state ratings with rule breaks over 50 or more trades turns psychology from opinion into data.
+
+## Journal Rule Adherence Grade | journal grade A B C rule adherence process score
+Grade each trade on process, not outcome: A for full plan adherence, B for minor deviation, C for rule break, regardless of profit. A profitable C trade is still a failure to repeat, and tracking grade distribution shows whether losses come from the system or from execution.
+
+## Journal MAE MFE Fields | journal MAE MFE excursion capture efficiency
+Record MAE and MFE in R for every trade, plus exit R, so capture efficiency equals exit R divided by MFE R on winners. Fifty trades of MAE and MFE data support evidence-based stop and target changes instead of gut-feel adjustments.
+
+## Journal Exit Reason Codes | journal exit reason target stop time manual news
+Use fixed exit codes such as target, stop, trailing stop, time exit, manual discretionary, news flatten, or prop cutoff flatten. If manual exits underperform target and stop exits in aggregate, discretion is costing money and should be constrained by rule.
+
+## Mistake Taxonomy Journal | journal mistakes taxonomy error categories tags
+Tag mistakes from a fixed list: chased entry, oversized, moved stop, exited early, traded news, wrong session, ignored daily cap, or no setup. Counting tags monthly shows the single most expensive habit, which is the one to fix first.
+
+## Journal Holding Time Metric | journal holding time duration minutes scalp swing
+Holding time in minutes, split by winners and losers, reveals disposition patterns such as cutting winners at 4 minutes while holding losers for 40. It also checks prop minimum-hold or scalping-pattern rules where they exist; verify current firm wording.
+
+## Journal Slippage Tracking | journal slippage planned fill difference ticks
+Slippage per trade equals actual fill minus planned price in ticks, signed so worse fills are positive cost, recorded separately for entry and exit. Average slippage by instrument and order type feeds directly back into sizing and backtest cost assumptions.
+
+## Journal Setup Tag Statistics | journal expectancy by setup tag sample size
+Compute win rate, expectancy in R, and profit factor per setup tag, but require at least 30 trades before trusting a tag's numbers and 100 before acting strongly. Small-sample tag stats mostly measure luck, so report the count beside every average.
+
+## Journal Time of Day Analysis | journal time of day hour performance session stats
+Bucket results by entry hour in CT, for example 7:30 to 8:30, 8:30 to 10:00, 10:00 to 12:00, and afternoon, with trade count and expectancy per bucket. Many traders find one bucket carries the month while another reliably bleeds, which argues for a shorter trading window.
+
+## Journal Weekly Review Routine | journal weekly review process audit checklist
+A weekly review totals net R, win rate, profit factor, largest loss versus plan, rule-break count, and the most frequent mistake tag. End with one specific process change for next week, written as an if-then rule, rather than a vague promise to trade better.
+
+## Journal Monthly Metrics Dashboard | journal monthly dashboard drawdown best worst day
+Monthly metrics include net profit, max drawdown, best and worst day, percentage of green days, average win and loss in R, and consistency-rule ratio of best day to total profit. For prop accounts the best-day ratio is a payout eligibility number, not a vanity stat; verify current firm threshold.
+
+## Journal Pre Trade Checklist Fields | journal checklist bias level risk news buffer
+Pre-trade checklist fields confirm bias, key level, stop location, contract count from the sizing formula, news within the restricted window, and remaining daily loss budget. A trade that cannot fill every field is not ready, and unchecked fields are where oversizing and news violations hide.
+
+## Journal What If Analysis | journal what if alternative exit counterfactual
+What-if analysis replays exits at alternative rules, such as fixed 2R versus trailing, across recorded MAE and MFE paths to estimate which exit policy fits the setup. Treat results as hypotheses for forward testing, because choosing the best what-if on the same data overfits.
+
+## Journal Data Integrity Rules | journal integrity no editing losing trades completeness
+Journal every trade including scratches, mistakes, and prop-cutoff liquidations, and never edit planned prices after exit. Deleting or softening losing trades destroys expectancy math and turns the journal into marketing rather than measurement.
+
+## Walk Forward Analysis | walk forward optimization out of sample rolling anchored
+Walk-forward analysis optimizes parameters on an in-sample window, tests them on the next unseen window, then rolls both windows forward and repeats. A strategy that only works in-sample but fails each walk-forward test segment has fit noise, not edge.
+
+## In Sample Versus Out of Sample | in sample out of sample holdout test data
+In-sample data is used to design and tune a strategy; out-of-sample data is untouched until final evaluation. A common split reserves the most recent 25% to 30% as holdout, and once that holdout influences decisions it stops being out-of-sample.
+
+## Overfitting Warning Signs | overfitting curve fitting too many parameters
+Overfitting shows up as many parameters, razor-thin profit peaks at exact parameter values, and performance that collapses with small changes. Prefer parameter plateaus where neighboring values also perform acceptably, and count every rule and filter as a degree of freedom spent.
+
+## Lookahead Bias | lookahead bias future data leak indicator repaint
+Lookahead bias uses information unavailable at decision time, such as a candle's close before it closes, revised economic data, or an indicator that repaints. Audit every input for its timestamp: a signal computed on bar N may only use data finalized by bar N.
+
+## Survivorship Bias | survivorship bias delisted symbols universe selection
+Survivorship bias tests only instruments or companies that still exist, ignoring failures that would have been traded at the time. In futures it appears as testing only currently liquid contracts and sessions while ignoring discontinued products and dead hours.
+
+## Data Snooping and Multiple Testing | data snooping multiple testing false discovery variants
+Testing 1,000 strategy variants guarantees some look profitable by chance; at a 5% false-positive rate, about 50 will pass a naive significance test with no real edge. Correct for the number of trials, raise the bar for the winner, and demand fresh out-of-sample confirmation.
+
+## Transaction Costs in Backtests | costs commissions fees per trade backtest drag
+Model commissions and exchange fees per contract per side, for example $0.50 to $2.50 per side depending on broker and product, deducted on every fill. A strategy trading 5 times daily at $4 round trip pays $20 daily and about $5,000 over 250 trading days before slippage.
+
+## Slippage Assumptions Backtest | slippage assumption ticks market stop orders backtest
+Assume at least 1 tick of slippage on market and stop orders in liquid futures, more in fast markets, news, and thin overnight hours. If a strategy dies when slippage rises from 1 to 2 ticks per side, it has no margin for live conditions.
+
+## Spread Cost Modeling | bid ask spread cost crossing spread backtest
+Crossing the spread costs roughly half the quoted spread per side versus mid-price fills; in ES a 1-tick spread means about $6.25 per contract per side versus mid. Backtests filling at last price with no spread adjustment overstate results, especially for scalping systems.
+
+## Limit Order Fill Assumptions | limit fill queue position touch fill unrealistic
+Assuming every touch of a limit price fills is optimistic because queue position decides fills at the exact price. Conservative tests require price to trade through the limit by 1 tick, and they never grant fills on the same bar the order was placed at an impossible price.
+
+## Intrabar Path Ambiguity | intrabar ambiguity bar granularity stop target same bar
+When stop and target both fall inside one bar, OHLC data cannot say which hit first, and assuming the favorable order inflates results. Use finer bars or tick data for execution, or assume the stop hit first as the conservative convention.
+
+## Monte Carlo Trade Resampling | monte carlo shuffle trades drawdown distribution
+Monte Carlo resampling shuffles or bootstraps the trade sequence thousands of times to estimate drawdown distribution for the same edge. Report the 95th percentile drawdown, not just the historical one, because the historical path is a single draw from that distribution.
+
+## Bootstrap Confidence Intervals | bootstrap resample expectancy confidence interval
+Bootstrapping resamples trades with replacement to build a confidence interval for expectancy; if the 95% interval includes zero, the edge is not established. Wider intervals on small samples are the honest price of limited data.
+
+## Sample Size Requirements | sample size how many trades statistical significance
+Thirty trades can describe a system but rarely prove it; 100 trades narrow the win-rate standard error to about 5 percentage points, and 400 trades to about 2.5 points. Judge strategies on hundreds of trades across varied conditions before trusting expectancy.
+
+## Regime Split Testing | regime trend range volatility split performance
+Split results by regime, such as trending versus ranging days and high versus low volatility, using a definition fixed before looking at profits. A system that earns everything in one regime must either detect that regime live or be sized for the hostile periods.
+
+## Parameter Robustness Plateau | robustness plateau neighboring parameters sensitivity
+Test each key parameter at plus and minus 10% to 25% and require performance to degrade gracefully rather than cliff-dive. A stop of exactly 17 ticks working while 15 and 19 fail is a curve-fit artifact, not a market truth.
+
+## Anchored Versus Rolling Walk Forward | anchored rolling walk forward window design
+Anchored walk-forward grows the training window from a fixed start, favoring stability, while rolling walk-forward uses a fixed-length window that adapts to recent regimes. Run both when possible; agreement between them is stronger evidence than either alone.
+
+## Purging and Embargo Validation | purging embargo leakage overlapping labels cross validation
+When trade labels overlap in time, purge training samples whose outcome windows overlap the test window and add an embargo gap after it. Without purging, correlated samples leak future information into training and flatter validation scores.
+
+## Futures Continuous Contract Rolls | continuous contract roll back adjustment contract splice
+Continuous futures series splice contracts at roll dates, and back-adjustment shifts historical prices, which can distort levels, gaps, and indicator values. Know which adjustment method the data uses, avoid trading the artificial roll gap, and verify levels against actual contract prices.
+
+## Timezone and Session Alignment Data | timezone session alignment exchange time data errors
+Align all data to exchange time, America/Chicago for CME, and handle daylight-saving shifts explicitly, because a one-hour offset corrupts session-based signals twice a year. Verify bar timestamps against known events such as the 8:30 AM CT cash open spike.
+
+## Optimization Objective Choice | optimization objective profit factor drawdown expectancy
+Optimizing raw net profit selects fragile, oversized parameter sets; optimizing expectancy with drawdown and trade-count constraints selects survivable ones. Include minimum trade count, maximum drawdown, and cost stress inside the objective, not as afterthoughts.
+
+## Cost Stress Test Two Times | stress test double costs slippage robustness gate
+A standard robustness gate reruns the winner at 2x commissions and slippage and requires it to remain profitable with acceptable drawdown. Strategies that pass only at optimistic costs are cost-arbitrage illusions, not edges.
+
+## Forward Paper Trading Validation | paper trading forward test live simulation fills
+Forward paper trading on live data tests signal timing, order handling, and discipline, but simulated fills remain optimistic versus real queue position and slippage. Require a preset sample, such as 50 trades, and preset pass criteria before risking capital or a funded account.
+
+## Backtest Report Minimum Contents | backtest report trades drawdown costs period disclosure
+A credible backtest report states instrument, period, bar size, trade count, costs and slippage assumed, net profit, max drawdown, profit factor, expectancy in R, and out-of-sample results. Missing any of these, especially costs and trade count, makes the headline number uninterpretable.
+
+## Win Rate Precision at 30 Trades | sample size 30 trades win rate standard error confidence
+At a true 50% win rate, 30 trades give a standard error of sqrt(0.25 / 30) = 9.1 percentage points, so a 95% confidence interval spans roughly plus or minus 17.9 points. Observed win rates inside that band are consistent with coin-flip performance at this sample size.
+
+## Win Rate Precision at 100 Trades | sample size 100 trades win rate standard error confidence
+At a true 50% win rate, 100 trades give a standard error of sqrt(0.25 / 100) = 5.0 percentage points, so a 95% confidence interval spans roughly plus or minus 9.8 points. Observed win rates inside that band are consistent with coin-flip performance at this sample size.
+
+## Win Rate Precision at 300 Trades | sample size 300 trades win rate standard error confidence
+At a true 50% win rate, 300 trades give a standard error of sqrt(0.25 / 300) = 2.9 percentage points, so a 95% confidence interval spans roughly plus or minus 5.7 points. Observed win rates inside that band are consistent with coin-flip performance at this sample size.
+
+## Win Rate Precision at 1000 Trades | sample size 1000 trades win rate standard error confidence
+At a true 50% win rate, 1000 trades give a standard error of sqrt(0.25 / 1000) = 1.6 percentage points, so a 95% confidence interval spans roughly plus or minus 3.1 points. Observed win rates inside that band are consistent with coin-flip performance at this sample size.
+
+## Cost Drag 0.02R Per Trade | cost drag 0.02 R expectancy net gross
+A gross expectancy of +0.20R per trade with all-in costs of 0.02R per trade nets +0.18R, so costs consume 10% of the gross edge. Over 500 trades that cost level totals 10R paid away, which is why high-frequency small-target systems are cost-fragile.
+
+## Cost Drag 0.05R Per Trade | cost drag 0.05 R expectancy net gross
+A gross expectancy of +0.20R per trade with all-in costs of 0.05R per trade nets +0.15R, so costs consume 25% of the gross edge. Over 500 trades that cost level totals 25R paid away, which is why high-frequency small-target systems are cost-fragile.
+
+## Cost Drag 0.10R Per Trade | cost drag 0.1 R expectancy net gross
+A gross expectancy of +0.20R per trade with all-in costs of 0.10R per trade nets +0.10R, so costs consume 50% of the gross edge. Over 500 trades that cost level totals 50R paid away, which is why high-frequency small-target systems are cost-fragile.
+
+## Cost Drag 0.20R Per Trade | cost drag 0.2 R expectancy net gross
+A gross expectancy of +0.20R per trade with all-in costs of 0.20R per trade nets +0.00R, so costs consume 100% of the gross edge. Over 500 trades that cost level totals 100R paid away, which is why high-frequency small-target systems are cost-fragile.
+
+## Monte Carlo Drawdown 50th Percentile Example | monte carlo drawdown percentile 50 planning buffer
+In this illustration the 50th percentile Monte Carlo drawdown is 4R, meaning about 50% of reshuffled paths drew down more than 4R despite identical trades. Size and prop buffer planning should use a high percentile such as the 95th, not the single historical drawdown, and verify with your own trade list.
+
+## Monte Carlo Drawdown 80th Percentile Example | monte carlo drawdown percentile 80 planning buffer
+In this illustration the 80th percentile Monte Carlo drawdown is 7R, meaning about 20% of reshuffled paths drew down more than 7R despite identical trades. Size and prop buffer planning should use a high percentile such as the 95th, not the single historical drawdown, and verify with your own trade list.
+
+## Monte Carlo Drawdown 95th Percentile Example | monte carlo drawdown percentile 95 planning buffer
+In this illustration the 95th percentile Monte Carlo drawdown is 11R, meaning about 5% of reshuffled paths drew down more than 11R despite identical trades. Size and prop buffer planning should use a high percentile such as the 95th, not the single historical drawdown, and verify with your own trade list.
+
+## Monte Carlo Drawdown 99th Percentile Example | monte carlo drawdown percentile 99 planning buffer
+In this illustration the 99th percentile Monte Carlo drawdown is 16R, meaning about 1% of reshuffled paths drew down more than 16R despite identical trades. Size and prop buffer planning should use a high percentile such as the 95th, not the single historical drawdown, and verify with your own trade list.
+
+## Market Order Mechanics | market order immediate fill slippage spread
+Market orders execute immediately at the best available price, guaranteeing fill but not price, and they cross the spread on entry and exit. In fast markets the fill can be several ticks from the last quote, so market orders suit exits and urgency, not precision entries.
+
+## Limit Order Mechanics | limit order price control queue no fill risk
+Limit orders fill at the limit price or better but may never fill if price only touches the level and queue ahead absorbs the volume. They suit planned entries at levels and profit targets, where price control matters more than certainty.
+
+## Stop Market Order Mechanics | stop market order trigger slippage protection
+Stop-market orders trigger when price trades at or through the stop, then execute as market orders, guaranteeing exit with possible slippage. This is the standard protective stop because getting out matters more than the exact fill when a trade is wrong.
+
+## Stop Limit Order Risks | stop limit order gap no fill unprotected
+Stop-limit orders trigger into limit orders, so a fast move through the limit price can leave the position open and unprotected. They control worst fill price at the cost of possibly not exiting at all, a dangerous trade for protective stops in futures.
+
+## Bracket Orders OCO | bracket order OCO one cancels other target stop
+A bracket attaches a profit-target limit and a protective stop to an entry, linked one-cancels-other so filling one cancels the sibling. Verify both legs are working after entry and after any partial fill, because a missing stop leg leaves naked risk.
+
+## OTO Order Chains | OTO one triggers other entry bracket activation
+One-triggers-other orders activate a bracket only after the entry fills, preventing a stop or target from executing before the position exists. Partial entry fills should scale bracket quantity to the filled amount; confirm platform behavior before relying on it.
+
+## Trailing Stop Mechanics | trailing stop ratchet ticks points giveback
+A trailing stop ratchets in the favorable direction by a fixed tick or point offset and never moves backward, converting open profit into a floor. A 20-tick trail on ES risks giving back 20 x $12.50 = $250 per contract from the peak before exiting.
+
+## IOC and FOK Time in Force | IOC immediate or cancel FOK fill or kill
+Immediate-or-cancel orders fill what is available instantly and cancel the rest, while fill-or-kill requires the full quantity or nothing. Both limit exposure to stale prices but increase missed-trade risk in thin books.
+
+## Day Versus GTC Orders | day order GTC good till cancelled expiry
+Day orders expire at session end, while good-till-cancelled orders persist across sessions and can fill unexpectedly overnight or after news. For prop accounts with flat-by-close rules, resting GTC entries are a common accidental-violation source; verify current firm rules.
+
+## Partial Fills Management | partial fill quantity bracket adjust average price
+Partial fills leave part of an order working and part executed, so bracket quantity, average price, and risk must be recalculated on the filled portion. Chasing the remainder with a market order changes the average entry and can silently increase total risk beyond plan.
+
+## Queue Position and Fill Probability | queue position price time priority limit fills
+Futures matching is generally price-time priority, so earlier orders at a price fill before later ones, and joining a large queue at a level lowers fill probability. Backtests that assume instant fills at touched prices ignore this queue reality.
+
+## Spread Crossing Cost Execution | spread cost bid ask crossing market order cost
+Buying at the ask and selling at the bid pays the full spread per round trip; a 1-tick ES spread costs $12.50 per contract before commissions. Limit entries that earn the spread instead can save that tick, at the cost of missed fills.
+
+## Slippage Sources and Timing | slippage causes news thin book large size latency
+Slippage grows with order size relative to book depth, news releases, session opens and closes, and thin overnight liquidity. The same stop that slips 0 to 1 tick mid-morning can slip 4 or more ticks through a CPI print.
+
+## Latency and Order Placement | latency ping execution speed order routing
+Latency is the delay between decision, order transmission, and exchange acknowledgment; retail paths are typically tens to hundreds of milliseconds. Strategies depending on sub-second queue races compete with co-located firms and are unsuitable for manual execution.
+
+## Stop Trigger Reference Price | stop trigger last trade bid ask reference
+Stops may trigger on last trade, bid, or ask depending on platform and exchange settings, changing when exits fire in wide spreads. Know your trigger reference before trading illiquid hours, because a bid-triggered sell stop can fire on spread widening alone.
+
+## Reduce Only and Flatten Functions | reduce only flatten close all kill switch
+Reduce-only orders can only shrink an existing position, preventing an exit order from flipping the account into a new opposite position. A tested flatten-all control and a daily-loss kill switch are safety equipment, not conveniences.
+
+## Order Confirmation Reconciliation | reconciliation working orders position check fills
+After every entry, exit, and platform restart, reconcile position quantity, average price, and working orders against the broker or firm dashboard. Orphaned stop or target orders from a prior trade are a leading cause of unintended positions.
+
+## Scaling Out Partial Targets | scale out partial profit target runner breakeven
+Scaling out sells part of the position at a first target, for example half at 1R, and manages the remainder toward 2R or beyond, often with the stop moved to breakeven. It smooths equity but lowers average payoff versus holding full size, so test it rather than assuming it helps.
+
+## Adding to Winners Pyramiding | pyramiding add winner average price total risk
+Pyramiding adds contracts as price moves favorably, raising average entry and requiring the total position risk to stay within the idea budget. Each add needs its own invalidation logic, and adds that push total risk past plan convert a good trade into an oversized one.
+
+## Execution Quality Review | execution review slippage fill quality order type stats
+Review average slippage by order type, instrument, and time of day monthly, and compare live fills with backtest assumptions. If live slippage averages 2 ticks where the model assumed 1, update the model and resize before trusting its expectancy.
+
+## Slippage Scenario ES 2 Contracts | ES slippage 2 contracts two ticks cost scenario
+Two ticks of slippage on 2 ES contracts costs 2 x $12.50 x 2 = $50 on that fill, before commissions. Budgeted into sizing, that slippage amount comes straight out of the risk allowance, reducing the contract count the formula permits.
+
+## Slippage Scenario ES 5 Contracts | ES slippage 5 contracts two ticks cost scenario
+Two ticks of slippage on 5 ES contracts costs 2 x $12.50 x 5 = $125 on that fill, before commissions. Budgeted into sizing, that slippage amount comes straight out of the risk allowance, reducing the contract count the formula permits.
+
+## Slippage Scenario NQ 4 Contracts | NQ slippage 4 contracts two ticks cost scenario
+Two ticks of slippage on 4 NQ contracts costs 2 x $5 x 4 = $40 on that fill, before commissions. Budgeted into sizing, that slippage amount comes straight out of the risk allowance, reducing the contract count the formula permits.
+
+## Slippage Scenario MNQ 10 Contracts | MNQ slippage 10 contracts two ticks cost scenario
+Two ticks of slippage on 10 MNQ contracts costs 2 x $0.50 x 10 = $10 on that fill, before commissions. Budgeted into sizing, that slippage amount comes straight out of the risk allowance, reducing the contract count the formula permits.
+
+## Slippage Scenario GC 2 Contracts | GC slippage 2 contracts two ticks cost scenario
+Two ticks of slippage on 2 GC contracts costs 2 x $10 x 2 = $40 on that fill, before commissions. Budgeted into sizing, that slippage amount comes straight out of the risk allowance, reducing the contract count the formula permits.
+
+## Slippage Scenario MGC 5 Contracts | MGC slippage 5 contracts two ticks cost scenario
+Two ticks of slippage on 5 MGC contracts costs 2 x $1 x 5 = $10 on that fill, before commissions. Budgeted into sizing, that slippage amount comes straight out of the risk allowance, reducing the contract count the formula permits.
+
+## Slippage Scenario RTY 3 Contracts | RTY slippage 3 contracts two ticks cost scenario
+Two ticks of slippage on 3 RTY contracts costs 2 x $5 x 3 = $30 on that fill, before commissions. Budgeted into sizing, that slippage amount comes straight out of the risk allowance, reducing the contract count the formula permits.
+
+## Slippage Scenario YM 4 Contracts | YM slippage 4 contracts two ticks cost scenario
+Two ticks of slippage on 4 YM contracts costs 2 x $5 x 4 = $40 on that fill, before commissions. Budgeted into sizing, that slippage amount comes straight out of the risk allowance, reducing the contract count the formula permits.
+
+## Slippage Scenario CL 2 Contracts | CL slippage 2 contracts two ticks cost scenario
+Two ticks of slippage on 2 CL contracts costs 2 x $10 x 2 = $40 on that fill, before commissions. Budgeted into sizing, that slippage amount comes straight out of the risk allowance, reducing the contract count the formula permits.
+
+## Slippage Scenario MCL 5 Contracts | MCL slippage 5 contracts two ticks cost scenario
+Two ticks of slippage on 5 MCL contracts costs 2 x $1 x 5 = $10 on that fill, before commissions. Budgeted into sizing, that slippage amount comes straight out of the risk allowance, reducing the contract count the formula permits.
+
+## Tilt Definition and Signs | tilt emotional trading signs revenge urgency
+Tilt is trading driven by emotion after wins or losses, marked by urgency, size increases, skipped checklists, and trades outside the plan. The operational definition is simple: any trade that would not have been taken before the emotional event is a tilt trade.
+
+## Two Loss Circuit Breaker | circuit breaker two losses stop trading break
+After two consecutive full losses or hitting the daily cap, stop for at least 30 minutes or end the session, with charts closed. The breaker works only if decided in advance, because in the moment the urge is always to take one more trade to fix the day.
+
+## Revenge Trading Rule | revenge trading win back losses forbidden
+Revenge trading increases size or frequency to win back losses quickly, converting a normal drawdown into a blowup path. The counter-rule is fixed size from the formula and a mandatory break after any loss that produces anger or urgency.
+
+## FOMO Entry Control | FOMO fear missing out chase entry late
+Fear of missing out produces late entries far from the planned level, where the stop is wider or the target closer than the setup requires. If price has moved beyond the planned entry zone, the trade no longer exists; waiting for the next setup is the position.
+
+## Overtrading Frequency Cap | overtrading max trades per day frequency limit
+Cap trades per day at a preset number matched to the strategy, such as 3 to 5 for discretionary intraday setups. Trades beyond the cap are statistically the worst of the day because they come from boredom or tilt rather than setup quality.
+
+## Size Escalation After Wins | hot hand size increase after wins overconfidence
+Winning streaks tempt size increases beyond the formula, so the largest size often coincides with the end of the streak. Size changes belong in scheduled reviews based on equity and buffer, never mid-session based on recent outcomes.
+
+## Loss Aversion and Stop Moving | loss aversion moving stop hope holding losers
+Loss aversion makes realizing a loss painful, producing moved stops, removed stops, and hope-based holding past invalidation. A resting stop order placed at entry, plus a rule that stops only move toward breakeven, removes the in-the-moment negotiation.
+
+## Disposition Effect Early Exits | disposition effect cut winners hold losers
+The disposition effect cuts winners early to lock in pleasure while holding losers to avoid regret, inverting the payoff ratio the system needs. Pre-placed target and stop brackets, left untouched, are the mechanical fix.
+
+## Confirmation Bias in Analysis | confirmation bias only seeing supporting evidence
+Confirmation bias filters charts and news for evidence supporting the current position or bias while ignoring invalidation signals. Writing the invalidation level and the opposing case before entry forces both sides into the record.
+
+## Recency Bias After Streaks | recency bias streaks system hopping
+Recency bias overweights the last few trades, causing system abandonment after normal losing streaks and overconfidence after normal winning ones. Judge systems on preset samples of 50 to 100 trades, not on the emotional weight of the last three.
+
+## Boredom Trading Control | boredom slow market forced trades patience
+Slow, ranging sessions provoke boredom trades with no setup, which bleed commissions and small losses. A written no-trade condition, such as no entries inside the prior day range midpoint, gives patience a rule to follow.
+
+## Fatigue and Session Limits | fatigue sleep focus session length performance
+Fatigue degrades checklist discipline and reaction quality before it feels obvious, so cap session length and skip trading after poor sleep or illness. Journal focus ratings against rule breaks to find your personal cutoff with data.
+
+## Precommitment If Then Rules | if then rules precommitment implementation intentions
+If-then rules precommit responses: if daily loss reaches 2R, then platform closes; if entry zone is missed, then no chase. Written before the session, they convert willpower decisions into checklist executions.
+
+## Process Goals Versus Outcome Goals | process goals outcome goals daily profit target trap
+Process goals such as zero rule breaks and full journaling are controllable, while daily profit targets pressure traders into forcing trades late in the session. Evaluate the day on process grade first and profit second.
+
+## Streak Normalization Math | losing streak normal probability expected drawdown
+A 45% win-rate system expects a 6-loss streak regularly: 0.55^6 = 2.8% per block, near-certain across hundreds of trades. Planning size and psychology for expected streaks prevents treating normal variance as system failure.
+
+## Social Media and Signal Noise | social media signals comparison distraction trading
+Watching other traders' profits and live calls during a session imports their risk tolerance and timeframe into your decisions. Keep feeds closed while positions are open and review outside ideas only in scheduled research time.
+
+## Break Protocol After Big Win | big win break euphoria giveback protection
+A large win triggers euphoria and giveback risk just as a large loss triggers tilt, so apply the same break protocol after an outsized green trade. Protecting a big day with a raised daily floor, such as stopping if half the profit retraces, is a written-rule decision.
+
+## Max Daily Trades and Time Stop | time stop end session flat time discipline
+End the session at a preset time or trade count, whichever comes first, and flatten ahead of any prop cutoff with margin to spare. Open-ended sessions drift into low-quality afternoon trades taken to fill time.
+
+## Review Without Self Punishment | review mistakes calmly error analysis learning
+Review trades against the plan and the information available at entry, not against the outcome, and log one fixable behavior per review. Self-punishment produces either avoidance of the journal or reckless attempts to earn back self-respect.
+
+## Identity and Long Game Mindset | long game career mindset sample size patience
+Trading results compound over hundreds of trades, so a single day is a sample of one and carries almost no information about skill. The professional question after any session is whether the process was followed, because process is the only repeatable asset.
+
+## Futures Week Open Sunday | futures open sunday 5pm CT 6pm ET globex
+CME equity, gold, and crude futures reopen Sunday at 5:00 PM CT, which is 6:00 PM ET, and trade nearly around the clock until Friday afternoon. Sunday evening liquidity is thin and spreads wider, so early-week gaps can overshoot before Monday cash markets open.
+
+## Daily Futures Halt Window | daily halt maintenance 4pm 5pm CT globex break
+Most CME futures halt daily from 4:00 PM to 5:00 PM CT, 5:00 PM to 6:00 PM ET, for maintenance and settlement processing, with product-specific exceptions. Resting orders and stop behavior across the halt vary by order type and broker; verify current product hours.
+
+## Cash Equities RTH Hours | RTH regular trading hours 8:30 3:00 CT 9:30 4:00 ET
+US cash equities regular trading hours run 8:30 AM to 3:00 PM CT, which is 9:30 AM to 4:00 PM ET, and index futures volume and volatility concentrate in this window. The first 30 to 60 minutes after 8:30 AM CT typically carry the day's widest ranges.
+
+## Premarket Futures Window | premarket 7:30 data 8:30 open positioning
+The premarket window from 7:30 AM CT, when major US data often releases, to the 8:30 AM CT cash open sets overnight high and low reference levels. Moves in this window can reverse hard at the cash open as institutional volume arrives.
+
+## London Session Hours | London session open 2am CT 3am ET europe
+London cash equities trade roughly 2:00 AM to 10:30 AM CT, 3:00 AM to 11:30 AM ET, shifting by an hour during daylight-saving mismatch weeks. London morning often sets the directional impulse that New York either extends or reverses.
+
+## London Killzone Convention | London killzone 1am 4am CT 2am 5am ET ICT
+In ICT convention the London killzone is commonly quoted as 2:00 AM to 5:00 AM ET, which is 1:00 AM to 4:00 AM CT, though definitions vary by source. Treat killzones as volatility-timing conventions to test, not as guaranteed edge or reversal windows.
+
+## New York Killzone Convention | New York killzone 6am 9am CT 7am 10am ET ICT
+In ICT convention the New York killzone is commonly quoted as 7:00 AM to 10:00 AM ET, which is 6:00 AM to 9:00 AM CT, covering major data and the cash open. Definitions vary and some traders use 8:30 AM to 11:00 AM ET instead, so state your convention in the journal and test it.
+
+## Asian Session Range | Asian session overnight range 7pm 11pm CT
+The Asian session, roughly 7:00 PM to 11:00 PM CT or 8:00 PM to midnight ET, often forms a contained range in index futures that London and New York later break. Overnight ranges built on thin volume make weaker support and resistance than RTH levels.
+
+## Midday Chop Window | lunch chop midday 11am 1pm CT low volume
+The midday window around 11:00 AM to 1:00 PM CT, noon to 2:00 PM ET, typically sees lower volume and more two-sided chop in index futures. Trend strategies often pause or reduce size here, while range strategies may prefer it; verify with your own time-of-day journal stats.
+
+## Power Hour Afternoon | power hour 2pm 3pm CT closing auction volume
+The final cash hour, 2:00 PM to 3:00 PM CT or 3:00 PM to 4:00 PM ET, brings closing-auction volume, position squaring, and frequent trend extension or sharp reversal. Prop flat-by-close cutoffs often fall inside this window, so plan exits before the firm's deadline.
+
+## Equity Futures Settlement Time | settlement 3:15pm CT 4:15pm ET ES daily settlement
+CME equity index futures daily settlement is determined around 3:15 PM CT, 4:15 PM ET, while trading continues into the 4:00 PM CT halt. Settlement prices drive account statements and margin, and can differ from the last traded price; verify current product specifications.
+
+## Gold and Crude Settlement Times | GC settlement 12:30 CT CL settlement 1:30 CT
+Gold futures settlement is around 12:30 PM CT, 1:30 PM ET, and crude oil settlement around 1:30 PM CT, 2:30 PM ET, with volume often shifting near those times. Verify current CME product hours, because settlement windows affect liquidity and spread behavior.
+
+## Daylight Saving Session Shifts | daylight saving DST session shift europe mismatch
+US and European daylight-saving changes occur on different dates, shifting London-New York overlap by one hour for a few weeks each spring and autumn. Session-based rules coded in fixed UTC offsets break during these weeks; code in local exchange timezones instead.
+
+## Holiday and Early Close Sessions | holiday early close thin liquidity schedule
+US holidays close cash equities while some futures trade shortened sessions with thin books and wider spreads, and the day after Thanksgiving and around Christmas are early closes. Check the CME holiday calendar before holding size or resting orders into these sessions.
+
+## Overnight Gap Risk Futures | overnight gap risk holding futures news asia europe
+Holding futures overnight exposes the position to Asian and European news, gaps through stops, and margin changes, with no ability to react while asleep. Size overnight holds for gap risk beyond the stop, or stay flat, and check prop overnight rules; verify current firm terms.
+
+## Session Volume Profile Shape | volume by time U shape open close concentration
+Intraday volume is U-shaped, concentrated at the 8:30 AM CT open and the 2:00 PM to 3:00 PM CT close, with a midday trough. Execution quality, slippage, and breakout follow-through all vary by this shape, so time-of-day belongs in every strategy test.
+
+## CPI Release Trading Caution | CPI consumer price index 7:30am CT inflation data
+CPI releases at 7:30 AM CT, 8:30 AM ET, usually mid-month, and surprise inflation prints can move ES and NQ dozens of points in seconds with spreads widening sharply. Many prop firms restrict trading around CPI; verify the current news window and consider standing aside until spreads normalize.
+
+## Core CPI Focus | core CPI ex food energy 7:30am CT
+Core CPI excludes food and energy and often drives the market reaction more than headline CPI because it tracks underlying inflation trend. A hot core print with a soft headline can still sell off risk assets, so read both numbers before judging direction.
+
+## PPI Release Caution | PPI producer price index 7:30am CT wholesale inflation
+PPI releases at 7:30 AM CT, 8:30 AM ET, measuring producer-level price changes that can foreshadow consumer inflation. It usually moves markets less than CPI unless the surprise is large or it lands in a sensitive Fed-expectations period.
+
+## PCE Price Index Release | PCE personal consumption expenditures 7:30am CT fed preferred
+The PCE price index, the Federal Reserve's preferred inflation gauge, releases at 7:30 AM CT, 8:30 AM ET, near month end with personal income and spending. Core PCE surprises shift rate-cut expectations and can trend index futures through the cash open.
+
+## Nonfarm Payrolls NFP | NFP nonfarm payrolls jobs report 7:30am CT first friday
+Nonfarm payrolls release at 7:30 AM CT, 8:30 AM ET, typically the first Friday of the month, alongside unemployment rate and average hourly earnings. NFP is among the highest-volatility scheduled events; first moves frequently reverse within 15 to 30 minutes.
+
+## Unemployment Rate and Earnings | unemployment rate average hourly earnings jobs report
+The unemployment rate and average hourly earnings print with NFP at 7:30 AM CT and can override the headline payroll number in market reaction. Hot wage growth with strong payrolls reads hawkish, while rising unemployment with weak wages reads dovish; context decides.
+
+## Initial Jobless Claims | jobless claims thursday 7:30am CT weekly labor
+Initial jobless claims release Thursdays at 7:30 AM CT, 8:30 AM ET, and normally cause only brief moves unless the print breaks sharply from trend. A sustained rise in the four-week average signals labor deterioration more reliably than any single week.
+
+## Retail Sales Release | retail sales 7:30am CT consumer spending control group
+Retail sales release at 7:30 AM CT, 8:30 AM ET, around mid-month, with the control group feeding directly into GDP estimates. Strong sales can lift growth expectations but also delay rate cuts, so index reaction depends on the prevailing Fed narrative.
+
+## ISM Manufacturing PMI | ISM manufacturing 9am CT 10am ET PMI new orders
+ISM Manufacturing PMI releases at 9:00 AM CT, 10:00 AM ET, on the first business day of the month, with 50 separating expansion from contraction. The prices-paid and new-orders subindexes often matter as much as the headline for rates and equities.
+
+## ISM Services PMI | ISM services 9am CT 10am ET nonmanufacturing
+ISM Services PMI releases at 9:00 AM CT, 10:00 AM ET, usually the third business day, covering the dominant services share of the US economy. Weak services prints with soft employment components have triggered sharp growth-scare selloffs.
+
+## FOMC Decision and Press Conference | FOMC rate decision 1pm CT 2pm ET press conference 1:30
+FOMC rate decisions release at 1:00 PM CT, 2:00 PM ET, with the chair's press conference at 1:30 PM CT, 2:30 PM ET, eight times a year. Volatility often spikes on the statement, reverses during the press conference, and prop news restrictions commonly cover both; verify current firm rules.
+
+## FOMC Minutes and Dot Plot | FOMC minutes dot plot summary economic projections
+The Summary of Economic Projections and dot plot release with quarterly FOMC decisions at 1:00 PM CT, and meeting minutes follow three weeks later at 1:00 PM CT. Dot-plot shifts in the expected rate path can move markets more than the rate decision itself.
+
+## GDP Release Caution | GDP gross domestic product 7:30am CT advance estimate
+Advance GDP releases at 7:30 AM CT, 8:30 AM ET, near quarter end, with second and third estimates in following months. Markets react most to surprises in consumer spending and inflation components inside the report, not just the headline growth rate.
+
+## Durable Goods Orders | durable goods orders 7:30am CT core capital goods
+Durable goods orders release at 7:30 AM CT, 8:30 AM ET, and headline figures swing with aircraft orders, so core capital goods orders are the cleaner business-investment signal. It is usually a second-tier mover unless the surprise is extreme.
+
+## Housing Data Releases | housing starts building permits existing home sales 7:30 9am CT
+Housing starts and permits release at 7:30 AM CT, while existing and new home sales release at 9:00 AM CT, 10:00 AM ET. Rate-sensitive housing data matters most when mortgage-rate expectations are the active market theme.
+
+## Consumer Confidence and Sentiment | consumer confidence 9am CT michigan sentiment 9am CT
+Conference Board consumer confidence releases at 9:00 AM CT, 10:00 AM ET, and University of Michigan sentiment at 9:00 AM CT on its schedule, including inflation expectations. Michigan inflation expectations can move yields even when headline sentiment is ignored.
+
+## JOLTS Job Openings | JOLTS job openings 9am CT labor demand quits
+JOLTS releases at 9:00 AM CT, 10:00 AM ET, with a one-month lag, tracking job openings, hires, and quits. A sharp drop in openings or quits rate supports cooling-labor narratives and can rally rate-sensitive equities.
+
+## ADP Employment Report | ADP private payrolls 7:15am CT wednesday jobs
+ADP private payrolls release at 7:15 AM CT, 8:15 AM ET, usually the Wednesday before NFP, and correlate imperfectly with the official report. Treat ADP as a volatility warm-up, not a reliable NFP predictor, and size accordingly.
+
+## EIA Crude Oil Inventories | EIA crude inventories wednesday 9:30am CT oil stocks
+EIA petroleum status reports release Wednesdays at 9:30 AM CT, 10:30 AM ET, and inventory surprises versus expectations can move CL several ticks to over a dollar quickly. Check the holiday-shifted schedule, because Monday holidays push the release to Thursday.
+
+## Treasury Auction Times | treasury auction 12pm CT 1pm ET 10 year 30 year tail
+Major Treasury note and bond auctions typically price at 12:00 PM CT, 1:00 PM ET, and a weak auction tail can push yields up and equities down within minutes. Bid-to-cover and tail size versus recent auctions gauge demand; verify the current auction calendar.
+
+## Fed Speaker Events | fed speakers speeches unscheduled volatility calendar
+Federal Reserve officials speak on an irregular schedule, and hawkish or dovish remarks during sensitive periods can move futures as much as data. Check the daily calendar for speaker times CT and treat headline risk as elevated while they speak.
+
+## Options Expiry and Quad Witching | options expiry quad witching third friday pinning flows
+Monthly options expiry falls on the third Friday, and quad witching adds futures expiry quarterly, concentrating hedging flows and pinning near large strikes into the 3:00 PM CT close. Intraday ranges can compress then release abruptly around expiry times.
+
+## News Window Trading Protocol | news protocol flat reduce size spreads widen stop slippage
+A conservative news protocol flattens or halves size before tier-one releases, cancels resting entries inside the restricted window, and waits for spreads and depth to normalize before re-engaging. Stops do not guarantee fill prices through data spikes, so planned R can realize far worse.
+
+## Economic Calendar Daily Routine | economic calendar routine check times CT tier one events
+Before each session, list tier-one events with CT times, mark prop restricted windows on the chart, and decide flat, reduce, or trade-through for each in advance. Verify times against a current calendar source, because release schedules shift around holidays.

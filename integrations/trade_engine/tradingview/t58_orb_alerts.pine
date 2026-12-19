@@ -1,0 +1,82 @@
+//@version=6
+// T58 Classic ORB with entry, stop loss and take profit. Runs on TradingView's servers,
+// so app and email alerts arrive even when your phone is locked.
+// Setup: paste into the Pine Editor, Add to chart (1m, 5m or 15m), then
+// Alerts -> Create -> Condition: this indicator -> "Any alert() function call"
+// -> Notifications: tick "Notify in app" and "Send email".
+indicator("T58 Classic ORB Alerts", "T58 ORB", overlay = true, max_lines_count = 100, max_labels_count = 100)
+
+openRange = input.session("0930-0945", "Opening range (New York)")
+lastEntry = input.session("0930-1130", "Take breakouts during (New York)")
+entryMode = input.string("Candle close", "Entry", options = ["Candle close", "Touch of level"])
+stopMode  = input.string("Other side", "Stop loss", options = ["Other side", "Middle of range"])
+targetR   = input.float(2.0, "Take profit (R)", minval = 0.5, step = 0.5)
+
+tz = "America/New_York"
+inRange = not na(time(timeframe.period, openRange + ":23456", tz))
+inTrade = not na(time(timeframe.period, lastEntry + ":23456", tz))
+newDay = dayofmonth(time, tz) != dayofmonth(time[1], tz)
+
+var float orHigh = na
+var float orLow = na
+var bool broke = false
+var int dir = 0
+var float entry = na
+var float stop = na
+var float target = na
+
+if newDay
+    orHigh := na
+    orLow := na
+    broke := false
+    dir := 0
+if inRange and not inRange[1]
+    orHigh := high
+    orLow := low
+    broke := false
+    dir := 0
+else if inRange
+    orHigh := math.max(orHigh, high)
+    orLow := math.min(orLow, low)
+
+touch = entryMode == "Touch of level"
+upBreak = touch ? high > orHigh : close > orHigh
+dnBreak = touch ? low < orLow : close < orLow
+
+// Signals are taken on closed candles only, so they do not repaint.
+newTrade = false
+if barstate.isconfirmed and inTrade and not inRange and not broke and not na(orHigh) and (upBreak or dnBreak)
+    broke := true
+    int d = upBreak and dnBreak ? (close >= open ? 1 : -1) : upBreak ? 1 : -1
+    float e = touch ? (d == 1 ? orHigh : orLow) : close
+    float s = stopMode == "Middle of range" ? (orHigh + orLow) / 2 : d == 1 ? orLow : orHigh
+    if (e - s) * d > 0
+        dir := d
+        entry := e
+        stop := s
+        target := e + d * targetR * (e - s) * d
+        newTrade := true
+
+fmt(float p) => str.tostring(p, format.mintick)
+if newTrade
+    side = dir == 1 ? "LONG" : "SHORT"
+    msg = "ORB " + side + " " + syminfo.ticker + " | Entry " + fmt(entry) + " | SL " + fmt(stop) + " | TP " + fmt(target)
+    label.new(bar_index, dir == 1 ? low : high, side + "\nEntry " + fmt(entry) + "\nSL " + fmt(stop) + "\nTP " + fmt(target), style = dir == 1 ? label.style_label_up : label.style_label_down, color = dir == 1 ? color.teal : color.red, textcolor = color.white)
+    alert(msg, alert.freq_once_per_bar_close)
+
+// Exits (checked from the candle after entry; stop is assumed first if one candle spans both).
+if dir != 0 and not newTrade and barstate.isconfirmed
+    stopped = dir == 1 ? low <= stop : high >= stop
+    hit = dir == 1 ? high >= target : low <= target
+    if stopped
+        alert("ORB STOP hit " + syminfo.ticker + " at " + fmt(stop), alert.freq_once_per_bar_close)
+        dir := 0
+    else if hit
+        alert("ORB TARGET hit " + syminfo.ticker + " at " + fmt(target), alert.freq_once_per_bar_close)
+        dir := 0
+
+plot(orHigh, "Range high", color = color.orange, style = plot.style_linebr, linewidth = 2)
+plot(orLow, "Range low", color = color.orange, style = plot.style_linebr, linewidth = 2)
+plot(dir != 0 ? entry : na, "Entry", color = color.white, style = plot.style_linebr, linewidth = 2)
+plot(dir != 0 ? stop : na, "Stop loss", color = color.red, style = plot.style_linebr, linewidth = 2)
+plot(dir != 0 ? target : na, "Take profit", color = color.teal, style = plot.style_linebr, linewidth = 2)

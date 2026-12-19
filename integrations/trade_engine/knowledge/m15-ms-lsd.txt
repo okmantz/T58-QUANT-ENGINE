@@ -1,0 +1,899 @@
+## M15 Pro Trend model overview | m15 pro trend intraday model bias aoi entry
+The M15 Pro Trend Intraday Model Playbook is a three-part intraday model: bias from M15 Pro Trend, area of interest from a Strong POI or session liquidity sweep, and entry from M1 ChoCh or BOS aligned with M15 at an M1-M5 OB/FVG. All three parts must agree in direction; a missing part means no valid setup, not a weaker version of the same trade. T58 Trade Engine is analysis only and displays the read, it never places the trade.
+
+## M15 bias is the direction authority | bias authority direction m15 fifteen minute
+In the M15 Pro Trend Intraday Model Playbook, the 15-minute Pro Trend direction is the bias authority for the whole setup. Lower-timeframe structure can time the entry but cannot reverse the trade direction against M15. If M15 bias is unclear or ranging, the overlay should show WAIT with no invented side.
+
+## M15 bullish bias definition | bullish bias higher highs higher lows long
+Bullish M15 Pro Trend means 15-minute structure is making higher highs and higher lows with BOS in the up direction. Only long AOIs, long M1 ChoCh/BOS triggers, and bullish M1-M5 OB/FVG entries qualify under the M15 Pro Trend Intraday Model Playbook. A bearish M1 break inside a bullish M15 is pullback structure, not a short signal.
+
+## M15 bearish bias definition | bearish bias lower highs lower lows short
+Bearish M15 Pro Trend means 15-minute structure is making lower highs and lower lows with BOS in the down direction. Only short AOIs, short M1 ChoCh/BOS triggers, and bearish M1-M5 OB/FVG entries qualify under the M15 Pro Trend Intraday Model Playbook. A bullish M1 break inside a bearish M15 is corrective structure, not a long signal.
+
+## No M15 bias no trade | no bias ranging unclear wait flat
+If M15 structure is ranging, overlapping, or has just printed an unconfirmed ChoCh with no follow-through, the M15 Pro Trend Intraday Model Playbook gives no directional bias. The correct overlay verdict is WAIT and no entry zone should be promoted to a signal. Forcing a side from EMA slope or a single candle violates the model.
+
+## AOI requirement Strong POI or sweep | area of interest aoi strong poi session sweep
+The M15 Pro Trend Intraday Model Playbook area of interest is only a Strong POI or a session liquidity sweep. Weak POI, No POI, and Broad candle cluster explicitly do not qualify as AOI. Price arriving at a random level with an M1 trigger but no qualifying AOI is not this model.
+
+## Entry requirement M1 ChoCh or BOS | entry trigger m1 choch bos aligned
+Entry requires an M1 ChoCh or BOS aligned with the M15 Pro Trend, taken at an M1-M5 OB or FVG per the M15 Pro Trend Intraday Model Playbook. The trigger proves lower-timeframe structure has turned or continued with bias at the AOI. Entering on the AOI touch alone, before the M1 break, is anticipation, not the playbook entry.
+
+## Minimum 1:3 reward to risk M15 | 1:3 rr reward risk minimum invalid
+The M15 Pro Trend Intraday Model Playbook states TP must be at least 1:3 for the trade to be valid. Measure from entry to stop versus entry to the realistic target, usually the opposing structural swing or liquidity pool. Below 1:3 the setup is invalid even if bias, AOI, and trigger all pass; do not shrink the stop artificially to manufacture the ratio.
+
+## M15 model is intraday session based | intraday session london new york frankfurt asia
+The M15 Pro Trend Intraday Model Playbook taxonomy is organised by session sequence: Asia, Frankfurt, London, lull, and New York sweeps and continuations. The same POI means different things depending on which session swept which prior session range. Tag every setup with its session name so grading and review stay consistent.
+
+## M15 execution window 0200 to 1000 | execution window timeframe 0200 1000 hours
+The M15 Pro Trend Intraday Model Playbook tags execution windows in hourly buckets from 0200 through 1000. In T58 Trade Engine the m15pro preset window is 02:00-10:00 New York time as a required rule. Outside the window the overlay fails the window rule even if structure looks clean.
+
+## Required versus bonus rules M15 overlay | required bonus rules preset m15pro checklist
+In strategy.js the m15pro preset makes bias, AOI, trigger, zone, RR, window, and news required, while premium/discount, fib, EMA bounce, trend phase, and internal liquidity swept are bonus confluences. A LONG or SHORT verdict needs every required rule passing. Bonus rules raise the grade, they never rescue a failed required rule.
+
+## M15 grade A B C by bonus count | grade a b c bonus confluence scoring
+T58 Trade Engine grades a valid M15 signal A with two or more bonus confluences, B with one bonus, and C with zero bonus. Grade describes confluence count only; the playbooks state no win rate by grade and none should be invented. A C-grade valid setup still passed all required rules, while an A-looking setup missing a required rule is WAIT.
+
+## READY versus DEVELOPING versus NO M15 | ready developing no grading verdict
+READY requires clear M15 bias, Strong POI or session sweep AOI, aligned M1 ChoCh/BOS, M1-M5 OB/FVG entry, at least 1:3, and clear news. Missing trigger or weak/no POI is DEVELOPING with the exact trigger still needed named. Counter-internal flow or counter-M15 direction is NO, not DEVELOPING.
+
+## Report format for an M15 read | report bias phase aoi setup confluences rr
+A complete M15 read reports bias, trend phase, AOI type as strong/weak/none, setup name from the taxonomy, confluences present, entry zone, stop, target and RR, breakeven trigger, and the 50% partial level. Omitting the BE trigger or partial level leaves management undefined. If any field cannot be sourced from the chart, say so rather than estimating it.
+
+## Analysis only never auto trade M15 | analysis only overlay scanner no execution
+T58 Trade Engine scans and overlays M15 Pro Trend structure for analysis; it does not place, modify, or close trades. A LONG or SHORT verdict means required rules pass on the scanned chart, not that an order exists. The trader still confirms news, window, and risk before any manual decision.
+
+## M15 confluences grade up not qualify | confluence premium discount fib ema grade up
+The M15 Pro Trend Intraday Model Playbook lists three additional confluences: OB in premium/discount of the HTF swing at 50%+ retracement, reaction at fib 0.5/0.618/0.786, and bounce from 20 or 50 EMA with Pro Trend aligned to the 200 EMA. Confluences grade a qualifying setup up. Their absence does not invalidate a setup that meets bias, AOI, entry, 1:3, window, and news rules.
+
+## Counter M15 trades are prohibited | counter trend against bias prohibited fade
+Trading against M15 Pro Trend because price reached a strong opposing POI is outside the M15 Pro Trend Intraday Model Playbook. The opposing POI is context for target and invalidation, not a reversal entry, until M15 itself prints ChoCh and confirms. Label counter-M15 ideas NO so they are not confused with lower-grade valid setups.
+
+## M15 invalidation by structure break | invalidation structure break bias flip stop
+M15 bias invalidates when 15-minute structure breaks the protected swing against the trend and prints ChoCh in the opposite direction. A single wick through a swing without a structural break is a sweep to evaluate, not automatic bias flip. Once bias flips, old AOIs and entry zones in the prior direction are dead.
+
+## Freshness of M15 trigger and sweep | fresh trigger sweep candles ago stale
+In strategy.js a trigger counts when the aligned ChoCh/BOS is within the last 20 candles and a session sweep within the last 40 candles on the scanned chart. Stale breaks describe history, not a current entry. If the trigger is old and price has already run to target, the verdict is WAIT, do not chase.
+
+## Do not chase after M15 entry runs | chase missed entry runaway price limit
+If price has already displaced away from the M1-M5 OB/FVG toward target, the M15 entry is missed. The playbook entry is at the zone after the M1 trigger, with 1:3 still available. Chasing mid-range compresses RR below 1:3 and moves the stop away from structural invalidation.
+
+## Trend phase ChoCh first break | trend phase choch change of character first
+Trend phase ChoCh in the M15 Pro Trend Intraday Model Playbook is the first break of structure against the prior trend, signalling possible reversal. It is the earliest and least confirmed phase. Entries in ChoCh phase carry reversal risk and should be graded below Trend Confirmation and Trending.
+
+## Trend phase Trend Confirmation | trend confirmation choch plus one bos
+Trend Confirmation is defined in the M15 Pro Trend Intraday Model Playbook as after ChoCh and one additional BOS in the new direction. The second break proves the new trend can make a fresh extreme beyond the ChoCh leg. This is the first phase where continuation entries have structural confirmation.
+
+## Trend phase Trending | trending phase bos after confirmation mature
+Trending is any BOS after ChoCh and the first confirming BOS, per the M15 Pro Trend Intraday Model Playbook. Structure is established and pullbacks to Strong POIs or sweeps are continuation opportunities. Late Trending phase still requires a fresh AOI and M1 trigger; trend maturity alone is not an entry.
+
+## ChoCh to confirmation sequence | sequence choch bos bos phase progression
+The phase sequence is ChoCh, then Trend Confirmation on the next BOS, then Trending on every BOS after that. Skipping from a single ChoCh straight to calling it Trending overstates confirmation. The overlay phase label must count breaks in order from the ChoCh.
+
+## Phase bonus rule trend confirmed | phase bonus not first choch streak
+Strategy.js phase bonus passes when M15 bias matches the trade direction and the structural streak is at least one BOS beyond the initial ChoCh. A first ChoCh alone fails the phase bonus. This encodes the M15 Pro Trend Intraday Model Playbook preference for Trend Confirmation or Trending over raw reversal.
+
+## Structure flow Pro Trend Only | structure flow pro trend only clean
+Pro Trend Only flow in the M15 Pro Trend Intraday Model Playbook means internal and external structure both move with M15 Pro Trend, with no counter internal legs of significance. This is the cleanest flow for continuation entries. Pullbacks are shallow and AOIs tend to be respected quickly.
+
+## Structure flow Pro Trend Internal | pro trend internal flow pullback internal
+Pro Trend Internal flow means the internal structure is delivering in the Pro Trend direction while the larger swing is still developing. Entries align with both M15 bias and internal delivery. Grade it below Pro Trend Only only if internal breaks are weak or overlapping.
+
+## Structure flow Counter Internal lower grade | counter internal flow lower grade warning
+Counter Internal flow means internal structure is moving against M15 Pro Trend even though M15 bias has not flipped. The M15 Pro Trend Intraday Model Playbook protocol labels counter-internal as lower grade and it must be named in the read. An M1 trigger against internal flow needs extra confluence or should be passed.
+
+## Counter internal versus counter M15 | counter internal vs counter trend distinction
+Counter Internal is a grade reduction inside a still-valid M15 bias; counter-M15 is trading against the bias authority and is NO. Do not conflate a messy internal pullback with a bias flip. The distinction decides DEVELOPING/lower-grade versus outright rejection.
+
+## Internal structure versus external swings | internal external structure swing hierarchy
+External structure is the major M15 swing sequence that defines Pro Trend; internal structure is the minor swing sequence inside a leg. AOI and target selection use external swings, while M1 entry timing uses internal breaks. Mixing the two produces stops inside noise and targets that are only internal liquidity.
+
+## BOS definition break of structure | bos break of structure continuation definition
+BOS is a break of the prior swing high in an uptrend or swing low in a downtrend, continuing the existing trend direction. In the M15 Pro Trend Intraday Model Playbook a BOS from an OB is part of what makes that POI Strong. A wick beyond the swing that closes back inside is a sweep, not a confirmed BOS.
+
+## ChoCh definition change of character | choch change of character reversal definition
+ChoCh is the first break of structure against the prevailing trend, breaking the last protected higher low in an uptrend or lower high in a downtrend. It warns character may be changing but does not by itself confirm a new trend. Confirmation requires the additional BOS defined in Trend Confirmation.
+
+## MSS and ChoCh naming | mss market structure shift choch synonym
+Market structure shift (MSS) and ChoCh name the same event in this context: the first structural break against the prior trend. The MS-LSD Strategy Playbook uses MSS/ChoCh language for the LTF confirmation, and the M15 Pro Trend Intraday Model Playbook uses ChoCh for the M1 trigger. Use one label per read and define it by the swing broken.
+
+## Protected swing high and low | protected swing invalidation hl lh
+The protected swing is the higher low that must hold in a bullish M15 trend or the lower high that must hold in a bearish trend. Breaking it with displacement prints ChoCh and threatens bias. Stops and invalidation reference protected swings, not arbitrary candle extremes.
+
+## HH HL LH LL labels on overlay | hh hl lh ll swing labels structure suite
+The SMC Structure Suite overlay labels swing highs and lows as HH, HL, LH, and LL so Pro Trend can be read at a glance. A bullish read needs HH/HL sequence; a single HH after LLs is ChoCh context, not yet Trending. Labels must update only on confirmed swings, not intrabar extremes.
+
+## Swing confirmation lag | swing confirmation lag fractal pivot delay
+A swing high or low is only confirmed after price moves away from it, so the most recent extreme is provisional. Overlay BOS/ChoCh events should reference confirmed swings to avoid repainting bias. A trigger built on an unconfirmed swing can disappear on the next candle.
+
+## Displacement requirement for real breaks | displacement impulse candle strong break
+A credible BOS or ChoCh shows displacement: an impulse candle or sequence closing through the swing with range expansion, not a slow drift through it. The M15 Pro Trend Intraday Model Playbook Strong POI definition explicitly requires an impulse candle with the BOS. Weak, overlapping breaks through a level are range behaviour.
+
+## Overlapping candles mean range | overlap range consolidation no trend
+Overlapping candle bodies with repeated failure to break swings indicate range, not Pro Trend. In range, M15 bias is unclear and POIs on both sides get mitigated repeatedly. The correct M15 action in range is WAIT until a sweep plus ChoCh/BOS establishes direction.
+
+## Trend phase after news spike | news spike phase distortion wick break
+A news spike that wicks through a swing and retraces does not advance trend phase the way a displacement close does. The M15 Pro Trend Intraday Model Playbook already bans CPI/NFP/FOMC sessions outright. Do not let a spike BOS promote ChoCh phase to Trending.
+
+## Phase and position sizing caution | phase sizing choch smaller confirmation normal
+ChoCh-phase entries are reversal attempts and warrant the most caution; Trend Confirmation and Trending continuation entries are the model core. The playbook gives no sizing table and none should be invented. Overlay grading communicates phase so the trader can apply their own risk rules.
+
+## M15 bias from this chart versus scanned bias | bias source scanned m15 manual chart
+Strategy.js takes direction from a scanned M15 bias or manual bias when supplied, otherwise from the current chart only if it is M15. On an M1 chart with no M15 scan, bias is WAIT with instruction to scan M15 first. Never infer M15 bias from M1 structure alone.
+
+## Multi timeframe dashboard reading | dashboard mtf structure bias panels
+The multi-timeframe structure dashboard in the SMC suite shows bias by timeframe so M15 authority can be checked against higher and lower structure. Dashboard disagreement does not override M15 for this model; it informs grade and target realism. Record which timeframe disagrees in the read.
+
+## Bias flip handling open zones | bias flip dead zones cancel pending
+When M15 prints ChoCh against the old trend, pending entry zones in the old direction are cancelled, not averaged into. New setups require a new AOI in the new direction and a fresh M1 trigger. Keeping stale zones on the overlay invites counter-trend entries.
+
+## Streak counting BOS after ChoCh | streak bos count confirmation trending
+Count BOS events in the new direction starting after the ChoCh: one BOS equals Trend Confirmation, two or more equals Trending. A counter break resets the count and may restore the prior trend. The overlay streak value should match a manual count of labelled breaks.
+
+## Early trend versus late trend location | early late trend location premium discount
+Early Trending phase near the ChoCh origin offers discount longs or premium shorts with room to target; late trend extended far from the last POI offers poor location even with correct bias. Location is judged by premium/discount and distance to target, not by phase label alone. Late entries that fail 1:3 are invalid.
+
+## Strong POI definition OB with BOS impulse | strong poi order block bos impulse candle
+Strong POI in the M15 Pro Trend Intraday Model Playbook is an OB or supply/demand zone with BOS and an impulse candle. The impulse proves institutions displaced price from that zone and broke structure. Only Strong POI or a session liquidity sweep qualifies as AOI.
+
+## Weak POI OB without BOS does not qualify | weak poi ob without bos reject
+Weak POI is an order block without a BOS, per the M15 Pro Trend Intraday Model Playbook AOI tags. Weak POI does not qualify as area of interest even if price reacts there. The overlay must label it weak and keep verdict at WAIT or DEVELOPING.
+
+## No POI means no area of interest | no poi none aoi missing reject
+No POI means price is not at any defined order block, supply/demand zone, or session sweep level. Without AOI there is no M15 setup, regardless of M1 trigger quality. Wait for price to reach a Strong POI or sweep a session range.
+
+## Broad POI candle cluster does not qualify | broad poi cluster wide zone reject
+Broad POI is a wide candle cluster rather than a defined last candle or tight cluster before displacement. The M15 Pro Trend Intraday Model Playbook lists Broad separately and it does not qualify as AOI. Broad zones produce vague entries and stops too wide for 1:3.
+
+## Session liquidity sweep as AOI | session sweep liquidity aoi asia london ny
+A session liquidity sweep qualifies as AOI in the M15 Pro Trend Intraday Model Playbook as an alternative to Strong POI. Price runs a prior session high or low, takes clustered stops, then must show M1 ChoCh/BOS aligned with M15. The sweep alone without the aligned trigger is not an entry.
+
+## Sweep versus breakout distinction | sweep vs breakout wick close reclaim
+A sweep wicks beyond a session extreme and reclaims back inside, trapping breakout traders; a breakout closes and holds beyond with displacement. M15 sweep setups trade the reclaim with M15 bias, not the initial poke. If price accepts beyond the session extreme, the sweep thesis is invalid.
+
+## Strong bullish POI demand with BOS up | strong bullish poi demand bos up long
+A strong bullish POI is a demand OB whose impulse broke a swing high, creating BOS up in line with bullish M15. Long entry waits for pullback into the zone plus M1 ChoCh/BOS up at an M1-M5 OB/FVG. If price closes through the demand zone with displacement down, the POI is mitigated and dead.
+
+## Strong bearish POI supply with BOS down | strong bearish poi supply bos down short
+A strong bearish POI is a supply OB whose impulse broke a swing low, creating BOS down in line with bearish M15. Short entry waits for rally into the zone plus M1 ChoCh/BOS down at an M1-M5 OB/FVG. If price closes through the supply zone with displacement up, the POI is mitigated and dead.
+
+## Unmitigated POI first return only | unmitigated first tap return fresh zone
+A POI is freshest on first return after the impulse that created it; once price has traded through and reacted, it is mitigated. Repeated taps weaken the zone because resting orders are consumed. The overlay should mark mitigated zones dead rather than recycling them.
+
+## POI inside premium discount confluence | poi premium discount htF swing 50 percent
+Confluence is added when the supply/demand OB sits inside the premium zone for shorts or discount zone for longs of the HTF swing, a 50%+ retracement. This is the M15 Pro Trend Intraday Model Playbook first listed confluence. A Strong POI in the wrong half of the range grades down and may fail RR.
+
+## POI at equilibrium poor location | equilibrium midpoint 50 percent poor location
+A POI near the 50% equilibrium of the dealing range offers neither premium nor discount advantage. Entries there face opposing liquidity in both directions and often fail 1:3 to a clean target. Prefer POIs in the outer half aligned with bias.
+
+## Asia range high low liquidity | asia range high low session liquidity
+The Asia session range high and low are liquidity pools swept by Frankfurt, London, or New York in the M15 Pro Trend Intraday Model Playbook taxonomy. Mark both extremes before London opens. A sweep of Asia high into bearish M15 supply is a different setup from a sweep of Asia low into bullish demand.
+
+## London range high low liquidity | london ldn range high low sweep
+The London session high and low become the key liquidity for New York sweep and continuation setups. NY sweep LDN and lull sweep LDN both reference London extremes. Mark London range once formed; do not move it as NY develops.
+
+## New York range and prior day levels | new york pdh pdl prior day high low
+Prior day high/low and prior week high/low are overlay liquidity levels alongside session ranges in the SMC suite. Sweeps of PDH/PDL aligned with M15 bias can serve as session-style liquidity events. Label which level was swept so the taxonomy name stays accurate.
+
+## Equal highs equal lows liquidity pools | equal highs lows double top bottom liquidity
+Equal highs and equal lows cluster stop orders beyond an obvious level and are prime sweep targets. A run of equal highs into a Strong supply POI with bearish M15 is a high-quality AOI combination. If price closes and holds beyond equal highs with BOS up, it is breakout, not sweep reversal.
+
+## Trendline liquidity sweep caution | trendline liquidity diagonal sweep
+Trendline liquidity rests beyond a diagonal line connecting swing highs or lows, where breakout stops cluster. Sweeps of trendline liquidity into a POI can fuel reversal, but diagonal levels are less precise than session extremes. Require the same M1 ChoCh/BOS confirmation; do not enter on the trendline poke.
+
+## Range liquidity both sides | range liquidity highs lows consolidation
+Range liquidity builds at both the high and low of a consolidation as traders fade extremes and place stops beyond them. The M15 Pro Trend Intraday Model Playbook needs a sweep of one side plus M15-aligned trigger to pick direction. Trading mid-range without a sweep is No POI behaviour.
+
+## POI width and stop distance | poi width zone size stop distance atr
+Zone width drives stop distance: a tight OB allows a defined stop beyond the zone, a broad cluster forces a wide stop that often breaks 1:3. Strategy.js filters entry zones wider than four ATR and keeps stops at least half an ATR from entry. Reject zones whose width makes RR impossible.
+
+## POI age and freshness window | poi age freshness born candles old
+Strategy.js considers entry zones born within roughly the last 200 candles and near zones within 120 candles for a live signal. Ancient POIs from a prior trend phase are context, not AOI. Freshness keeps the overlay focused on the current M15 leg.
+
+## Nested POI M15 zone M1 zone | nested poi refinement m15 m1 zone
+A nested setup has an M15 Strong POI as AOI and an M1-M5 OB/FVG inside it as the entry zone. Nesting refines entry and stop while keeping M15 location. If the M1 zone sits outside the M15 POI, the refinement is invalid.
+
+## POI plus sweep combination AOI | poi sweep combination both aoi strongest
+The strongest AOI combines a session sweep directly into a Strong POI, taking liquidity before reacting from the zone. This satisfies AOI twice over in the M15 Pro Trend Intraday Model Playbook. Grade it up, but still require the aligned M1 trigger and 1:3.
+
+## Sweep without POI still qualifies AOI | sweep only aoi no poi qualifies
+A session liquidity sweep qualifies as AOI even without a Strong POI at the same level, per the M15 Pro Trend Intraday Model Playbook wording Strong POI or session liquidity sweep. Entry still needs M1 ChoCh/BOS at an M1-M5 OB/FVG. Do not reject a clean sweep setup solely for lacking an M15 OB.
+
+## POI without sweep still qualifies AOI | poi only aoi no sweep qualifies
+A Strong POI qualifies as AOI without a preceding session sweep in the base M15 Pro Trend Intraday Model Playbook model. Some overlay presets make sweep mandatory, which is a stricter variant, not the playbook baseline. Know which preset is active before judging a POI-only setup.
+
+## Mitigated POI becomes opposing zone risk | mitigated poi flip zone risk
+Once a demand POI is closed through, it can act as supply on a retest and vice versa. The overlay should flip or retire mitigated zones, not keep offering entries in the dead direction. Trading into a flipped zone against fresh structure is a common failure mode.
+
+## AOI labelling in overlay display | aoi label strong weak none broad display
+The overlay must label AOI type explicitly as Strong, Weak, No POI, or Broad, plus sweep name when present. Hiding the AOI class behind a generic zone box lets weak zones masquerade as qualifying. The label is part of the grade, not decoration.
+
+## M1 ChoCh entry trigger long | m1 choch long entry trigger bullish
+For a long, M1 ChoCh is the first M1 break of the last lower high against the pullback, aligned with bullish M15 at the AOI. Entry is then at the M1-M5 bullish OB/FVG created by that break, ideally on its retest. Entering before the ChoCh candle closes risks a wick fakeout.
+
+## M1 ChoCh entry trigger short | m1 choch short entry trigger bearish
+For a short, M1 ChoCh is the first M1 break of the last higher low against the rally, aligned with bearish M15 at the AOI. Entry is then at the M1-M5 bearish OB/FVG created by that break, ideally on its retest. Entering before the ChoCh candle closes risks a wick fakeout.
+
+## M1 BOS entry trigger continuation | m1 bos continuation trigger aligned
+M1 BOS aligned with M15 confirms internal structure is already delivering with bias and can serve as the entry trigger instead of ChoCh. It suits Pro Trend Only and Pro Trend Internal flow where no counter leg needs reversing. The entry zone remains an M1-M5 OB/FVG, not the BOS candle close chased at market.
+
+## M5 refinement of M1 trigger | m5 refinement entry zone trigger
+The M15 Pro Trend Intraday Model Playbook allows M1-M5 OB/FVG entry zones, so an M1 ChoCh can be refined to an M5 zone or an M5 break can confirm an M1 zone. Keep the trigger timeframe and zone timeframe labelled. Refining beyond M5 for entry drifts from the intraday model.
+
+## Bullish OB entry zone definition | bullish order block entry zone demand
+A bullish entry OB is the last down candle or tight cluster before the M1-M5 impulse up that printed ChoCh/BOS. Entry is at the zone on retest, stop beyond the zone low and sweep extreme if nearby. If price never retraces to the zone, the entry is missed, not chased.
+
+## Bearish OB entry zone definition | bearish order block entry zone supply
+A bearish entry OB is the last up candle or tight cluster before the M1-M5 impulse down that printed ChoCh/BOS. Entry is at the zone on retest, stop beyond the zone high and sweep extreme if nearby. If price never retraces to the zone, the entry is missed, not chased.
+
+## Bullish FVG entry zone definition | bullish fvg fair value gap entry imbalance
+A bullish FVG is the imbalance gap left by a displacement candle where the first and third candle wicks do not overlap. Long entry waits for price to retrace into the gap in line with bullish M15 and the M1 trigger. A gap filled completely with a close through it is mitigated and no longer an entry.
+
+## Bearish FVG entry zone definition | bearish fvg fair value gap entry imbalance
+A bearish FVG is the imbalance gap left by a displacement candle down where the first and third candle wicks do not overlap. Short entry waits for price to rally into the gap in line with bearish M15 and the M1 trigger. A gap filled completely with a close through it is mitigated and no longer an entry.
+
+## OB versus FVG entry choice | ob vs fvg choose entry zone nearest
+When both an OB and FVG exist from the same impulse, strategy.js prefers the nearer live zone and breaks ties toward OB. Either satisfies the M15 Pro Trend Intraday Model Playbook M1-M5 OB/FVG requirement. Pick one entry, one stop, and one RR calculation; do not average two zones into a vague entry.
+
+## Entry zone must be unmitigated | unmitigated entry zone live dead used
+The entry OB/FVG must be live and unmitigated: price has not already traded through it and reacted. Strategy.js excludes dead and used zones from signal selection. A mitigated zone that price returns to a second time is not a fresh M15 entry.
+
+## Entry zone distance near versus far watch | near far zone atr watch signal distance
+Strategy.js treats a zone within about six ATR as near and tradeable, and a farther zone within twenty ATR as a watch level drawn with entry, stop, and target but never a signal. Far zones produce WATCH plans, not LONG/SHORT verdicts. This prevents signalling entries price has not reached.
+
+## Stop placement beyond entry zone | stop loss beyond zone sweep extreme buffer
+Stop goes beyond the entry zone edge and beyond the sweep extreme when the sweep is within about 1.5 ATR of that edge, plus a small buffer. Strategy.js uses 0.15 ATR buffer and a minimum half-ATR stop distance so noise does not inflate RR. A stop inside the zone invalidates the zone logic.
+
+## Target selection opposing swing liquidity | target opposing swing liquidity pool tp
+Target is the opposing structural swing extreme or liquidity pool in the bias direction, such as prior session high for longs or low for shorts. Strategy.js uses the opposing extreme of roughly the last 150 candles as the plan target. The target must be realistic structure, not a round number chosen to reach 1:3.
+
+## RR calculation entry stop target | rr calculation risk reward formula
+RR equals reward distance entry-to-target divided by risk distance entry-to-stop, both in price terms. The M15 Pro Trend Intraday Model Playbook requires at least 1:3, so a 10-point stop needs at least 30 points to target. Recalculate RR if entry refines; a refined entry that drops RR below 1:3 invalidates the trade.
+
+## Limit entry at zone versus market entry | limit market entry at zone price in zone
+If price is already inside the entry zone when the trigger confirms, the plan is a market-style entry at current price; if price has displaced away, it is a limit at the zone edge. Strategy.js flags market when distance to zone is zero. Do not convert a missed limit into a market chase without recalculating RR.
+
+## Trigger freshness 20 candles | trigger fresh 20 candles recent break
+An aligned M1 ChoCh/BOS older than about 20 candles on the scanned chart is stale in strategy.js and fails the trigger rule. Freshness ensures entry timing matches the current AOI interaction. A new trigger is needed if price returns to the zone later.
+
+## Trigger must align with M15 direction | trigger alignment direction mismatch reject
+An M1 break against M15 bias is not an entry trigger for this model, even at a Strong POI. It may be the pullback leg forming the AOI interaction. Wait for the aligned break or stand aside.
+
+## Entry after sweep reclaim sequence | sweep reclaim sequence trigger zone order
+Correct sweep sequence is session extreme swept, price reclaims, M1 ChoCh/BOS aligns with M15, then entry at M1-M5 OB/FVG. Entering during the sweep poke before reclaim is catching the liquidity run. Sequence order is a grading criterion.
+
+## Entry after POI tap sequence | poi tap sequence reaction trigger order
+Correct POI sequence is price taps Strong POI, internal liquidity is taken or reaction begins, M1 ChoCh/BOS aligns, then entry at the refined zone. Blind limit at the POI without trigger is the reaction-entry style, not the M15 Pro Trend Intraday Model Playbook confirmation entry. Label which style is being used.
+
+## Internal liquidity swept before zone bonus | internal liquidity idm swept minor swing bonus
+Bonus confluence when a minor internal swing is taken on the way into the entry zone, the MS-LSD internal liquidity concept imported into the M15 overlay. Strategy.js checks an internal swing beyond the zone that price has traded through. It suggests stops were collected before the zone tap.
+
+## Failed trigger wick break no close | failed trigger wick no close fakeout
+A wick through the M1 swing that closes back inside is a sweep of that swing, not ChoCh/BOS. Require a candle close through structure with displacement for the trigger. Wick-only triggers are a leading fakeout failure mode.
+
+## Trigger candle displacement quality | trigger displacement impulse quality grading
+Grade the trigger candle: a large-bodied displacement close through structure with an FVG left behind is high quality; a small overlapping drift through is low quality. Low-quality triggers need stronger AOI and confluence. The overlay should not treat all breaks as equal.
+
+## Multiple triggers same AOI first valid | multiple triggers first valid retest
+If the first M1 trigger fails and price returns to the same AOI, a second aligned trigger can form a new setup only if the POI is still unmitigated and RR still reaches 1:3. Repeated failures at the same zone degrade it. Count attempts in review; do not keep re-entering a failing level.
+
+## Entry zone invalidation close through | entry invalidation close through zone dead
+The entry thesis invalidates on a displacement close through the OB/FVG against bias, or a break of the protected M1 swing that defined the ChoCh. Wick pokes into the zone are the expected tap. Once invalidated, cancel the plan rather than widening the stop.
+
+## Scanning M15 then M1 workflow | workflow scan m15 then m1 m5 chart
+Workflow is scan M15 first to set bias, phase, and AOI, then scan M1 or M5 for trigger and entry zone. Strategy.js on an M15 chart prompts to scan M1/M5 next and keeps trigger and zone as wait. Judging entry rules on the M15 chart alone produces false verdicts.
+
+## Premium discount 50 percent retracement rule | premium discount 50% retracement dealing range
+Premium is the upper half of the HTF swing dealing range, discount is the lower half, split at 50%. Long OBs should sit in discount and short OBs in premium, a 50%+ retracement from the swing extreme. Strategy.js passes the pd bonus at retracement of 0.5 or more from entry.
+
+## Discount long location | discount long buy low dealing range
+A long entry in discount means price retraced at least halfway down the HTF swing before reaching the demand POI. This improves RR to the swing high target and avoids buying premium. A long POI still in premium grades down even in bullish M15.
+
+## Premium short location | premium short sell high dealing range
+A short entry in premium means price retraced at least halfway up the HTF swing before reaching the supply POI. This improves RR to the swing low target and avoids selling discount. A short POI still in discount grades down even in bearish M15.
+
+## Dealing range 50 percent line overlay | dealing range midpoint 50 line overlay
+The SMC suite draws the dealing range 50% line so premium and discount can be judged visually. Entry zone position relative to the line is the pd confluence check. If the range is redrawn, recheck pd before grading.
+
+## Fib 0.5 reaction confluence | fib 0.5 fibonacci reaction level
+Reaction at the 0.5 fib retracement of the HTF swing is a listed M15 Pro Trend Intraday Model Playbook confluence. Reaction means wick rejection or M1 trigger forming at the level, not merely price passing through it. Strategy.js accepts entry or recent extreme within about 0.035 of the fib ratio.
+
+## Fib 0.618 reaction confluence | fib 0.618 golden ratio reaction
+Reaction at 0.618, the golden ratio retracement, is a listed M15 Pro Trend Intraday Model Playbook confluence and often overlaps the POI in premium/discount. Overlap of fib, POI, and sweep at one level is strong confluence stacking. Still require trigger and 1:3.
+
+## Fib 0.786 reaction confluence | fib 0.786 deep retracement reaction
+Reaction at 0.786 is a deep retracement confluence in the M15 Pro Trend Intraday Model Playbook, near invalidation of the swing. Deep retracement entries offer large RR if structure holds but sit close to bias failure. Require a clean M1 trigger; a close beyond 0.786 toward the swing origin threatens the setup.
+
+## Fib levels are confluence not AOI | fib not aoi confluence only level
+A fib level alone is not a Strong POI and does not satisfy AOI in the M15 Pro Trend Intraday Model Playbook. Fib reaction only grades up a setup that already has Strong POI or sweep plus trigger. Entering at 0.618 with No POI is outside the model.
+
+## 20 EMA bounce confluence | 20 ema bounce moving average reaction
+Bounce from the 20 EMA with Pro Trend aligned to the 200 EMA is a listed M15 Pro Trend Intraday Model Playbook confluence. Bounce means price touches the EMA and closes back in the bias direction within recent candles. Strategy.js checks the last six candles for touch and close on the bias side.
+
+## 50 EMA bounce confluence | 50 ema bounce moving average reaction
+Bounce from the 50 EMA is the deeper pullback variant of the EMA confluence in the M15 Pro Trend Intraday Model Playbook. It suits Trending phase pullbacks that retrace further before continuing. The 200 EMA must still align with Pro Trend for the confluence to count.
+
+## 200 EMA alignment requirement | 200 ema alignment pro trend filter
+The EMA confluence requires Pro Trend aligned with the 200 EMA: price on the bias side of the 200 for the bounce to count. A 20 EMA bounce against the 200 is counter-trend noise. Strategy.js needs 200+ candles visible or the EMA rule is not applicable.
+
+## EMA bounce without POI insufficient | ema bounce alone insufficient no poi
+An EMA bounce is confluence, not AOI and not entry trigger in the M15 Pro Trend Intraday Model Playbook. Without Strong POI or sweep and M1 ChoCh/BOS at an OB/FVG, there is no M15 setup. EMA-only pullback trading is a different preset in the overlay.
+
+## Confluence stacking count | confluence stacking multiple bonus grade
+Stacking means premium/discount, fib reaction, EMA bounce, confirmed phase, and internal sweep aligning at the same AOI. Two or more bonus confluences grade the valid setup A in the overlay. Stacking never overrides a failed required rule or news block.
+
+## Confluence conflict EMA versus structure | confluence conflict ema structure disagreement
+If EMA alignment disagrees with M15 structure, structure wins for bias and EMA confluence simply fails. Do not flip bias to match a moving average. Record the conflict as a grade reduction.
+
+## Fib and premium discount overlap | fib premium discount overlap zone
+Fib 0.5 is the premium/discount boundary, so 0.618 and 0.786 reactions automatically sit in discount for longs or premium for shorts when measured on the same swing. Counting both pd and fib bonuses for one level is overlay scoring, not two independent edges. Note overlap in review to avoid double-counting confidence.
+
+## Session sweep plus fib confluence | sweep fib confluence combination level
+A session sweep that terminates at a fib 0.618/0.786 POI combines AOI and confluence at one price. The M1 trigger after reclaim confirms the level held. If price accepts beyond the fib and POI, both are invalidated together.
+
+## EMA confluence needs enough candles | ema candles visible 200 insufficient data
+With fewer than 200 candles on screen the 200 EMA cannot be computed and strategy.js marks EMA rules not applicable rather than failed. Zoom out or load more history before grading EMA confluence. A na bonus should not be counted as present or absent evidence.
+
+## RSI overlay check not playbook rule | rsi stretched overlay bonus not playbook
+RSI not stretched, long below 70 and short above 30, is an overlay rule in strategy.js for some presets, not a M15 Pro Trend Intraday Model Playbook rule. Do not present RSI as playbook confluence. It can warn against chasing extended entries in EMA presets.
+
+## 20 over 50 EMA momentum overlay | 20 50 ema cross momentum alignment overlay
+20 EMA over 50 EMA for longs or under for shorts is an overlay momentum alignment check, distinct from the playbook EMA bounce confluence. Cross alignment without POI and trigger is not an M15 entry. Keep preset rule names distinct in the read.
+
+## Price right side of 200 EMA overlay | right side 200 ema trend200 overlay
+Price on the bias side of the 200 EMA is a standalone overlay trend check used in EMA presets. In the M15 preset it is embedded inside the EMA bounce confluence. Passing trend200 alone does not satisfy any M15 required rule.
+
+## Move stop to breakeven structural swing break | breakeven be stop structural swing break management
+The M15 Pro Trend Intraday Model Playbook management rule is move stop to breakeven after break of the structural swing high or low entered from. The BE trigger is that swing price, identified before entry. Moving to BE earlier on minor noise risks being stopped by normal pullback.
+
+## Close 50 percent at 50 percent TP | partial close 50% half target management
+Close 50% of the trade at 50% of TP distance per the M15 Pro Trend Intraday Model Playbook. The partial level is halfway between entry and target and should be drawn on the overlay plan. Banking half at halfway de-risks the runner to full 1:3 target.
+
+## Partial plus breakeven combined management | partial breakeven combined runner management
+Combined M15 management is partial 50% at 50% TP, stop to breakeven after the structural swing break, runner to at least 1:3 target. Order matters: whichever trigger prints first is acted on first. Do not move BE before its structural trigger just because partial filled.
+
+## Runner target beyond 1:3 liquidity | runner target beyond liquidity extension
+The runner targets the full opposing swing or liquidity pool at minimum 1:3; extending beyond requires a further structural target identified in advance. Do not move target further mid-trade to justify holding through invalidation. If price stalls at target liquidity, the plan is complete.
+
+## No CPI session trading ban | cpi news ban session no trading inflation
+The M15 Pro Trend Intraday Model Playbook news rule is no trading on a session with CPI. The overlay news rule fails on a blocked CPI session regardless of setup quality. CPI volatility invalidates POI and stop logic through spread and slippage risk.
+
+## No NFP session trading ban | nfp nonfarm payroll news ban session
+No trading on a session with NFP per the M15 Pro Trend Intraday Model Playbook. Nonfarm payrolls can sweep both session extremes and break M15 structure in minutes. Stand aside for the session, then reassess bias on post-news structure.
+
+## No FOMC session trading ban | fomc federal reserve news ban session
+No trading on a session with FOMC per the M15 Pro Trend Intraday Model Playbook. Rate decisions and press conferences create two-way displacement that mitigates POIs without respect to bias. The news rule is required, not bonus, in the m15pro preset.
+
+## Do not enter before retail sales | retail sales news do not enter before
+Do not enter before retail sales release per the M15 Pro Trend Intraday Model Playbook. A setup forming into the print should wait until after the release and a fresh trigger. Entering ahead of the number is a news gamble, not the model.
+
+## Do not enter before core PCE | core pce news do not enter before inflation
+Do not enter before core PCE release per the M15 Pro Trend Intraday Model Playbook. Core PCE is the Fed preferred inflation gauge and moves rates expectations sharply. Wait for the print, then require POI, trigger, and 1:3 on post-release structure.
+
+## News clear confirmation overlay state | news clear blocked unconfirmed tap confirm
+Strategy.js news state is clear, blocked, or unconfirmed, and unconfirmed keeps the verdict at WAIT until the trader confirms the calendar. The overlay cannot assume a clear calendar. Tap confirm only after checking CPI, NFP, FOMC, retail sales, and core PCE for the session.
+
+## News check before grading READY | news check first calendar grading ready
+Check the economic calendar before grading any M15 setup READY. A perfect Strong POI setup on a CPI session is still NO for that session. News is a gate, not a confluence deduction.
+
+## Execution window hourly buckets detail | hourly buckets 0200 0300 0400 0500 0600
+The M15 Pro Trend Intraday Model Playbook execution tags run 0200-0300, 0300-0400, 0400-0500, 0500-0600, 0600-0700, 0700-0800, 0800-0900, and 0900-1000. Tag the bucket of the trigger for review. Setups triggered outside tagged buckets are outside the model window.
+
+## Frankfurt window 0100 to 0200 NY overlay | frankfurt frank window 0100 0200 new york
+Strategy.js names Frankfurt sweeps by sweep time 01:00-02:00 New York when Asia or LDN liquidity is taken. The sweep time, not entry time, gives the Frank tag. A later London continuation entry keeps the Frank sweep origin in its name.
+
+## Lull window 0500 to 0700 NY overlay | lull window 0500 0700 new york sweep ldn
+Strategy.js names lull sweeps by sweep time 05:00-07:00 New York when London liquidity is taken during the lull between London and New York. The NY session then decides continuation or reversal. Tag lull origin even though entry may print in NY hours.
+
+## New York sweep window 0700 to 1100 overlay | new york sweep window 0700 1100 ldn asia
+Strategy.js tags NY sweep LDN or NY sweep Asia when the sweep prints 07:00-11:00 New York. This is the main in-window period for desk checks. Sweeps after the window are labelled generically and grade outside the model.
+
+## London sweep Asia window 0200 to 0500 overlay | london sweep asia window 0200 0500
+Strategy.js tags LDN sweep Asia when Asia liquidity is swept 02:00-05:00 New York, the London morning. Entry still needs M15 alignment and M1 trigger at an OB/FVG. The tag records session sequence, not trade direction.
+
+## Time zone discipline New York time | timezone new york et ct conversion window
+Overlay windows run on New York time in strategy.js, while playbook buckets and desk schedules may be quoted in CT. Convert explicitly and label the zone in every read. A one-hour conversion error mis-tags Frankfurt, lull, and NY setups.
+
+## Stop management never widen | never widen stop management discipline risk
+Never widen the stop beyond the entry zone invalidation to stay in a failing M15 trade. Widening breaks the 1:3 calculation that made the trade valid. If invalidation prints, exit per plan and reassess bias.
+
+## Target reached plan complete no reentry chase | target reached complete reentry chase avoid
+When target liquidity is reached, the M15 plan is complete; re-entering in the same direction needs a new AOI, trigger, and 1:3. Chasing continuation after target without a pullback POI is outside the model. Mark the setup done in review.
+
+## Management levels drawn before entry | management levels drawn plan partial be target
+Entry, stop, 50% partial, breakeven trigger swing, and target are drawn before entry so management is mechanical. Strategy.js plan object carries partial at halfway and breakeven at the structural swing when it sits before target. Missing BE level means no qualifying swing was found; say so.
+
+## NY continuation from LDN POI | ny continuation ldn poi new york london
+NY continuation from LDN POI is a New York session entry continuing M15 Pro Trend from a London-formed Strong POI that NY price pulls back into. London created the POI with BOS and impulse; NY provides the M1 trigger at M1-M5 OB/FVG. Invalidation is displacement close through the LDN POI against bias.
+
+## NY continuation from LDN POI grading | ny continuation ldn poi new york london grade quality
+Grade NY continuation from LDN POI up when the LDN POI is unmitigated, in premium/discount, and NY internal liquidity is swept before the tap. Grade down if London already mitigated the POI or NY flow is counter internal. RR must still reach 1:3 to opposing session liquidity.
+
+## NY continuation from LDN POI failure mode | ny continuation ldn poi new york london failure trap invalidation
+Failure mode for NY continuation from LDN POI is NY sweeping through the POI and reversing London direction, printing M15 ChoCh. The first M1 trigger into a failing POI is the trap. Wait for trigger quality and respect the close-through invalidation.
+
+## NY sweep LDN | ny sweep ldn new york sweeps london
+NY sweep LDN is New York sweeping the London session high or low, then reversing or continuing with M15 bias after reclaim and M1 ChoCh/BOS. The swept London extreme is the AOI. Entry is at the M1-M5 OB/FVG formed on reclaim, stop beyond the sweep extreme.
+
+## NY sweep LDN grading | ny sweep ldn new york sweeps london grade quality
+Grade NY sweep LDN up when sweep terminates in a Strong POI or fib 0.618/0.786 and phase is Trend Confirmation or Trending. Grade down when M15 bias opposes the reclaim direction. Acceptance beyond London extreme invalidates the sweep.
+
+## NY sweep LDN failure mode | ny sweep ldn new york sweeps london failure trap invalidation
+Failure mode for NY sweep LDN is a true breakout: NY closes and holds beyond London range with BOS, turning sweep traders into fuel. Do not fade acceptance. Reassess M15 bias after the breakout leg.
+
+## NY sweep Asia | ny sweep asia new york sweeps asia range
+NY sweep Asia is New York sweeping the Asia range high or low that London left intact, then trading M15-aligned reclaim with M1 trigger. Asia liquidity surviving London makes the NY run a deeper liquidity grab. Entry zone and stop rules are the standard M1-M5 OB/FVG beyond sweep extreme.
+
+## NY sweep Asia grading | ny sweep asia new york sweeps asia range grade quality
+Grade NY sweep Asia up when the Asia extreme aligns with premium/discount POI and London structure already leans with M15 bias. Grade down if Asia range is huge and stop distance breaks 1:3. Name Asia as swept level, not LDN.
+
+## NY sweep Asia failure mode | ny sweep asia new york sweeps asia range failure trap invalidation
+Failure mode for NY sweep Asia is NY using Asia liquidity as breakout fuel through the range with displacement acceptance. A wick reclaim is required for the sweep thesis. Without reclaim plus trigger, there is no setup.
+
+## Lull sweep LDN NY continuation | lull sweep ldn ny continuation
+Lull sweep LDN, NY continuation is the lull period sweeping London liquidity, then New York continuing in the M15 Pro Trend direction from the resulting POI or reclaim. The lull sweep collects stops before NY delivery. Entry prints in NY with M1 ChoCh/BOS aligned to M15.
+
+## Lull sweep LDN NY continuation grading | lull sweep ldn ny continuation grade quality
+Grade lull sweep LDN NY continuation up when lull sweep direction matches M15 bias delivery and NY trigger confirms quickly. Grade down if NY opens counter internal. The setup name must keep lull origin plus NY continuation outcome.
+
+## Lull sweep LDN NY continuation failure mode | lull sweep ldn ny continuation failure trap invalidation
+Failure mode is NY reversing the lull sweep instead of continuing, converting the setup into the reversal variant or invalidating it. Do not force continuation label on reversal structure. Let NY M1 trigger and M15 phase decide.
+
+## Lull sweep LDN NY reversal | lull sweep ldn ny reversal
+Lull sweep LDN, NY reversal is the lull sweeping London liquidity in the prior direction, then New York reversing with a fresh M15-aligned move after ChoCh. Reversal here means NY direction opposes the lull sweep leg, still aligned with updated M15 bias. Entry needs M1 ChoCh/BOS at OB/FVG after reclaim.
+
+## Lull sweep LDN NY reversal grading | lull sweep ldn ny reversal grade quality
+Grade lull sweep LDN NY reversal cautiously because reversal entries start in ChoCh phase. Require Strong POI or sweep AOI plus confluence stacking. A reversal against unchanged M15 Pro Trend is counter-M15 and NO.
+
+## Lull sweep LDN NY reversal failure mode | lull sweep ldn ny reversal failure trap invalidation
+Failure mode is calling every NY pullback a reversal while M15 trend remains intact, producing counter-trend entries. Confirm M15 ChoCh or at least internal flip with displacement. Without it, label counter internal lower grade or NO.
+
+## LDN sweep Asia | ldn sweep asia london sweeps asia
+LDN sweep Asia is London sweeping the Asia range high or low, then delivering with M15 bias after reclaim and M1 trigger. It is the classic London liquidity grab before the main London leg. Entry at M1-M5 OB/FVG, stop beyond Asia sweep extreme, target opposing liquidity at 1:3+.
+
+## LDN sweep Asia grading | ldn sweep asia london sweeps asia grade quality
+Grade LDN sweep Asia up when sweep hits premium/discount POI and London displacement confirms with BOS. Grade down in ChoCh phase without confirmation. Tag sweep time in the London window for taxonomy accuracy.
+
+## LDN sweep Asia failure mode | ldn sweep asia london sweeps asia failure trap invalidation
+Failure mode is London sweeping Asia then ranging, mitigating POIs both sides without delivery. Overlapping post-sweep candles mean no Pro Trend yet. Wait for displacement BOS or stand aside.
+
+## Frank sweep LDN continuation | frank sweep ldn continuation frankfurt
+Frank sweep LDN continuation is Frankfurt sweeping London liquidity, then London continuing in M15 Pro Trend direction. Frankfurt takes early stops; London provides the main entry trigger. The AOI is the Frankfurt sweep or the POI it creates.
+
+## Frank sweep LDN continuation grading | frank sweep ldn continuation frankfurt grade quality
+Grade Frank sweep LDN continuation up when Frankfurt sweep aligns with M15 bias and London M1 trigger confirms at a fresh OB/FVG. Grade down if London flow turns counter internal. Keep Frank origin in the setup name.
+
+## Frank sweep LDN continuation failure mode | frank sweep ldn continuation frankfurt failure trap invalidation
+Failure mode is Frankfurt sweep being a false start that London reverses through, invalidating continuation. Acceptance against bias through the POI kills the setup. Do not average into the failed continuation.
+
+## Frank sweep Asia LDN continuation | frank sweep asia ldn continuation frankfurt
+Frank sweep Asia, LDN continuation is Frankfurt sweeping Asia liquidity, then London continuing with M15 Pro Trend. Asia stops fuel the early move and London delivers the tradeable leg. Entry is London-session M1 ChoCh/BOS at M1-M5 OB/FVG.
+
+## Frank sweep Asia LDN continuation grading | frank sweep asia ldn continuation frankfurt grade quality
+Grade Frank sweep Asia LDN continuation up when Asia sweep terminates at Strong POI in premium/discount and London confirms phase. Grade down if Asia range was already swept by Frankfurt and mitigated. Distinguish from LDN sweep Asia by who swept first.
+
+## Frank sweep Asia LDN continuation failure mode | frank sweep asia ldn continuation frankfurt failure trap invalidation
+Failure mode is London failing to continue and instead sweeping the opposite Asia extreme, whipsawing both sides. Two-sided sweeps signal range, not Pro Trend. Require displacement confirmation before entry.
+
+## SMC Structure Suite overlay layers M15 | smc structure suite layers overlay display
+The m15pro study is the SMC Structure Suite with structure, OB, FVG, liquidity, sessions, premium/discount, and dashboard layers in strategy.js. Each layer maps to a playbook element: bias, AOI, entry zone, sweep, session taxonomy, pd confluence, phase. Turning layers off hides grading evidence.
+
+## Overlay verdict LONG SHORT WAIT meanings | verdict long short wait meaning signal
+LONG or SHORT means all required rules pass with a live near zone and at least minimum RR; WAIT means at least one required rule fails or data is insufficient. WAIT reasons list missing rule names. A far watch plan never upgrades WAIT to a signal.
+
+## Overlay reason text missing rules | reason missing rules explanation wait
+The overlay reason names missing required rules such as bias, AOI, trigger, zone, RR, window, or news. Read the reason before the chart to know the exact next trigger needed. Vague WAIT without named missing rule is a display failure.
+
+## Insufficient candles overlay guard | insufficient candles 30 minimum zoom out
+Strategy.js requires at least 30 candles read for a valid verdict and prompts to zoom out below that. EMA confluence needs 200+ candles. Insufficient data is WAIT with data reason, not a bearish or bullish call.
+
+## Zone filtering width ATR overlay | zone filter width atr 4x noise
+Entry zones wider than four ATR are filtered out in strategy.js as too broad to define risk. This encodes the Broad POI rejection in code. If all zones filter out, verdict is WAIT for a tighter OB/FVG.
+
+## Stop minimum half ATR overlay | stop minimum half atr noise buffer
+A stop closer than half an ATR to entry is pushed out to half ATR in strategy.js so normal candle noise does not inflate RR. This can drop a marginal setup below 1:3 and correctly invalidate it. Do not override the minimum to force validity.
+
+## Sweep extreme stop adjustment overlay | sweep extreme stop adjustment 1.5 atr
+When a sweep extreme sits within 1.5 ATR of the zone edge, strategy.js extends the stop beyond the sweep extreme. This protects against a second poke of the swept level. RR is recalculated with the extended stop.
+
+## Target lookback 150 candles overlay | target lookback 150 candles swing extreme
+The plan target is the opposing extreme of roughly the last 150 candles, representing the realistic structural swing. If that target gives under 1:3, the setup fails RR. Choosing a farther fantasy target to pass RR violates the playbook.
+
+## Failure mode weak POI marketed as strong | failure weak poi strong mislabel bos missing
+Labelling an OB without BOS as Strong is the central AOI failure mode. Check the impulse actually broke a swing before accepting Strong status. Weak POI entries are outside the M15 Pro Trend Intraday Model Playbook even when they work.
+
+## Failure mode entering before news print | failure news entry before print gamble
+Entering a valid-looking setup minutes before retail sales or core PCE, or on a CPI/NFP/FOMC session, converts the model into a news gamble. The news gate exists because displacement through stops is unmanageable. Calendar check is part of setup validity.
+
+## Failure mode counter internal ignored | failure counter internal ignored grade
+Ignoring counter internal flow and grading the setup as clean Pro Trend overstates quality. Internal structure against bias means the M1 trigger fights local delivery. Label it, grade down, or pass.
+
+## MS-LSD strategy overview market structure liquidity supply demand | ms-lsd overview market structure liquidity supply demand
+The MS-LSD Strategy Playbook by O.K. Mantz combines Market Structure, Liquidity, and Supply and Demand. Price moves because of liquidity and order flow through banks, institutions, and news. The method participates in probability rather than predicting markets.
+
+## MS-LSD four steps sequence | four steps htf bias liquidity zone choch
+The 4-step MS-LSD sequence is HTF directional bias, key liquidity, area of interest as S&D zone beyond liquidity, then standard confirmation entry on LTF ChoCh. Steps are ordered; skipping liquidity or confirmation changes the method. Each step must agree in direction.
+
+## MS-LSD step one HTF directional bias | step 1 htf bias direction higher timeframe
+Step 1 HTF directional bias sets the only trade direction from higher-timeframe structure. Bullish HTF means only demand zones and long confirmations are considered. Counter-HTF zones are targets or invalidation context.
+
+## MS-LSD step two key liquidity | step 2 key liquidity pool stops target
+Step 2 identifies key liquidity: where stops, pending entries, and targets cluster beyond swing highs/lows, equal highs/lows, trendlines, or range extremes. Price is expected to run that liquidity before reacting from the zone beyond it. No identified liquidity means the zone location is unproven.
+
+## MS-LSD step three S and D zone beyond liquidity | step 3 supply demand zone below beyond liquidity
+Step 3 area of interest is the S&D zone below liquidity for longs or above liquidity for shorts, so the liquidity run delivers price into the zone. The playbook wording is S&D zone below liquidity in the long template. A zone before the liquidity, likely to be run through, grades down.
+
+## MS-LSD step four LTF ChoCh confirmation | step 4 ltf choch confirmation entry
+Step 4 standard confirmation entry waits for lower-timeframe ChoCh inside or from the S&D zone after liquidity is taken. Confirmation proves LTF structure has shifted with HTF bias. Entering on zone touch alone is the separate reaction model.
+
+## Never predict participate in probability | never predict probability quote mindset
+The MS-LSD Strategy Playbook motto is never predict the markets, instead participate in probability. Bias is a probability lean from structure, not a forecast guarantee. Invalidation and 1:3 minimum keep participation asymmetric.
+
+## Timeframe alignment bias structure entry | timeframe alignment bias structure entry cascade
+Timeframe alignment in MS-LSD cascades Bias to Structure to Entry, each step on a lower timeframe. HTF decides direction, mid timeframe defines structure and zone, LTF times confirmation. Using one timeframe for all three collapses the method.
+
+## Alignment Daily 1H 5m | daily 1h 5m alignment swing intraday
+Daily bias to 1H structure to 5m entry is a main MS-LSD alignment for larger intraday or swing setups. Daily HH/HL or LH/LL sets direction, 1H S&D zone is the AOI, 5m ChoCh confirms. Minimum 1:3 still applies.
+
+## Alignment 4H 15m 1m | 4h 15m 1m alignment intraday entry
+4H bias to 15m structure to 1m entry is the alignment used in both MS-LSD entry models. 4H trend, 15m S&D OB, pullback after internal liquidity sweep, then 1m ChoCh for standard confirmation. This maps closely to the M15 model with 4H context.
+
+## Complete chart timeframe ladder | weekly h4 daily h1 m15 m5 m3 m1 ladder
+The complete chart ladder pairs Weekly with H4, Daily with H1, H4 with M15, H1 with M5, M30 with M3, and M15 with M1. Each pair keeps bias one level above structure and entry. Dropping more than one rung for confirmation invites noise triggers.
+
+## Alignment H1 M5 M1 variant | h1 m5 entry alignment variant
+H1 bias with M5 structure and M1 confirmation is a faster intraday cascade consistent with the ladder. Zones are smaller and stops tighter, so RR to opposing swing must be checked carefully. News and session context matter more at this speed.
+
+## Alignment M30 M3 variant | m30 m3 alignment scalp intraday
+M30 bias with M3 entry structure is the fastest listed cascade before M15 to M1. It demands clean displacement because M3 swings break on noise. The same liquidity, zone, ChoCh, and 1:3 rules apply.
+
+## Alignment M15 M1 bridge to Pro Trend | m15 m1 alignment bridge pro trend
+M15 bias to M1 entry bridges MS-LSD and the M15 Pro Trend model. MS-LSD adds explicit key liquidity and S&D beyond liquidity before the M1 ChoCh. Use MS-LSD language for zone quality and M15 language for session taxonomy.
+
+## HTF bias versus LTF noise | htf bias ltf noise filter direction
+LTF structure frequently breaks against HTF during pullbacks; that is internal liquidity formation, not bias change. Only HTF ChoCh flips MS-LSD bias. Filtering LTF noise through HTF bias is the point of step 1.
+
+## Key liquidity before zone logic | liquidity before zone sweep then react
+Price should sweep key or internal liquidity before tapping the S&D zone, collecting stops that fuel the reaction. A zone tapped without prior sweep may be run through to reach liquidity beyond it. Sequence is a core MS-LSD confluence.
+
+## MS-LSD minimum 1:3 reward risk | ms-lsd 1:3 minimum rr entry models
+Both MS-LSD entry models require minimum 1:3 RR. Reaction entry and standard confirmation entry state the same floor. Below 1:3 to the previous swing target, the setup is passed.
+
+## MS-LSD overlay preset required rules | mslsd preset required idm zone bos trigger rr news
+Strategy.js mslsd preset requires bias, internal liquidity swept, zone, zone broke structure, trigger, RR, and news, with AOI, premium/discount, fib, and window as bonus. Minimum RR is 3 and window bonus is 02:00-11:00. It is stricter on internal sweep and BOS than the M15 preset.
+
+## MS-LSD experimental backtest caution overlay | experimental backtest caution paper trade mslsd
+The mslsd preset description warns it lost on MES and MNQ in a short backtest and should be paper-traded first. That is an overlay caution, not a playbook win rate. Do not present MS-LSD as proven profitable; present rules and invalidation.
+
+## MS-LSD study overlay layers | ms-lsd study layers internal ob fvg liquidity pd
+The MS-LSD study layers are structure, internal, OB, FVG, liquidity, premium/discount, and dashboard in strategy.js. Internal layer shows minor swings for the internal liquidity sweep check. Missing internal layer hides a required rule.
+
+## Market structure foundation MS-LSD | market structure foundation swings sequence
+Market structure is the foundation of MS-LSD: the sequence of swing highs and lows showing bullish, bearish, or ranging conditions. It is relationships between swings, not candles in isolation. All liquidity and zone decisions hang off structure.
+
+## Bullish structure HH HL | bullish hh hl higher highs higher lows
+Bullish structure makes higher highs and higher lows. Long bias, demand zones, and buy-side liquidity targets above highs follow from HH/HL. A break of the last HL prints bearish ChoCh warning.
+
+## Bearish structure LH LL | bearish lh ll lower highs lower lows
+Bearish structure makes lower highs and lower lows. Short bias, supply zones, and sell-side liquidity targets below lows follow from LH/LL. A break of the last LH prints bullish ChoCh warning.
+
+## Ranging structure failing to break | ranging structure consolidation no break
+Ranging structure fails to break swings consistently, with highs and lows repeating inside a band. MS-LSD bias is neutral in range until a sweep plus BOS/ChoCh resolves direction. Zones inside range mitigate repeatedly.
+
+## Reading structure start HTF mark swings | read structure htf mark swing highs lows steps
+To read structure, start on HTF, mark clear swing highs and lows, identify HH/HL or LL/LH trend, wait for BOS or MSS on the trading timeframe, then align entries with liquidity and S&D. Skipping HTF marking produces LTF bias errors.
+
+## Clear swings versus minor wiggles | clear swings minor internal noise marking
+Mark clear swings that displaced price, not every minor wiggle. Minor swings are internal structure used for liquidity sweep checks. Confusing internal wiggles with external swings flips bias too often.
+
+## BOS continuation in MS-LSD structure | bos continuation structure break trend
+BOS in MS-LSD continues the HTF trend by breaking the prior swing in trend direction. The impulse creating BOS also validates the S&D OB it launched from. BOS against HTF is ChoCh context.
+
+## MSS market structure shift MS-LSD | mss market structure shift choch ltf
+MSS is the LTF shift against the pullback leg inside the HTF zone, equivalent to ChoCh confirmation. Standard confirmation entry drops to 1m and watches for MSS. The shift must break a defined minor swing with displacement.
+
+## Structure plus liquidity plus zone alignment | alignment structure liquidity zone confluence
+MS-LSD entries align structure direction, liquidity sweep, and S&D zone reaction at the same price area. Any leg missing degrades the setup. Alignment is checked in step order.
+
+## Swing high preceded by opposing candles | major swing three candles opposing direction
+Major swing highs and lows are always preceded by at least three candles in the opposing direction, per the MS-LSD Strategy Playbook. This helps distinguish major swings from single-candle spikes. Use it when marking HTF structure.
+
+## Internal structure minor swings MS-LSD | internal structure minor swings idm
+Internal structure is the minor swing sequence inside an HTF leg, whose extremes hold internal liquidity. Sweeping an internal low before a demand tap is the idm confluence. Internal breaks alone do not flip HTF bias.
+
+## External structure major swings MS-LSD | external structure major swings dealing range
+External structure is the major swing sequence defining HTF bias and the dealing range for premium/discount. Targets and invalidation reference external swings. Entry timing references internal structure.
+
+## Structure invalidation HTF ChoCh | structure invalidation htf choch bias flip
+HTF ChoCh against bias invalidates MS-LSD direction and all zones selected under it. New bias needs confirmation BOS in the new direction before full grading. Do not keep trading old demand in a newly bearish HTF.
+
+## Displacement strong versus weak breaks MS-LSD | displacement strong weak break quality
+Strong displacement breaks structure with impulse candles and imbalance; weak breaks drift through with overlap. MS-LSD valid zones require impulse creating meaningful BOS with strong displacement. Weak breaks produce weak zones.
+
+## Overlapping structure equals no bias MS-LSD | overlap no bias range wait structure
+Overlapping swings with no consistent HH/HL or LH/LL means no HTF bias for MS-LSD. The correct action is wait for range resolution via sweep and BOS. Forcing bias from the last candle violates step 1.
+
+## Trend maturity and zone distance MS-LSD | trend maturity zone distance late entry
+Late in an HTF trend, fresh S&D zones sit far from price and targets compress. Early trend zones near origin offer better premium/discount and RR. Judge maturity by distance travelled from last zone and room to liquidity.
+
+## Pullback structure versus reversal structure | pullback vs reversal structure distinction
+A pullback breaks internal structure against HTF while external protected swing holds; a reversal breaks the protected external swing with ChoCh. MS-LSD buys pullbacks into demand, not reversals against HTF. Protected swing location decides which it is.
+
+## HH HL labels overlay MS-LSD | hh hl lh ll labels overlay dashboard
+Overlay swing labels HH, HL, LH, LL make HTF bias and phase auditable. A claimed bullish bias should show HH/HL sequence on the bias timeframe. If labels show LH/LL, the bias claim is wrong.
+
+## Structure timeframe mismatch failure | timeframe mismatch structure failure bias entry
+Reading bias on M1 and zone on Daily, or entry trigger on HTF, breaks the alignment cascade. Each MS-LSD step has its timeframe rung. Mismatch is a common reason confirmation looks valid while bias is absent.
+
+## News displacement structure distortion MS-LSD | news displacement structure distortion spike
+News spikes can print apparent BOS/ChoCh that retraces immediately, distorting structure reads. MS-LSD overlay still requires news clear. Re-mark swings after the spike settles before selecting zones.
+
+## Liquidity definition orders clustered MS-LSD | liquidity definition orders clustered stops entries
+Liquidity is availability of buy and sell orders allowing smooth movement, representing clustered stop losses, pending entries, and profit targets institutions use to enter or exit. Price often moves toward liquidity to fill orders before continuing intended direction. This is the MS-LSD Strategy Playbook definition.
+
+## Why institutions need liquidity pools | institutions liquidity pools large orders fill
+Institutions need large pools of orders to enter and exit big positions without excessive price movement against themselves. Retail stops beyond obvious swings provide that pool. MS-LSD zones sit beyond liquidity where institutional orders may rest.
+
+## Three types of liquidity MS-LSD | three types liquidity trendline range equal highs
+The MS-LSD Strategy Playbook lists three liquidity types: trendline liquidity, range liquidity, and equal highs liquidity. Each names where stops cluster geometrically. Identify the type in the read so sweep expectations are precise.
+
+## Trendline liquidity MS-LSD detail | trendline liquidity diagonal stops breakout
+Trendline liquidity clusters beyond a diagonal connecting highs or lows, where breakout entries and fade stops rest. A poke beyond the line into an S&D zone can be the sweep before reversal. Require ChoCh confirmation because diagonal breaks also start real breakouts.
+
+## Range liquidity MS-LSD detail | range liquidity consolidation highs lows stops
+Range liquidity clusters beyond consolidation highs and lows. Sweeping one side collects stops and often precedes delivery to the other side or trend continuation. Mid-range entries have no liquidity event and grade poorly.
+
+## Equal highs liquidity MS-LSD detail | equal highs liquidity double top stops
+Equal highs liquidity rests above repeated highs at the same price, an obvious stop pool. Running equal highs into supply with bearish HTF is a classic MS-LSD short location. Acceptance above equal highs with BOS up invalidates fade logic.
+
+## Equal lows liquidity extension | equal lows liquidity double bottom stops
+Equal lows mirror equal highs: stops cluster below repeated lows. Running equal lows into demand with bullish HTF is the long mirror setup. The playbook names equal highs; equal lows is the symmetric application, labelled as such.
+
+## Buy side liquidity above highs | buy side liquidity bsl above highs stops
+Buy-side liquidity sits above swing highs as buy stops of shorts and breakout longs. Bullish delivery targets buy-side liquidity; bearish setups sweep it before reversing from supply. Name BSL target in long plans.
+
+## Sell side liquidity below lows | sell side liquidity ssl below lows stops
+Sell-side liquidity sits below swing lows as sell stops of longs and breakout shorts. Bearish delivery targets sell-side liquidity; bullish setups sweep it before reversing from demand. Name SSL target in short plans.
+
+## Internal liquidity minor swing sweep | internal liquidity minor swing idm sweep
+Internal liquidity is the minor swing extreme inside the leg, swept on the way into the S&D zone. The MS-LSD Strategy Playbook confluence is price returns to the zone only after sweeping internal LTF liquidity. Strategy.js makes idm required in the mslsd preset.
+
+## External liquidity major swing target | external liquidity major swing target pool
+External liquidity beyond major HTF swings is the delivery target after zone reaction. Target selection at previous swing high/low is external liquidity logic. RR is measured to that pool.
+
+## Liquidity sweep reclaim confirmation | sweep reclaim confirmation wick back inside
+A sweep is confirmed by reclaim: price pokes beyond liquidity and closes back inside, then LTF ChoCh aligns with HTF. Without reclaim, the move may be breakout delivery. Entry waits for reclaim plus ChoCh in standard confirmation.
+
+## Liquidity run breakout acceptance | liquidity run breakout acceptance hold beyond
+If price closes and holds beyond the liquidity pool with displacement and BOS, it is acceptance and delivery, not a sweep reversal. Fading acceptance fights structure. Update bias and zones instead.
+
+## Key liquidity selection nearest pool | key liquidity nearest pool selection priority
+Key liquidity is the nearest significant pool price is likely to run before the zone, usually the minor swing or session extreme directly before the S&D. Distant pools are targets, not the pre-zone sweep. Selecting the wrong pool misplaces the zone expectation.
+
+## Liquidity void imbalance fast move | liquidity void imbalance fvg fast move
+A liquidity void or imbalance is a price range traded quickly with little two-sided auction, visible as FVG. Price often retraces to fill imbalance at the OB. Void fill plus ChoCh is entry confirmation context.
+
+## Stop hunt versus genuine reversal | stop hunt genuine reversal distinction sweep
+A stop hunt sweeps liquidity and immediately reclaims with displacement against the poke; a genuine reversal breaks protected structure and confirms with BOS. MS-LSD trades the hunt into the zone with HTF bias. Confusing the two flips direction.
+
+## Liquidity at session extremes MS-LSD | session extremes liquidity asia london ny
+Session highs and lows are scheduled liquidity pools renewed daily. MS-LSD key liquidity often is a session extreme before the zone. Combine with M15 taxonomy naming for session sequence.
+
+## Liquidity at prior day high low MS-LSD | pdh pdl prior day liquidity pool
+Prior day high and low hold overnight stops and are key liquidity for intraday MS-LSD. Sweep of PDL into demand with bullish HTF mirrors session sweep logic. Overlay liquidity layer draws PDH/PDL and PWH/PWL.
+
+## Inducement internal liquidity trap | inducement idm trap minor swing lure
+Inducement is internal liquidity placed to lure early entries before price reaches the real S&D zone beyond it. Taking the minor swing first is the tell. Entering at inducement without zone and ChoCh is the trap MS-LSD avoids.
+
+## Liquidity failure no sweep zone run through | liquidity failure no sweep run through zone
+If price taps the zone without sweeping internal or key liquidity, the zone may be run through to reach liquidity beyond it. That is why internal sweep is a confluence and mslsd required rule. No sweep means lower grade or wait.
+
+## Supply demand definition imbalance MS-LSD | supply demand definition imbalance buyers sellers
+Supply and demand zones are areas where strong imbalance previously caused a sharp move: demand where buying overwhelmed sellers, supply where selling overwhelmed buyers. Institutions may have placed large orders there expecting reaction on return. This is the MS-LSD Strategy Playbook definition.
+
+## Demand zone bullish origin | demand zone bullish origin buying pressure
+A demand zone is the origin of a sharp rise, marked by the last candle or cluster before impulse up. Long AOI in bullish HTF after sell-side liquidity sweep. Close through demand with displacement invalidates it.
+
+## Supply zone bearish origin | supply zone bearish origin selling pressure
+A supply zone is the origin of a sharp fall, marked by the last candle or cluster before impulse down. Short AOI in bearish HTF after buy-side liquidity sweep. Close through supply with displacement invalidates it.
+
+## Order block marks S and D zone | order block ob marks supply demand zone
+A supply/demand zone is marked by an order block, the last candle or cluster before the impulse candle, per the MS-LSD Strategy Playbook. OB and S&D zone name the same marked area in this method. Draw the OB, not the whole impulse leg.
+
+## Last candle before impulse rule | last candle before impulse ob marking
+The OB is the last opposing candle or tight cluster immediately before displacement. Including extra candles before it widens the zone into Broad territory. Precision here defines entry and stop.
+
+## Demand zone drawing wick to body | demand drawing lowest wick top body
+Demand zones are drawn from the lowest wick to at least the top of the body of the OB candle or cluster. The full wick-to-wick marking is the alternative precise method in the playbook. State which drawing convention the overlay uses.
+
+## Supply zone drawing wick to body | supply drawing highest wick bottom body
+Supply zones are drawn from the highest wick to at least the bottom of the body of the OB candle or cluster. Wick-to-wick marking includes the full range. Consistent drawing keeps stop placement comparable across setups.
+
+## Valid zone criterion impulse BOS displacement | valid zone criterion 1 impulse bos displacement
+Criterion 1 for a valid S&D OB is impulse creates meaningful BOS with strong displacement. An OB whose move broke no structure is weak and fails MS-LSD zone quality. Strategy.js bos rule checks the zone broke structure.
+
+## Valid zone criterion imbalance first third candle | valid zone criterion 2 imbalance fvg first third
+Criterion 2 is the OB creates imbalance between first and third candle, the FVG left by displacement. Imbalance proves one-sided order flow. No imbalance means overlapping auction and a weaker zone.
+
+## Valid zone criterion unmitigated once only | valid zone criterion 3 unmitigated once only
+Criterion 3 is unmitigated zone: supply/demand zones are only valid once, per the MS-LSD Strategy Playbook. First return is the tradeable tap; after reaction or trade-through it is mitigated. Recycling mitigated zones is a failure mode.
+
+## Marking OB entire cluster wick to wick | marking ob cluster wick to wick method
+Marking method 1 is mark the entire candle or cluster wick to wick. This gives the widest defensible zone and stop beyond the extreme wick. Entry refinement inside it uses LTF ChoCh zone.
+
+## Marking OB last compression cluster | last compression cluster before displacement marking
+Marking method 2 uses the last compression candle or cluster before displacement, the smallest group where price stops making new highs/lows and bodies close within each others ranges. Compression shows absorption before impulse. This tightens Broad clusters into defined OBs.
+
+## Marking OB move left to last new high low | move left displacement last new high low cluster
+Marking method 3 moves left from the displacement candle until the last candle that made a new high or low; everything between that candle and displacement is the OB cluster. This bounds cluster width objectively. Apply consistently in overlay zone detection.
+
+## Cluster definition bodies within ranges | cluster definition bodies close within ranges
+An OB cluster is consecutive candles immediately before displacement where price stops making new extremes and bodies close within each others ranges. Expanding beyond that group creates Broad POI. Cluster discipline keeps stops viable for 1:3.
+
+## Strong zone all three criteria met | strong zone three criteria bos imbalance unmitigated
+A strong MS-LSD zone meets all three criteria: BOS displacement, imbalance, and unmitigated. This aligns with M15 Strong POI. Missing any criterion downgrades or rejects the zone.
+
+## Weak zone missing BOS MS-LSD | weak zone missing bos ob reject ms-lsd
+A zone without BOS from its impulse is weak in both playbooks. MS-LSD bos required rule fails it in the mslsd preset. Do not promote weak zones because they sit at fib levels.
+
+## Zone without imbalance downgrade | zone no imbalance overlap downgrade quality
+A zone with BOS but no first-to-third candle imbalance shows less one-sided flow and grades down. It may still react, but confirmation ChoCh becomes essential. Label the missing criterion.
+
+## Mitigated zone dead MS-LSD | mitigated zone dead used once tap
+Once price returns and reacts from or trades through the zone, it is mitigated and dead for new entries. Overlay dead and used flags enforce this. A second tap needs a newly formed zone, not the old box.
+
+## Zone in premium discount MS-LSD confluence | zone premium discount 50 retracement confluence
+MS-LSD confluence: S&D OB sits inside premium for shorts or discount for longs of HTF swing structure, 50%+ retracement. Same confluence as M15 playbook. Wrong-half zones grade down.
+
+## Zone at fib reaction MS-LSD confluence | zone fib reaction significant level confluence
+MS-LSD confluence: reaction at a significant fibonacci level overlapping the S&D zone. The M15 playbook specifies 0.5, 0.618, 0.786. Fib overlap grades up, never replaces zone criteria.
+
+## Zone after internal sweep MS-LSD confluence | zone internal sweep return confluence idm
+MS-LSD confluence: price returns to the zone only after sweeping internal LTF liquidity. This is the idm requirement in the overlay preset. Zone tap without internal sweep is premature.
+
+## Nested zones HTF LTF MS-LSD | nested zones htf ltf refinement zone in zone
+Nesting places the LTF confirmation OB inside the HTF S&D zone, refining entry while keeping HTF location. Standard confirmation identifies 1m S&D after ChoCh inside the 15m zone context. LTF zone outside HTF zone breaks nesting.
+
+## Zone width stop viability MS-LSD | zone width stop viability rr broad
+Wide zones force wide stops and usually fail 1:3 to previous swing. Tight compression OBs are preferred. Overlay filters zones over four ATR wide.
+
+## Zone age freshness MS-LSD | zone age freshness recent unmitigated old
+Fresh zones from the current HTF leg outrank old zones from prior structure. Age plus mitigation risk grows with every swing since formation. Overlay freshness windows keep selection current.
+
+## Demand zone invalidation close below | demand invalidation close below zone displacement
+Demand invalidates on displacement close below the zone low, especially breaking the protected HL. Wick below into sell-side liquidity that reclaims is the sweep, not invalidation. Distinguish sweep wick from acceptance close.
+
+## Supply zone invalidation close above | supply invalidation close above zone displacement
+Supply invalidates on displacement close above the zone high, especially breaking the protected LH. Wick above into buy-side liquidity that reclaims is the sweep. Acceptance above kills short thesis.
+
+## FVG inside zone entry refinement MS-LSD | fvg zone refinement imbalance entry tap
+An FVG overlapping the S&D OB refines entry to the imbalance portion of the zone. Tap into FVG plus LTF ChoCh is precise confirmation. Filled FVG with close through is mitigated.
+
+## OB FVG combined zone display overlay | ob fvg combined display overlay layers
+Overlay draws OB and FVG layers together so zone and imbalance overlap is visible. Nearest live zone selection prefers OB on ties in strategy.js. Display must show dead zones differently from live.
+
+## Zone selection nearest live correct side | zone selection nearest live correct side overlay
+Strategy.js selects the nearest live unmitigated OB/FVG on the correct side of price in bias direction. Zones behind price or against bias are not entries. Far zones become watch plans only.
+
+## S and D zone beyond liquidity placement check | zone beyond liquidity placement check aoi
+Before entry, verify the S&D zone sits beyond the key liquidity that was swept, not in front of unswept liquidity. Zone in front of a major pool risks being run through. Placement check is step 2 to step 3 linkage.
+
+## Reaction entry model overview MS-LSD | reaction entry model overview zone tap enter
+The reaction entry model identifies 4H HTF trend, 15m S&D OB, waits for pullback into the zone after sweeping internal LTF liquidity, then enters at minimum 1:3. No LTF ChoCh is required. It is faster but less confirmed than standard confirmation.
+
+## Reaction entry stop below 15m zone long | reaction stop below 15m demand zone long
+Reaction long stop is just below the 15m S&D demand zone, beyond its wick and sweep extreme. Target is previous 15m swing high with potential to trail. Stop distance must still allow 1:3.
+
+## Reaction entry stop above 15m zone short | reaction stop above 15m supply zone short
+Reaction short stop is just above the 15m S&D supply zone, beyond its wick and sweep extreme. Target is previous 15m swing low with potential to trail. Mirror the long template exactly.
+
+## Reaction entry target previous 15m swing | reaction target previous 15m swing high low
+Reaction entry TP is the previous 15m swing high for longs or swing low for shorts, the external liquidity pool. Potential to trail winning trades beyond it is noted in the playbook. RR to that swing must be at least 1:3.
+
+## Reaction entry risk no confirmation | reaction risk no choch confirmation early
+Reaction entry risks catching a zone that price runs through because no LTF ChoCh has proven shift. Internal liquidity sweep before tap is its main protection. Grade reaction below standard confirmation.
+
+## Standard confirmation entry overview MS-LSD | standard confirmation entry overview choch model
+Standard confirmation identifies 4H trend, 15m S&D OB, pullback after internal sweep, drops to 1m for MSS/ChoCh, identifies 1m S&D, waits for tap, enters at minimum 1:3. It is step 4 of the 4-step method. This is the default MS-LSD entry.
+
+## Standard confirmation drop to 1m ChoCh | standard drop 1m choch mss watch
+Inside the 15m zone, drop to 1m and watch for market structure shift ChoCh aligned with 4H bias. The ChoCh swing broken and displacement quality are recorded. No ChoCh means no standard entry.
+
+## Standard confirmation 1m S and D zone tap | standard 1m supply demand zone tap entry
+After 1m ChoCh, identify the 1m S&D OB that launched the shift and wait for price to tap into it. Entry is at that refined zone, not at ChoCh close chased. Missed tap means missed entry.
+
+## Standard confirmation stop below 1m zone | standard stop below 1m zone long short
+Standard confirmation stop is just below the 1m S&D zone for longs, mirrored above for shorts. The tighter LTF stop improves RR versus 15m zone stop. Stop must still sit beyond sweep extreme and noise buffer.
+
+## Standard confirmation target previous 15m swing | standard target previous 15m swing tp
+Standard confirmation TP is previous 15m swing high or low, same external target as reaction model, with potential to trail. Tighter entry and stop should expand RR beyond 1:3. If RR still under 1:3, pass.
+
+## Reaction versus standard confirmation choice | reaction vs standard confirmation choose model
+Choose standard confirmation as default for proof of shift; reaction only when zone quality, internal sweep, and confluence are exceptional and the trader accepts no-confirmation risk. Label the model in the plan. Mixing labels corrupts review statistics.
+
+## Entry after internal sweep both models | entry internal sweep both models requirement
+Both entry models wait for pullback into the zone after sweeping internal LTF liquidity. Internal sweep is not optional colour; it is in both playbook sequences. Overlay idm required rule enforces it for mslsd preset.
+
+## LTF ChoCh quality displacement MS-LSD | ltf choch quality displacement impulse fvg
+Quality 1m ChoCh shows displacement candle closing through the minor swing, ideally leaving FVG and forming the 1m OB. Drift breaks with overlap are low quality. Low-quality ChoCh inside a weak zone is a pass.
+
+## Confirmation trigger freshness MS-LSD overlay | confirmation freshness trigger candles stale
+Overlay trigger freshness is about 20 candles; stale ChoCh no longer confirms current zone tap. If price returns later, require a fresh ChoCh. Freshness prevents entering on old shift evidence.
+
+## Entry zone tap limit discipline MS-LSD | entry tap limit discipline do not chase
+Wait for tap into the 1m S&D zone with a limit-style plan; do not chase displacement away from the zone. Chasing widens stop to zone invalidation and compresses RR. Missed entries are preferable to chased entries.
+
+## MS-LSD entry invalidation LTF structure fail | entry invalidation ltf structure fail choch
+Entry invalidates if LTF structure breaks back against bias through the 1m zone and protected minor swing. That failure often precedes HTF zone run-through. Exit per stop; do not wait for HTF invalidation.
+
+## Scaling entry reaction plus confirmation | scaling reaction confirmation two entries caution
+Combining a reaction entry at 15m zone with standard confirmation add at 1m zone doubles exposure to the same thesis. The playbook presents them as alternative models, not a scaling instruction. Any scaling is trader risk policy outside the playbook.
+
+## Entry timing session window MS-LSD overlay | entry timing session window 0200 1100 bonus
+MS-LSD overlay window bonus is 02:00-11:00 New York, covering London through NY morning. Window is bonus in mslsd preset, required in m15pro preset. Know the preset before judging out-of-window setups.
+
+## News gate MS-LSD entry | news gate ms-lsd entry cpi nfp fomc
+Overlay mslsd preset requires news clear, consistent with M15 ban on CPI/NFP/FOMC sessions and not entering before retail sales or core PCE. News displacement destroys LTF ChoCh reliability. Calendar gate precedes entry grading.
+
+## Entry checklist MS-LSD complete | entry checklist bias liquidity zone sweep choch rr
+Complete MS-LSD checklist: HTF bias, key liquidity identified and swept, valid unmitigated S&D beyond liquidity, internal sweep, LTF ChoCh, LTF zone tap, stop beyond zone, target previous swing, RR at least 1:3, news clear. Any unchecked required item is WAIT. Bonus confluences only grade.
+
+## MS-LSD trade management trail breakeven 5m swing | management trail breakeven 5m swing meaningful
+Once a meaningful swing high or low forms on the 5m timeframe, trail stop to breakeven per the MS-LSD Strategy Playbook. Meaningful means a clear swing in delivery direction, not a minor wiggle. This differs from M15 BE trigger wording; label which model manages the trade.
+
+## MS-LSD trail stop each new 5m swing | trail stop new 5m swing into profit
+Whenever a new meaningful 5m swing forms, move stop further into profit behind it. Trailing follows structure, not fixed points. A break of the trailed swing exits the runner.
+
+## MS-LSD optional partial 1:1 or 1:2 | optional partial tp 1:1 1:2 management
+Optional partial TP at 1:1 or 1:2 RR is listed in MS-LSD management. This differs from M15 close 50% at 50% TP rule. Pick one management scheme per trade and record it.
+
+## MS-LSD versus M15 management distinction | ms-lsd vs m15 management partial breakeven compare
+MS-LSD trails behind 5m swings with optional 1:1 or 1:2 partial; M15 moves BE on structural swing break and closes 50% at 50% TP. Both target at least 1:3 initially. Do not blend rules mid-trade without noting the change.
+
+## Trailing winning trades beyond target MS-LSD | trail winning beyond target previous swing
+Both entry models note potential to trail winning trades beyond previous 15m swing target. Trailing beyond target uses new 5m swings as stop references. If no new swing forms, target exit stands.
+
+## MS-LSD grading A B C bonus overlay | ms-lsd grade a b c bonus aoi pd fib window
+Valid MS-LSD overlay signals grade A with two or more bonus, B with one, C with zero; bonuses are AOI sweep or strong POI, premium/discount, fib, and window. Required rules are bias, idm, zone, bos, trigger, RR, news. Grade never rescues a required failure.
+
+## MS-LSD READY DEVELOPING NO grading | ready developing no ms-lsd grading verdict
+READY needs all required MS-LSD rules pass with live near zone and 1:3. DEVELOPING names the missing sweep, ChoCh, tap, or RR improvement needed. Counter-HTF or mitigated zone is NO.
+
+## Failure mode zone before liquidity run through | failure zone before liquidity run through
+Selecting an S&D zone in front of unswept key liquidity invites price to run through the zone to reach the pool. MS-LSD placement is zone beyond liquidity. Check placement before blaming zone quality.
+
+## Failure mode no internal sweep early tap | failure no internal sweep early entry trap
+Entering first zone tap without internal liquidity sweep catches inducement and often the run to the real zone beyond. Wait for minor swing taken, then ChoCh. Idm required rule exists for this failure.
+
+## Failure mode weak zone no BOS MS-LSD | failure weak zone no bos impulse missing
+Trading an OB whose impulse broke no structure repeats the Weak POI error in MS-LSD language. Criterion 1 fails and bos rule fails. Require meaningful BOS displacement.
+
+## Failure mode mitigated zone reuse MS-LSD | failure mitigated zone reuse second tap
+Reusing a mitigated zone on second or third tap ignores zones valid only once. Each tap consumes resting orders. Mark dead after first reaction and find fresh structure.
+
+## Failure mode counter HTF confirmation trap | failure counter htf ltf choch trap
+A clean 1m ChoCh against 4H bias inside an opposing zone is a pullback leg, not MS-LSD entry. LTF confirmation must align HTF. Counter-HTF triggers are NO.
+
+## Failure mode RR under 1:3 target too close | failure rr under 1:3 target close pass
+If previous 15m swing target gives under 1:3 from refined entry, the setup fails even with perfect zone and ChoCh. Do not invent a farther target through opposing structure. Pass or wait for deeper entry.
+
+## Failure mode chasing ChoCh displacement | failure chasing choch displacement missed tap
+Chasing the ChoCh displacement candle instead of waiting for 1m zone tap destroys stop placement and RR. The model entry is the tap. Missed tap is a missed trade.
+
+## Failure mode broad cluster zone MS-LSD | failure broad cluster zone wide stop
+Drawing the whole consolidation as S&D creates Broad zone with unviable stop. Use compression cluster marking to tighten or reject. Overlay width filter rejects over four ATR.
+
+## Failure mode news ChoCh fake shift | failure news choch fake shift spike
+News spikes print 1m ChoCh both directions within minutes, faking standard confirmation. News clear is required. Reassess structure after the print with fresh swings.
+
+## Overlay internal layer display MS-LSD | overlay internal layer minor swings display idm
+The internal overlay layer draws minor swings so idm sweep status is visible before zone tap. Without it, traders cannot verify a required mslsd rule. Internal swings must be visually distinct from external structure.
+
+## Overlay liquidity layer display MS-LSD | overlay liquidity layer sweeps pdh pdl sessions
+Liquidity layer draws session extremes, PDH/PDL, PWH/PWL, and sweep markers so key liquidity and its sweep are auditable. Sweep label should name the pool taken. Unlabelled wicks invite misreading breakout as sweep.
+
+## MS-LSD analysis only overlay verdict | ms-lsd analysis only verdict wait long short
+T58 Trade Engine MS-LSD verdicts are analysis: LONG or SHORT means required rules pass on scanned charts, WAIT lists missing rules. No order is placed by the overlay. Paper-trade caution from the preset description remains attached.
+
+## MS-LSD and M15 combined read protocol | combined ms-lsd m15 read protocol bias zone session
+Combined read uses MS-LSD for HTF bias, liquidity, zone criteria, and confirmation, and M15 Pro Trend for session taxonomy, phase, flow, and management levels. State both model names and which rules are required. Combined grading must not double-count the same confluence as independent proof.

@@ -1,0 +1,75 @@
+//@version=6
+// T58 Watchlist: one TradingView alert for EVERY setup T58 is tracking, with your phone locked.
+//  1. In T58: Alerts -> "Copy my watchlist".
+//  2. Paste this script into the Pine Editor, click "Add to chart", paste the watchlist into its settings.
+//  3. Alerts -> Create -> Condition "T58 Watchlist" -> "Any alert() function call". Tick "Notify in app" / "Send email".
+// One line per setup:  SYMBOL,SIDE,ENTRY,STOP,TARGET,NAME      e.g.  MGC,LONG,4310.5,4302,4327.5,ORB
+// Price levels:        SYMBOL,ABOVE,LEVEL,,,NOTE   or   SYMBOL,BELOW,LEVEL,,,NOTE
+// Only lines for the chart's own symbol are watched, so use one alert per market.
+// TradingView keeps the list it was created with: after the list changes, delete the alert and make it again.
+indicator("T58 Watchlist Alerts", "T58 Watchlist", overlay = true, max_lines_count = 60, max_labels_count = 60)
+
+raw = input.text_area("", "Watchlist from T58")
+
+type Setup
+    string side
+    float entry
+    float stop
+    float target
+    string name
+    int stage      // 0 waiting, 1 in trade, 2 finished
+    bool fromAbove // price has to fall to the entry
+
+var array<Setup> list = array.new<Setup>()
+var bool loaded = false
+
+if barstate.islastconfirmedhistory or (barstate.islast and not loaded)
+    if not loaded
+        loaded := true
+        for row in str.split(raw, "\n")
+            f = str.split(row, ",")
+            if array.size(f) >= 3 and str.upper(array.get(f, 0)) == str.upper(syminfo.root)
+                sd = str.upper(array.get(f, 1))
+                en = str.tonumber(array.get(f, 2))
+                sl = array.size(f) > 3 ? str.tonumber(array.get(f, 3)) : na
+                tp = array.size(f) > 4 ? str.tonumber(array.get(f, 4)) : na
+                nm = array.size(f) > 5 ? array.get(f, 5) : "T58"
+                above = sd == "ABOVE" ? false : sd == "BELOW" ? true : close > en
+                if not na(en)
+                    array.push(list, Setup.new(sd, en, sl, tp, nm, 0, above))
+
+fmt(float v) => str.tostring(v, format.mintick)
+note(Setup s, string what) =>
+    lv = na(s.stop) ? "" : " | Entry " + fmt(s.entry) + " | SL " + fmt(s.stop) + " | TP " + fmt(s.target)
+    syminfo.root + " " + s.side + " " + s.name + ": " + what + lv
+
+if barstate.isrealtime
+    for s in list
+        isLong = s.side == "LONG"
+        level = s.side == "ABOVE" or s.side == "BELOW"
+        if s.stage == 0
+            if s.fromAbove ? low <= s.entry : high >= s.entry
+                s.stage := level ? 2 : 1
+                alert(note(s, level ? "price " + str.lower(s.side) + " " + fmt(s.entry) : "ENTRY reached"), alert.freq_all)
+        else if s.stage == 1
+            if isLong ? low <= s.stop : high >= s.stop
+                s.stage := 2
+                alert(note(s, "STOP hit"), alert.freq_all)
+            else if isLong ? high >= s.target : low <= s.target
+                s.stage := 2
+                alert(note(s, "TARGET hit"), alert.freq_all)
+
+if barstate.islast
+    for ln in line.all
+        line.delete(ln)
+    for lb in label.all
+        label.delete(lb)
+    for s in list
+        if s.stage < 2
+            col = s.side == "LONG" or s.side == "ABOVE" ? color.new(#34d399, 0) : color.new(#ff5d73, 0)
+            line.new(bar_index - 30, s.entry, bar_index + 5, s.entry, color = col, width = 2)
+            label.new(bar_index + 6, s.entry, s.name + " " + s.side, style = label.style_label_left, color = col, textcolor = color.black, size = size.small)
+
+var table box = table.new(position.top_right, 1, 1)
+if barstate.islast
+    table.cell(box, 0, 0, "T58: watching " + str.tostring(array.size(list)) + " on " + syminfo.root, text_color = color.white, bgcolor = color.new(#0b1129, 10), text_size = size.small)

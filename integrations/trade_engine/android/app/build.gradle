@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' }
+
+/* The web app at the repo root is bundled into the APK, so there is one copy of the engine. */
+def webOut = layout.buildDirectory.dir('webassets')
+tasks.register('copyWeb', Copy) {
+    from("${rootDir}/..") { include 'index.html', 'engine.html', 'styles.css', 'js/**', 'icons/**', 'knowledge/knowledge.js' }
+    into webOut.map { it.dir('web') }
+}
+
+android {
+    namespace 'com.t58.engine'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.t58.engine'
+        minSdk 26
+        targetSdk 34
+        versionCode 7
+        versionName '5.1'
+    }
+    sourceSets.main.assets.srcDir webOut.get().asFile
+}
+preBuild.dependsOn 'copyWeb'

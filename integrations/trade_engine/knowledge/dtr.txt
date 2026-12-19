@@ -1,0 +1,900 @@
+## DTR One Model Overview | macro h4 m30 m3 sequence workflow
+DTR is one discretionary model in both directions: macro chooses direction, H4 identifies phase, M30 gives location, and M3 gives execution timing (Handbook v1.0 p.4; Guide v3.0 p.33). Execution waits for displacement, a retracement to the body-to-body 0.50 area, and a completed candle; management plans stop, opposing-liquidity target, and the halfway-to-target breakeven move before entry. The Trade Engine scanner is analysis only and never places, modifies, or closes a trade.
+
+## Macro Is Direction Authority | bias thesis why direction
+Macro is the sole direction authority in standard DTR; technicals only show how price is moving and where to observe an opportunity (Guide v3.0 p.33). State the active thesis in one sentence per instrument covering policy-path repricing, yields or real yields, DXY, and whether daily catalysts read as continuation or change. If that sentence cannot be stated clearly, there is no standard setup, however clean the M3 pattern looks.
+
+## Lower Timeframe Against Macro | retracement counter move flip
+A lower-timeframe move against the macro bias is not automatically a reason to trade the opposite direction; it may simply be the retracement leg of the macro move (Handbook v1.0 p.4). Treat counter-macro M30 or M3 strength as a retracement until proven otherwise by a changed macro thesis plus higher-timeframe supporting structure. Flipping bias on an M3 impulse alone violates the model hierarchy.
+
+## Counter-Macro Never Called | advanced exception range desk ban
+Counter-macro trading is an advanced exception only for clearly large ranges, with no numerical range threshold defined, and is not a beginner setup (Handbook v1.0 p.8; Guide v3.0 p.60). Owen's desk rule is stricter: standard callouts are macro-aligned only and counter-macro range trades are never called. In the scanner, set macro direction first; every midpoint, displacement, and target test is then mirrored to that one direction.
+
+## Macro Thesis One Sentence | statement clarity checklist
+The pre-trade checklist requires the active macro thesis stated in one sentence before any level is marked (Handbook v1.0 p.24). A usable sentence names the driver, the expected policy repricing, and the instrument implication, for example dovish repricing pressuring DXY and supporting gold. A vague feeling, a chart pattern, or an EMA slope is not a macro thesis.
+
+## Policy Path Over Current Rate | fed fomc expected path timing
+DTR macro starts with the central bank: is it raising, reducing, or holding, what is expected next, and are expectations becoming more hawkish or more dovish (Handbook v1.0 p.6). What matters beyond the current policy rate is the expected direction and timing of future policy (Guide v3.0 p.38). A hold with unexpectedly tighter guidance can be hawkish, and an expected cut with slower future easing guided can still strengthen USD.
+
+## Hawkish Repricing Meaning | tighter restrictive surprise
+Hawkish means greater willingness to keep policy restrictive or tighten further, judged relative to what was expected, not by headline tone alone (Guide v3.0 p.39). Further tightening expected may support USD and pressure gold, all else equal (Handbook v1.0 p.6). A hike that was fully expected while signalling no more hikes can price a less restrictive future and fail to lift USD.
+
+## Dovish Repricing Meaning | easing looser surprise
+Dovish means greater willingness to ease policy or tolerate lower rates, again relative to prior expectations (Guide v3.0 p.39). Further easing expected may pressure USD and support gold, all else equal (Handbook v1.0 p.6). The tradable element is the change in the expected path, so compare every release and speech against prior guidance and market pricing.
+
+## Priced-In Check | expectations consensus surprise already
+Expected action may generate little new movement; surprises about the future can matter more than the delivered decision (Handbook v1.0 p.6). Price can reflect anticipated events before they happen, and new information is useful when it changes that expectation (Guide v3.0 p.41). Before calling a catalyst supportive, ask what was consensus, what was already priced, and what the surprise does to the future path.
+
+## Surprise Versus Headline | actual expected revisions
+Compare actual data with expectations, prior releases, and revisions, then ask how the surprise may alter policy expectations; a headline that sounds bullish is not enough (Handbook v1.0 p.7). Surprise is actual minus expected, interpreted in context, and revisions can alter the story (Guide v3.0 p.41). A bullish headline can coincide with a selloff if it was expected or weaker than the market anticipated.
+
+## Yields As Repricing Evidence | treasury 2y 10y rates
+Treasury yields are market-implied rates, not the Fed policy rate, and can move before policy changes (Guide v3.0 p.52). The 2-year is often sensitive to expected near-term Fed policy, while the 10-year also reflects longer-term rates, inflation expectations, and term premium. In a DTR thesis, yields are evidence of whether repricing is actually occurring, not a standalone entry trigger.
+
+## Real Yields And Gold | tips opportunity cost xauusd gc
+Real yields adjust nominal rates for inflation expectations or are observed from inflation-protected bonds such as TIPS (Guide v3.0 p.53). Higher real yields may increase the relative appeal of interest-bearing assets because gold pays no contractual yield, pressuring gold all else equal. Safe-haven flows, USD, demand, and positioning can override the tendency, so real yields are one piece of evidence, never the whole thesis.
+
+## DXY As Cross-Market Context | dollar index basket gold
+DXY measures USD against a currency basket, and gold is commonly quoted in dollars, so USD strength may pressure dollar-denominated gold and USD weakness may support it, all else equal (Guide v3.0 p.54). Both can rise or fall together when other drivers dominate, as in a risk shock. DXY provides cross-market context for DTR, not a standalone execution trigger.
+
+## Relative Policy For Currencies | fed ecb boe boj pairs
+Currency pairs reflect two economies, so compare both sides of relative policy rather than one central bank in isolation (Guide v3.0 p.36). If the Fed turns more hawkish while another central bank eases, the relative outlook can support USD against that currency, all else equal. One country's policy does not determine every FX pair.
+
+## Macro Strength Strong Versus Weak | conviction fragile bias
+DTR does not quantify strong versus weak macro; conviction is discretionary judgment learned by comparing examples (Handbook v1.0 pp.5, 28). A strong bias absorbs an opposing catalyst as a plausible retracement, while a weak or unclear bias is fragile and new data can matter more than usual. The scanner records strength as set by the user and fails the news check only when a weak bias meets opposing news.
+
+## Unclear Macro Means Wait | no clarity no trade
+An uncertain thesis does not require immediate participation; conflicting news with no clear policy repricing means directional clarity is missing (Guide v3.0 p.69). The correct output is WAIT and reassess, not a smaller or counter-macro trade. Owen's desk likewise requires macro alignment for every callout, with no half-risk workaround for a missing element.
+
+## Macro Flip Requirements | reversal thesis change structure
+A potential macro reversal requires both a materially changed thesis and higher-timeframe structure supporting the new direction before switching bias (Handbook v1.0 p.7; Guide v3.0 p.57). One opposing release against a strong bias is first read as a temporary retracement catalyst or a weakening to monitor. Do not assume the previous trend is permanent, but do not flip it on a single print either.
+
+## Build Macro Narrative Steps | prior change implication acceptance
+Build the narrative in order: state the prior trend and why, list the data surprises and revisions that matter, explain how future policy pricing could change, then observe acceptance in yields, USD or gold, and higher-timeframe structure (Guide v3.0 p.57). Example given in the Guide: inflation cools, labor weakens, expected cuts increase, so gold may have a bullish thesis while H4 still decides delivery versus retracement. Skipping acceptance turns a story into a guess.
+
+## Cross-Market Confirmation | yields dxy gold agreement
+Confirmation means USD, yields, and gold behaviour are broadly consistent with the expected transmission of the thesis (Guide v3.0 p.56). Hawkish data lifting USD while yields fall and gold rises is divergence, not clean confirmation. Divergence should reduce certainty and prompt investigation and waiting for stronger supporting structure, not an automatic opposite position.
+
+## Macro Does Not Predict Candles | thesis acceptance timing
+Macroeconomics in DTR forms a directional thesis, not a prediction of every candle (Guide v3.0 p.35). The chain runs economic data to policy expectations to market repricing to a DTR direction, then price action is checked for acceptance. Correct macro with wrong H4 phase or wrong M30 location is still a WAIT.
+
+## Forward Guidance Reading | communication conditional projections
+Forward guidance is communication about how policy may evolve under future conditions; it is conditional wording, not a promise (Guide v3.0 p.40). Compare the message against prior guidance and what markets expected before the release. Projections such as individual rate views at some FOMC meetings are not commitments and the path can change.
+
+## FOMC Decision Anatomy | statement press conference projections
+The FOMC sets the stance of US monetary policy through the federal funds target range, its statement, press conference, and at some meetings economic projections (Guide v3.0 p.37). The press conference may change how markets interpret the decision itself. A hold is therefore not always neutral; expectations and guidance decide the repricing.
+
+## Interest Rate Cycle Phases | hiking holding cutting transition
+Policy evolves through hiking, holding, and cutting phases as inflation, employment, and financial conditions change (Guide v3.0 p.38). Holding does not freeze expectations, and transition uncertainty can increase sensitivity to each data release. A surprise pause when hikes were expected changes the expected path even though the current rate did not move.
+
+## Positioning And Safe-Haven Drivers | flows override tendencies
+Gold can respond to real yields, the dollar, positioning, safe-haven flows, and other drivers, and these tendencies are not automatic trade signals (Handbook v1.0 p.6). Crowded positioning can make a supportive catalyst produce little follow-through because the trade is already on. Record positioning as a caveat to conviction, not as a quantified DTR rule, because the method defines no threshold for it.
+
+## Instrument Translation Of Macro | es nq gc usd gold index
+Translate the same macro sentence per instrument before scanning: hawkish repricing, rising yields, and firm DXY may pressure gold while the index implication depends on growth and financial-conditions channels. DTR requires the thesis stated per instrument, not one global risk label copied across ES, NQ, and GC. If the transmission to a specific instrument cannot be explained, that instrument gets no callout.
+
+## Required Preferred Discretionary Split | rules judgment not formula
+Required elements are macro bias, H4 assessment, macro-aligned entry references, M30 body midpoints, M3 displacement with body-to-body 0.50, and closed candles (Handbook v1.0 p.5). Preferred elements are large bodies with small wicks, displacement with a structural break, and strong H4 supporting candles. Macro conviction, swing choice, reaction-area width, entry style, target selection, and sizing remain discretionary.
+
+## No Mandatory Indicator Rule | ema atr indicator optional
+DTR has no mandatory indicator, ATR threshold, risk percentage, or minimum reward-to-risk ratio (Handbook v1.0 p.5; Guide v3.0 p.34). The 50 and 200 EMAs visible in the founder screenshots are optional context and are not required by the methodology (Handbook v1.0 p.20). Any numeric threshold in the Trade Engine scanner is an app default for judgment calls, not a DTR rule.
+
+## EMA Context Only | 50 200 slope crossover lag
+The 50 EMA reacts faster and can be noisier; the 200 EMA changes more gradually, and both lag price because they are built from historical closes (Guide v3.0 pp.21-22). Price above rising EMAs may describe bullish technical context and the inverse bearish context, but crossovers lag and whipsaw in ranges. Never substitute an EMA crossover, slope, or touch for macro direction, H4 phase, M30 location, or M3 execution.
+
+## Daily Catalyst Continuation Read | news supports thesis delivery
+Read new information relative to the active macro trend rather than treating every release as a new direction (Handbook v1.0 p.7). Strong bias plus supporting news makes continuation plausible, so assess price delivery through H4 phase and M30 location. Supporting news does not waive displacement, the 0.50 retracement, or closed-candle confirmation.
+
+## Strong Bias Opposing News | retracement plausible narrative
+Strong bias plus opposing news makes a retracement plausible; watch whether the narrative actually changes rather than reversing immediately (Handbook v1.0 p.7). The desk expectation is a move against macro that may later offer a macro-aligned resumption at an M30 midpoint. Only a changed policy story plus higher-timeframe supporting structure converts opposition into a flip.
+
+## Weak Bias Supporting News | strengthen conviction upgrade
+Weak bias plus supporting news may strengthen the bias, but strengthening is assessed through repricing evidence and price acceptance, not the headline alone (Handbook v1.0 p.7). Upgrade conviction only if yields, DXY, and higher-timeframe structure move consistently with the thesis. Even then, execution still needs every required M30 and M3 element.
+
+## Weak Bias Opposing News | reassess weakening reversing
+Weak bias plus opposing news requires reassessing whether the prevailing bias is weakening or reversing before any standard trade (Handbook v1.0 p.7). The scanner encodes this exactly: opposing news with a weak macro fails the news rule with a reassess warning, while opposing news against a stronger bias passes with an expect-a-retracement note. Reassessment output is WAIT until the thesis is restated.
+
+## Single Weak Print Example | jobs report strong usd bias
+The Handbook practice case is a strong bullish USD bias meeting one weak jobs report: do not immediately reverse, evaluate whether it is a temporary opposing catalyst or changes the future policy story, then assess higher-timeframe structure (Handbook v1.0 p.7). The two valid interpretations are retracement catalyst or meaningful weakening. Adopting a new macro direction needs the changed thesis plus supporting structure.
+
+## Catalyst Classification Scanner | supports opposes nothing news mark
+The scanner asks the user to mark today's news per instrument as supports, opposes, or nothing, and only a mark from the current New York day counts. Unmarked news leaves the news rule at WAIT with a prompt to mark it, because the app cannot infer the catalyst read from candles. Supporting news passes as supports the bias and no major catalyst passes as no major catalyst; neither creates a setup by itself.
+
+## Inflation Data Reading | cpi pce core headline monthly
+Inflation is the rate of change in the general price level; disinflation means inflation slows while prices may still rise (Guide v3.0 p.42). Read headline, core, monthly, annual, and relevant details together for CPI, and remember PCE differs from CPI in scope, weights, and methodology (Guide v3.0 pp.43-45). A hotter CPI print does not guarantee weaker gold; check yields, USD, positioning, and the larger thesis.
+
+## PPI Upstream Signal | producer prices pass-through
+PPI measures prices received by domestic producers, a different stage and basket from consumer prices (Guide v3.0 p.44). Producer cost pressures may pass through to consumer prices in different magnitude or timing, or not at all. PPI above consensus while CPI is soft is a mix to investigate, not an automatic policy reversal.
+
+## PCE Fed Lens | core pce two percent goal
+PCE is the Fed's inflation lens, with core PCE excluding food and energy, and the longer-run goal expressed using PCE inflation (Guide v3.0 p.45). A lower core PCE surprise may support easing expectations if the broader data agree. Because CPI and PCE can differ, do not treat one as a transcription error of the other.
+
+## Labor Data Composite Read | payrolls unemployment wages participation
+Payrolls, unemployment, earnings, and participation describe different aspects of the labor market, and the Fed considers both employment and inflation (Guide v3.0 p.46). Payrolls can rise while unemployment also rises because different surveys and labor-force changes explain divergence. No single labor number should settle the macro bias; compare components and the recent trend.
+
+## NFP Release Procedure | actual forecast revisions wages
+For nonfarm payrolls, first compare actual, expected, and revised prior numbers and assess the implications together (Guide v3.0 p.47). A large surprise may shift growth and policy expectations, but prior revisions update the trend and unemployment plus average hourly earnings may reinforce or contradict the headline. Forecast plus-150k, actual plus-230k, prior revised lower is the Guide example of a strong headline that still needs inspection.
+
+## Unemployment And Wages Interaction | cooling wages slowing thesis
+A lower unemployment rate may reflect strength, but participation and employment data also matter, and weak wage growth may soften a strong payroll headline (Guide v3.0 p.48). Unemployment rising while wages cool may reinforce a slowing-labor thesis if confirmed over time. Unemployment can rise even when payrolls increase because the sources and labor-force dynamics differ.
+
+## Jobless Claims Noise | initial continuing weekly trend
+Initial and continuing jobless claims are an earlier but noisier labor indicator than payrolls (Guide v3.0 p.49). Compare several weeks and account for holidays or seasonal effects before treating a jump as persistent. One weekly print above consensus is not enough to prove recession or to flip a DTR thesis.
+
+## GDP Composition Check | consumption inventories final demand revisions
+GDP measures the value of final goods and services produced, and its components plus revisions decide what the headline means (Guide v3.0 p.50). Growth driven by inventories while final demand slows may overstate underlying strength. Check components, revisions, inflation, employment, and policy implications before using GDP in a macro sentence.
+
+## PMI ISM Threshold Reading | diffusion index 50 prices paid
+PMI and ISM surveys are timely business-condition indicators whose diffusion indexes typically reflect breadth of increase or decrease, with 50 often separating expansion from contraction for headline measures (Guide v3.0 p.51). A PMI number does not measure the GDP growth rate. Headline activity above 50 while prices paid jump carries different growth and inflation implications that must be separated.
+
+## Economic Calendar Preparation | release time timezone consensus restrictions
+Before a release, confirm the official time, timezone, expected figure, and any account restrictions; during it, read actuals and revisions without assuming the immediate move is the settled narrative; after it, compare yields, USD, and price structure and record what changed (Guide v3.0 p.55). Calendar providers, timezones, holidays, and schedule changes can differ, so verify times officially. Widening spreads minutes before an employment release are a reason a student can wait for completed information.
+
+## News Blackout Owen Rule | red folder two minutes no entries
+Owen's desk rule bars new entries within plus-or-minus 2 minutes of red-folder USD news, regardless of how complete the DTR sequence looks. This is an account and execution constraint layered over DTR, which itself treats catalysts as continuation-versus-change information rather than a timed blackout. A confirmation candle closing inside the blackout is not chased after it; reassess fresh displacement, location, and target room once the window passes.
+
+## Catalyst Versus Execution Timing | headline spike completed candles
+An immediate post-release spike is not displacement confirmation until M3 candles close with large bodies, little overlap, and clear progress away from origin. DTR execution uses completed candles only for breaks, signals, and stop references, including around news. If the release move never retraces to the 0.50 area, the rule is no chase, however well the headline matched the thesis.
+
+## H4 Phase Not Direction | four hour context delivery state
+The H4 chart is not the primary source of direction; it tells whether price is actively delivering toward the macro thesis (Handbook v1.0 p.8). The three phases are active delivery, retracement, and potential resumption. Reading H4 as a second direction vote creates timeframe conflict; reading it as phase tells the trader whether to consider direct execution, wait, or prepare for resumption.
+
+## Active Delivery Definition | directional progress macro direction
+Active delivery is directional progress in the macro direction on H4 (Handbook v1.0 p.8). It is the only phase in which direct execution may be considered, and even then only with displacement, a completed touch candle at the 0.50 area, a pre-marked target, and Owen's risk limits satisfied. Active delivery does not waive M30 location or the no-chase rule.
+
+## Retracement Phase Definition | against macro temporary wait
+Retracement is price temporarily moving against the macro direction on H4, and the foundational model waits for a macro-aligned opportunity (Handbook v1.0 p.8). During retracement, mark the M30 midpoints price is travelling toward and the opposing liquidity that would be the target on resumption. A bullish M3 impulse inside a bearish-macro H4 retracement is not a buy signal.
+
+## Potential Resumption Definition | engulfing supporting h4 candle
+Potential resumption is a strong engulfing or other supporting H4 candle suggesting price may be returning to the macro direction (Handbook v1.0 p.8). It is potential, not confirmed delivery, so confirmed M3 execution remains the default and direct execution stays reserved for active delivery. Resumption improves phase quality for grading but cannot replace displacement or the 0.50 retracement.
+
+## Phase Sequence Active Retrace Resume | cycle bullish bearish mirror
+The Handbook bullish example runs active delivery, then retracement, then a supporting candle marking potential resumption (Handbook v1.0 p.8). The bearish mirror is active selling, an upward retracement against bearish macro, then a bearish supporting H4 candle. Naming the current phase in the sequence prevents treating the retracement leg as a new trend.
+
+## H4 Supporting Candle Quality | strong body engulfing preferred
+Strong H4 supporting candles are a preferred element, not a required formula, and no body-size or engulfing threshold is prescribed by DTR (Handbook v1.0 p.5). Judge the candle against neighbours for decisive delivery back in the macro direction. A weak or overlapping H4 candle after retracement leaves phase unclear and the output at WAIT or developing, not ready.
+
+## Direct Entry Only Active H4 | touch candle phase gate
+Direct execution is discretionary and primarily used during active H4 delivery; beginners wait for the rejection or supporting candle to close (Handbook v1.0 p.15). Owen's desk rule makes it explicit: direct entry only in active H4 delivery, labelled as direct, and graded below confirmed execution. In retracement or potential resumption, a completed touch candle alone is not an entry.
+
+## H4 Retracement Preparation Work | mark midpoints targets wait
+While H4 retraces, the work is preparation: identify each significant macro-aligned M30 candle, mark its body midpoint, and pre-mark opposing liquidity beyond the resumption path. Arrival at a midpoint during retracement is where to watch, not an entry, because M3 displacement and closed confirmation are still missing. Preparation converts waiting into exact trigger levels instead of impulse decisions.
+
+## H4 Versus M3 Conflict | lower timeframe signal opposes macro
+The Guide conflict case is bearish macro, H4 retracing upward, and bullish M3; the M3 signal does not establish a new fundamental direction (Guide v3.0 p.74). Look for macro-aligned resumption instead, and treat counter-macro exceptions as advanced and never called on Owen's desk. Timeframe conflict resolves by hierarchy: macro direction, H4 phase, M30 location, M3 timing.
+
+## Timeframe Conflict General Rule | pullback broader chart hierarchy
+A lower-timeframe reversal may simply be a pullback on a broader chart, because the same market can appear to move differently on different timeframes (Guide v3.0 pp.15, 32). One H4 candle equals eight M30 candles, so M30 bearish movement inside a bullish H4 environment is watched for aligned resumption and M3 displacement. Direction still comes from macro, never from the fastest chart.
+
+## Scanner Phase Estimate Method | last four hours m30 engulfing
+When no phase is picked by the user, the scanner estimates H4 phase from the last 4 hours of M30 candles built from the one M3 chart; this is an app stand-in, not a DTR formula. It calls potential resumption when the latest closed M30 candle is macro-aligned and engulfs the prior opposing candle body, otherwise active delivery if the latest close is beyond the close 4 hours earlier in the macro direction, else retracement. A user-picked phase always replaces the estimate, and the display labels which source was used.
+
+## Scanner Phase Pick Expiry | h4 pick twelve hours stale
+A user-picked H4 phase in the scanner only counts if its direction matches the current macro direction and it was set within the last 12 hours. An expired or opposite-direction pick is ignored and the chart estimate is used instead, so yesterday's phase cannot silently authorise today's direct entry. Re-pick the phase whenever macro direction changes.
+
+## Phase Unclear Output | insufficient candles zoom out
+If fewer than 5 whole closed M30 candles can be built from the M3 chart, the scanner phase is unclear and the H4 rule waits with a prompt to show about 3 hours of candles or pick the phase manually. Unclear phase blocks a valid verdict because direct-versus-confirmed eligibility and phase quality cannot be assessed. Zooming out is the fix, not lowering the requirement.
+
+## H4 Phase Grading Input | active resuming retracing quality
+Desk grading treats active or resuming H4 as supporting quality and retracing H4 as a quality deduction, while the scanner bonus rule passes only for active delivery or potential resumption. A setup completing during H4 retracement cannot be top grade even if M3 confirms, because delivery has not resumed. Phase is a grade input and a direct-entry gate, not a direction override.
+
+## M30 Location Job | where structure midpoints target
+M30 answers where: market structure, aligned body midpoints, and target liquidity are identified on the 30-minute chart (Handbook v1.0 p.4). It neither sets direction, which is macro, nor times entry, which is M3. Skipping M30 and trading M3 displacement from arbitrary prices removes the location reference that distinguishes DTR from momentum chasing.
+
+## M30 Bullish Structure HH HL | higher highs higher lows uptrend
+Bullish M30 structure is higher highs and higher lows formed by significant swings (Handbook v1.0 p.9; Guide v3.0 p.16). An uptrend can still include bearish candles during pullbacks, so judge swing sequence, not candle colour counts. Structure describes delivery context for midpoint selection; it does not replace the macro thesis.
+
+## M30 Bearish Structure LH LL | lower highs lower lows downtrend
+Bearish M30 structure is lower highs and lower lows formed by significant swings (Handbook v1.0 p.9). A downtrend can include bullish candles during upward retracements, which is exactly the counter-macro leg a bearish-macro trader waits through. Mark bearish M30 candles for sell references and bullish candles only as possible opposing target areas.
+
+## Range Structure Reading | similar highs lows oscillation
+A range is price oscillating between broadly similar highs and lows, with prior reaction areas acting as support and resistance references that may weaken or break (Guide v3.0 p.16). Inside a range, internal swings and equal highs or lows become the realistic liquidity map. DTR still requires macro alignment and displacement; range location alone is not a counter-macro licence on Owen's desk.
+
+## Structural Break Completed Close | body close beyond swing
+A structural break requires a completed candle close beyond the relevant swing; a wick penetrating the level is not a confirmed break (Handbook v1.0 p.9). Apply the same closure rule in either direction and on M30 structure, M3 displacement quality, and stop references. A confirmed break is evidence of progress, not a guarantee of continuation.
+
+## Wick Through Is Sweep | penetration return false break
+Price trading beyond a visible high or low and returning is a sweep or false break, a chart observation rather than proof of deliberate manipulation (Guide v3.0 p.20). A buy-side sweep trades above highs and closes back below; a sell-side sweep trades below lows and closes back above. DTR does not require a sweep as an entry condition, and a sweep plus reclaim without M3 displacement is developing, not a callout.
+
+## Pullback Versus Reversal M30 | temporary move structure change
+A pullback is a temporary move opposite the prevailing direction, while a reversal changes supporting structure, typically through a completed close beyond a prior swing (Guide v3.0 pp.17, 27). A close through a prior swing low inside a bullish context is evidence of structural change, not proof of macro reversal. Macro flip still needs the changed thesis plus higher-timeframe support.
+
+## Structural Continuation Failure | break fails follow-through absent
+A prior break can fail: a close above a swing followed by decline back through it means the break lacked sustained follow-through (Guide v3.0 p.31). Distinguish the completed break event from acceptance after it, and update chart context as completed candles arrive. Do not treat the first break as permanent bias for midpoints or targets.
+
+## Significant Swing Choice | discretionary swing selection neighbours
+Choosing which swings are significant is discretionary in DTR; no swing-size formula is prescribed (Handbook v1.0 p.5). Compare candidate highs and lows with neighbouring structure and prefer turning points that visibly organised delivery. Marking every minor wiggle creates false breaks and unreachable or trivial targets, so fewer, clearer swings grade better.
+
+## Meaningful M30 Candle Definition | large body small wicks delivery
+A meaningful M30 candle shows significant directional movement with a large body and relatively small wicks compared with nearby candles (Handbook v1.0 p.10). It evidences clear price delivery in its direction, which is why its body midpoint becomes a reaction reference. A large candle alone is not an entry; location must still meet displacement and confirmation.
+
+## Meaningful Candle No Formula | body size wick ratio atr unquantified
+DTR prescribes no minimum body size, wick ratio, or ATR threshold for a meaningful candle; quality is judged against neighbours (Handbook v1.0 p.10). If no meaningful impulse can be identified, wait rather than promoting an ordinary candle. Unresolved judgment items explicitly include meaningful candle size, reaction-area width, and rejection strength (Handbook v1.0 p.28).
+
+## Choppy Candles Rejected | long wicks overlap indecision
+Choppy candles with long wicks, small bodies, or heavy overlap do not show decisive delivery and should not be marked as midpoint references (Handbook v1.0 p.10; Guide v3.0 p.30). When bodies and ranges repeatedly overlap, directional strength is unclear and a midpoint alone does not establish a setup. The beginner action with no clear displacement or meaningful candle is to wait.
+
+## Macro Filter For Candle Marking | bullish candles buys bearish sells
+In a bullish macro environment, mark bullish M30 candles as potential buy references; in a bearish environment, mark bearish candles for sells (Handbook v1.0 p.10). Opposing candles may still help identify target areas, because their midpoints and structure sit in the direction price must travel. Marking opposing candles as entry references is counter-macro trading by another name.
+
+## Scanner Meaningful Candle Defaults | body 1.2 average solid 0.6
+The scanner operationalises meaningful as an app default, not a DTR rule: a macro-aligned closed M30 body at least 1.2 times the average body of the prior 20 M30 candles, with body at least 0.6 of the candle range for small wicks. It needs at least 4 prior candles before judging and keeps at most the last 4 qualifying areas. These TUNE numbers are the app's invented defaults for handbook judgment calls and should be labelled as such in any explanation.
+
+## Closed Through Candle Removed | midpoint invalidated m30 close beyond open
+The scanner drops a candidate M30 midpoint if any later closed M30 candle closes back through the candle's open against the macro direction, because that delivery has been undone. On the desk the equivalent read is an M30 completed close through the reference candle undermining the reaction area until fresh aligned delivery rebuilds it. Do not keep trading a midpoint whose originating impulse has been closed through.
+
+## One Chart M30 Construction | m3 buckets whole candles memory
+The Trade Engine scans only the M3 chart: M30 candles, their body midpoints, and the phase estimate are built from M3 candles on screen and in candle memory, so no H4 or M30 screenshot is needed. M3-to-M30 buckets align because candle times are exact multiples of the chart step, and partly shown buckets are dropped so only whole M30 candles count. At least 5 closed M30 candles, roughly 3 hours or 60-plus M3 candles with 120 better, are needed before midpoints and phase are built.
+
+## Midpoint Formula Body Only | open plus close divided two wicks excluded
+The M30 body midpoint equals (open+close)/2, with wicks excluded (Handbook v1.0 p.11). A bullish candle opening 100 and closing 120 has midpoint 110; a bearish candle opening 120 and closing 100 also has midpoint 110. Using high-low midpoint instead is a different level and not the DTR reference.
+
+## Mark Each Candle Individually | separate midpoints not merged zone
+Mark each significant macro-aligned candle individually; do not merge several candles into one averaged zone (Handbook v1.0 p.11). Price may react at the nearest, middle, or farthest midpoint, and each is an independent reaction reference. The Handbook exercise with bearish bodies 120 to 114, 114 to 106, and 106 to 100 gives midpoints 117, 110, and 103 respectively.
+
+## Nearest Midpoint Reaction | first area shallow retracement
+The nearest midpoint is the first macro-aligned reaction area price reaches on retracement, corresponding to the shallowest pullback (Handbook v1.0 p.11). A reaction there keeps the trade closest to active delivery, but arrival alone is not an entry; M3 displacement, 0.50 retracement, and closed confirmation are still required. If price passes through without reacting, attention shifts to the middle midpoint rather than forcing the nearest.
+
+## Middle Midpoint Reaction | second area deeper retracement
+The middle midpoint is the second separate reaction area if price retraces past the nearest without a valid M3 sequence (Handbook v1.0 p.11). Deeper arrival does not invalidate the macro thesis by itself, but phase and structure must be rechecked because H4 may now be retracing rather than delivering. Each midpoint restarts the same execution requirements; none inherits confirmation from the previous area.
+
+## Farthest Midpoint Reaction | deepest area quality deduction
+The farthest midpoint is the deepest marked reaction area and the last of the individually marked references (Handbook v1.0 p.11). Desk grading treats a farthest-midpoint reaction as a marginal quality element consistent with a B grade when everything else is present. Beyond the farthest area with completed closes through the originating candles, the location map is stale and must be rebuilt from fresh delivery.
+
+## Reaction Area Flexible Width | exact touch not required discretionary
+The midpoint defines a flexible reaction area, not an exact-touch requirement; a reaction near the level can be valid without exact contact (Handbook v1.0 p.11). Area width is discretionary and not a specified distance in DTR. The scanner default draws the area as midpoint plus-or-minus 0.2 of the originating body, an app convention for display and reached-area testing.
+
+## Arrival Is Not Entry | midpoint watch reaction required
+Do not enter just because price arrives at an M30 midpoint; the midpoint defines where to watch (Handbook v1.0 p.11). Entry still requires directional M3 displacement, retracement into its 0.50 area, and a completed touch or rejection candle under the phase rules. A midpoint touch with drifting, overlapping M3 candles is location without execution.
+
+## Midpoint Overlap With M3 0.50 | two midpoints alignment bonus
+The M30 body midpoint is the area of interest and the M3 displacement midpoint is the execution reference; they may overlap, but exact alignment is not mandatory (Handbook v1.0 p.14). Overlap is a quality bonus: desk A-plus requires the 0.50 area overlapping the M30 midpoint area, and the scanner passes its overlap bonus when the leg midpoint sits inside an M30 area. Non-overlap is allowed and merely grades lower.
+
+## Typed Midpoints Scanner Merge | manual areas dedupe chart areas
+Midpoints typed in by hand still count in the scanner unless the chart already has that area, in which case the typed duplicate within the built area's half-width is dropped. A manual M30 pick only counts when its direction matches current macro and it was set within the last 24 hours. This lets a carefully marked level from another view supplement the one-chart build without double-counting the same area.
+
+## Reached Area Scanner Test | span high low intersects area
+The scanner marks the M30 rule passed when the price span from the displacement leg start, or the last 20 candles if there is no leg, intersects any midpoint area. If areas exist but price has not reached any, the WAIT reason states price has not reached any of the found midpoint areas. If no meaningful macro-aligned M30 candle exists on the chart, the instruction is to wait, not to invent a level.
+
+## Opposing Midpoint As Target | opposite candle midpoint objective
+A meaningful candle midpoint or structure in the opposite direction is an opposing zone and a valid target reference (Handbook v1.0 p.12). The scanner collects opposing-direction M30 midpoints, built with the same meaningful-candle defaults mirrored, into its liquidity candidate list. An opposing midpoint too close to entry is filtered out by the minimum-room rule rather than promoted to target.
+
+## BSL Above Highs Definition | buy-side liquidity stops breakout buys
+Buy-side liquidity, BSL, sits above prior highs and represents potential buy orders, including protective buy stops from short traders and breakout buy orders (Guide v3.0 p.18). DTR labels liquidity by likely order side: BSL above highs, SSL below lows. For a long setup, BSL is the opposing liquidity to pre-mark as target; for a short, highs above are invalidation-side references, not targets.
+
+## SSL Below Lows Definition | sell-side liquidity stops breakout sells
+Sell-side liquidity, SSL, sits below prior lows and represents potential sell orders, including protective sell stops from long traders and breakout sell orders (Guide v3.0 p.18). For a short setup, SSL is the opposing liquidity to pre-mark as target. The chart is not an order book, so these are potential order locations, not verified quantities or guaranteed magnets.
+
+## Liquidity Terminology Flip Warning | dtr labels old ms-lsd reversed
+DTR terminology flips Owen's old MS-LSD labels, so desk and scanner output must use BSL above highs and SSL below lows consistently. Mixing label systems in a callout risks placing the target on the wrong side of price. When in doubt, state the price and side in words, for example opposing liquidity above the prior swing high, alongside the abbreviation.
+
+## Mark Opposing Liquidity Before Entry | target pre-marked plausible objective
+Mark opposing liquidity before entering; the target is a plausible price objective, not an arbitrary multiple of risk (Handbook v1.0 p.12). Candidate objectives are swing highs or lows, equal highs or lows, opposing midpoints or structure, and session or prior-day levels. Entering first and searching for a target afterward breaks both target selection and the halfway breakeven calculation.
+
+## Swing High Low Targets | prior turning point objective
+A swing high or low is a prior turning point that can be a logical price objective in the intended direction (Handbook v1.0 p.12). Prefer significant swings that organised prior delivery over minor wiggles inside noise. If the nearest swing offers insufficient room under Owen's minimum target rule, the setup is skipped rather than aimed through it hopefully.
+
+## Equal Highs Lows Targets | repeated peaks troughs same price
+Equal highs or lows are multiple peaks or troughs at similar prices and a named opposing-liquidity type (Handbook v1.0 p.12). The scanner includes detected equal highs for longs and equal lows for shorts, formed at or before the signal candle, in its target candidates. Equal levels already traded through before entry are no longer available room.
+
+## Internal Versus External Liquidity | inside range beyond boundary
+Internal liquidity references sit inside the range being studied, such as smaller swings, while external liquidity sits beyond the selected range boundaries (Guide v3.0 p.19). Internal and external are relative to the range and timeframe selected. DTR does not require a sweep or every liquidity type as an entry condition; select the realistic target in the intended direction.
+
+## Session And Prior-Day Levels | asia london new york previous day week
+Asia, London, and New York session highs and lows and previous day or week highs and lows are common liquidity reference points whose significance depends on context (Guide v3.0 p.19). Mark them as candidate objectives or obstacles before entry, especially where they coincide with swings or equal levels. A session level is a reference, not a signal, and does not replace midpoint location.
+
+## Support Resistance As Reference | prior reaction area barrier myth
+Support and resistance are prior reaction areas that may offer a useful reference, not a barrier price must respect (Guide v3.0 p.23). A body close through such an area may confirm a break, while a touch alone never makes an entry valid. DTR still needs macro, M30 midpoint location, and M3 execution around any support or resistance read.
+
+## Supply Demand Midpoint Link | delivery creates reaction area
+Strong directional delivery can create a candidate DTR reaction area at each significant aligned candle's body midpoint; this is the DTR form of supply and demand reading (Guide v3.0 p.24). Not all candles create equally useful zones: meaningful bodies, small relative wicks, and macro alignment decide. Candles do not reveal the full order book, so zone language must stay probabilistic.
+
+## Target Realism Room Check | objective available from entry
+A realistic objective must still be available from the proposed entry; confirmation appearing late just below the planned objective leaves limited room (Guide v3.0 p.73). No fixed reward-to-risk in DTR does not mean ignoring available reward; reassess target room and exposure. If the objective is already reached, reassess rather than entering toward a spent target (Handbook v1.0 p.16).
+
+## Scanner Target Candidate Pool | swings leg end m30 equal opposing
+Once a signal candle exists, the scanner pools target candidates from prior M3 swing extremes in the trade direction, the displacement leg end, the last 6 M30 swing extremes, equal highs or lows, and opposing M30 midpoints. Candidates must sit at least 1R beyond entry under the app default minTargetR of 1, are deduplicated, sorted nearest first, and the nearest becomes the plan target with the next two shown as others. This 1R floor is a scanner default; DTR itself prescribes no minimum reward-to-risk.
+
+## Nearest Realistic Target Choice | first objective halfway anchor
+Choose the nearest realistic opposing-liquidity objective that satisfies room rules as the plan target, because the halfway breakeven trigger is anchored to it. A farther objective can be noted as a secondary reference, as the scanner does with its others list, but management follows the marked target. Moving the target farther after entry to delay breakeven is plan-changing, not DTR management.
+
+## M3 Displacement Definition | strong directional impulse opposing zone
+Displacement is a strong directional M3 move toward an opposing zone showing price is attempting to move in the intended, macro-aligned direction (Handbook v1.0 p.13). Visual clues are large bodies, relatively little overlap, and clear movement away from the origin. Without meaningful displacement there is no DTR execution, whatever the midpoint or sweep looks like.
+
+## Displacement Large Bodies | body size progress closes
+Healthy momentum shows clear progress across successive candles, and it is the progress that matters rather than a specific candle count (Guide v3.0 p.25). Judge displacement bodies against neighbouring M3 candles and the distance travelled toward the opposing reference. Small drifting bodies at a valid M30 area are weak displacement and fail execution (Guide v3.0 p.71).
+
+## Displacement Little Overlap | efficiency net progress noise
+Relatively little overlap between displacement candle bodies separates directional delivery from noise, where bodies and ranges repeatedly overlap and closes cluster (Handbook v1.0 p.13; Guide v3.0 p.30). The scanner quantifies this as an app default: net leg progress divided by the sum of candle bodies must be at least 0.6. Overlapping chop that travels widely intrabar but closes near itself is not displacement.
+
+## Displacement Away From Origin | clear departure reaction area
+Displacement must move clearly away from its origin toward the opposing reference, not merely wiggle around the midpoint area (Handbook v1.0 p.13). The origin body extreme anchors the Fibonacci measurement, so an unclear origin makes the 0.50 level arbitrary. If the departure cannot be pointed to candle by candle, wait for a cleaner impulse.
+
+## Structural Break Preferred Not Compulsory | close beyond prior structure confidence
+Strong displacement can be sufficient; a completed close beyond previous structure adds confidence but is not compulsory (Handbook v1.0 p.13). Desk A-plus requires displacement with a structural close, while displacement without one can still grade A or lower if all required elements are present. The scanner reports this as a bonus rule, explicitly noting no structural break is allowed.
+
+## Displacement Sequence Flexibility | before revisit after reaction
+The impulse may occur before the M30 area is revisited or after a new reaction at the area; both are the same displacement and retracement logic (Handbook v1.0 p.13). Sequence flexibility does not waive any element: macro alignment, midpoint location, displacement, 0.50 retracement, and closed confirmation must all be present at entry. Do not reject a valid sequence merely because displacement printed before the final midpoint touch.
+
+## No Displacement No Callout | sweep reclaim developing retired variant
+The old B-grade no-displacement half-risk variant is retired; DTR requires displacement. A sweep and reclaim without M3 displacement is developing, not a callout, and missing any required element means not ready with no half-risk workaround. Location, macro, and a pretty rejection wick cannot substitute for the impulse.
+
+## Weak Displacement At Valid Area | location not signal drift
+Macro bullish with price arriving at a buy reference but drifting upward without conviction is the Guide weak-displacement case: location is not an entry signal by itself (Guide v3.0 p.71). A meaningful impulse in the intended direction must appear before measuring a useful retracement. Measuring Fibonacci on drift manufactures a 0.50 level with no delivery behind it.
+
+## Choppy Market No Displacement | overlapping candles apparent move
+Overlapping candles can make an apparent move look stronger than it is; a nearby midpoint with no strong M3 directional progress is missing meaningful displacement (Guide v3.0 p.70). Compression does not predict the breakout side, so wait for actual delivery and the DTR conditions (Guide v3.0 p.28). The scanner verdict stays WAIT with the displacement rule failed or waiting.
+
+## Momentum Exhaustion Caution | long wicks overlap little progress
+A trend can continue while losing directional efficiency, with new extremes making little net progress and wick rejection increasing (Guide v3.0 p.26). Do not infer reversal from one exhausted candle, but reassess context, location, and available target room and do not force a trade. Displacement measured from an exhausted tail often leaves the 0.50 area too close to the target to satisfy room rules.
+
+## Aggressive Versus Corrective Candles | counter move size overlap progress
+Compare the size, overlap, and progress of counter-directional candles with the preceding impulse: strong selling followed by smaller overlapping bullish movement can be corrective inside a bearish context (Guide v3.0 p.29). A corrective move can become a reversal as new structure and macro information develop. The comparison decides whether retracement is orderly or the impulse is failing.
+
+## Scanner Displacement Defaults | leg atr 3 efficiency bars 25
+Scanner displacement defaults are app inventions for handbook judgment: the leg must cover at least 3 ATRs body-extreme to body-extreme, efficiency at least 0.6, length at most 25 M3 candles, and at least one candle body at least 1 ATR. It searches only closed candles, requires at least 30 candles read, and scans candidate leg ends within the last 60 closed candles. Failing these defaults means no meaningful displacement yet in app terms, not a DTR-published threshold breach.
+
+## Scanner Leg End Selection | higher body top later leg ran on
+The scanner rejects a candidate leg end if a later closed candle has a body top more than 0.25 ATR beyond it in the trade direction, because the leg clearly ran on and the true end is later. It also stops extending the leg origin once an earlier candle body top exceeds the leg end. This keeps the measured leg the latest strong directional move rather than a stale sub-leg inside a bigger impulse.
+
+## Displacement Origin Body Extreme | leg start anchor invalidation reference
+The displacement origin is the body extreme where the leg began: the lowest body bottom for a bullish leg, the highest body top for a bearish leg, with wicks excluded. Origin matters twice: it anchors the body-to-body Fibonacci and it is the full-failure reference if price later closes through it. Record origin price in every developing report so invalidation is unambiguous.
+
+## Displacement End Body Extreme | leg terminus target candidate
+The displacement end is the far body extreme of the leg in the trade direction, again excluding wicks. The scanner includes the leg end in its target candidate pool because retracement entries often aim first back toward the impulse terminus and opposing liquidity beyond it. If price extends to a clearly higher body extreme after the measured end, remeasure the leg before judging the 0.50 area.
+
+## Fibonacci Body To Body Only | full leg extremes wicks excluded
+Use the full selected displacement leg from body extreme to body extreme and keep only the 0, 0.50, and 1 levels (Handbook v1.0 p.14). Wick-to-wick measurement shifts the midpoint and is not DTR. Other Fibonacci ratios are not part of the model; adding them creates entry levels the method never authorised.
+
+## 0.50 Calculation Bullish Leg | body low high midpoint 100 120
+For a bullish impulse from body low 100 to body high 120, the 0.50 price is 100 plus 120 divided by 2, equal to 110 (Handbook v1.0 p.14). Retracement into the area around 110 is where confirmed or, in active H4 delivery, direct execution is assessed. The level is an area reference, judged with the completed candle behaviour around it.
+
+## 0.50 Calculation Bearish Leg | body high low midpoint reverse
+For a bearish leg, reverse the measurement direction; platform inversion may swap the 0 and 1 labels but the midpoint is unchanged (Handbook v1.0 p.14). A bearish displacement with body high 118 and body low 98 has 0.50 at 108 (Handbook v1.0 p.26). Price closing above 108 then back below it is an overshoot followed by a possible bearish reclaim.
+
+## Retracement To 0.50 Required | wait pullback no chase extension
+Both entry styles require directional displacement and a retracement to the 0.50 area with completed candle information; neither depends on entering mid-candle (Handbook v1.0 p.15). If the market never retraces, do not chase, and write the setup off as a missed retracement (Handbook v1.0 p.16; Guide v3.0 p.80). Entering extended price because the move is running is FOMO, not DTR.
+
+## Touch Of 0.50 Scanner Test | low reaches midpoint mirrored
+The scanner registers a touch when a closed candle after the leg end trades to or through the leg midpoint against the trade direction, mirrored so bearish charts read as buys. Until that touch, the retracement rule waits with not retraced to 0.50, do not chase. A touch starts entry assessment; it does not by itself confirm rejection.
+
+## Overshoot Past 0.50 Not Failure | beyond midpoint reclaim possible
+Overshoot beyond the 0.50 is not automatic failure; a completed close back through the 0.50 in the intended direction can renew execution eligibility (Handbook v1.0 p.16). The bearish example overshoots upward above 0.50 then closes below it, reclaiming the level for a possible short. Judge overshoot by completed closes, not by how far a wick travelled.
+
+## Reclaim Close Renewal | close back through intended direction
+A reclaim is a completed close back through the 0.50 in the intended direction after overshoot, and that closing candle can serve as the confirmation reference. The scanner confirmation search accepts a macro-aligned closing candle at or beyond the midpoint whose own range touched the midpoint or whose prior candle closed on the overshoot side. Reclaim renews eligibility only if the full displacement has not already failed.
+
+## Overshoot Depth Judgment | far beyond origin failure boundary
+Overshoot remains a reclaim candidate only while the impulse itself survives; once price closes through the leg origin, the entire displacement is invalidated and the original setup cannot be reused automatically (Guide v3.0 p.75). Depth beyond 0.50 also widens the likely stop beyond the confirmation candle, which can break Owen's 300 dollar risk cap at minimum size. Both boundaries must be checked before calling a reclaim tradable.
+
+## No Retracement Missed Setup | extended impulse write off
+A strong move can be valid price action without offering favourable execution when it never revisits the midpoint (Guide v3.0 p.72). The correct journal entry is missed retracement, and the correct action is waiting for a fresh setup with new displacement and location. Capturing every move is not the objective; following the process is.
+
+## Retracement Quality Orderly | corrective overlap controlled pullback
+An orderly retracement into 0.50 shows smaller, more overlapping counter-directional candles than the displacement leg, consistent with correction rather than reversal. Aggressive counter candles with large bodies closing through structure warn that the impulse may be failing instead of retracing. Quality here is judgment, since DTR quantifies neither retracement speed nor candle size.
+
+## Confirmed Execution Default | rejection closes next candle entry
+Confirmed execution is the student and desk default: wait for the rejection or supporting candle to close at the 0.50 area, and the next candle is the execution opportunity (Handbook v1.0 p.15). The next candle does not guarantee the same fill price as the confirmation close. Owen places any trade manually; the scanner verdict is analysis, not an order.
+
+## Closed Rejection Candle Bullish | supporting close above midpoint area
+For a long, confirmation is a completed bullish candle closing back in the trade direction at the 0.50 area after retracement or overshoot, with its low having reached the midpoint area or the prior close sitting below the midpoint. The scanner searches backward from the latest closed candle to the touch candle for the most recent such close. An intrabar bullish wick that closes bearish is not confirmation.
+
+## Closed Rejection Candle Bearish | supporting close below midpoint area
+For a short, confirmation is the mirror: a completed bearish candle closing back below the 0.50 area after an upward retracement or overshoot. In the Handbook bearish practice trade, price retraces into the 110 area and a bearish candle closes at 108, with entry assumed on the next candle at 108 (Handbook v1.0 p.22). The stop then sits above the completed rejection high.
+
+## Rejection Quality Judgment | strength unquantified body close location
+Strength of rejection is explicitly unquantified in DTR and learned by comparing examples (Handbook v1.0 p.28). A decisive body closing well back through the 0.50 area grades above a marginal doji close at the level, but both are assessed against displacement, phase, midpoint overlap, and target room. Do not invent a wick-length or body-ratio rule and attribute it to DTR.
+
+## Direct Execution Mechanics | completed touch candle next candle
+Direct execution uses the completed candle that touched the 0.50 area, with entry on the next candle, and is primarily for active H4 delivery with developed judgment (Handbook v1.0 p.15). The scanner only enables it when the user entry style is direct and phase is active; otherwise it waits for confirmation. Label direct entries as direct in any callout because they carry lower conviction grading.
+
+## Direct Versus Confirmed Grading | conviction difference desk mapping
+Desk grading puts confirmed execution at A or A-plus when other elements align, while direct execution caps the setup at B-plus lower conviction. The difference is evidence: confirmation shows a completed rejection close, direct entry acts on touch alone during active delivery. Both still require macro, midpoint, displacement, 0.50 retracement, target, and risk checks.
+
+## Entry Next Candle Rule | signal close fill uncertainty slippage
+Entry is the candle after the completed touch or confirmation candle, never mid-candle on an apparent rejection (Handbook v1.0 p.15). The scanner plan uses the signal candle close as the entry reference and flags the plan as market entry on the next candle. Actual fill can differ through spread and slippage, so risk and halfway levels must be recalculated from the real fill.
+
+## Open Candle Temptation Ban | unfinished close high low change
+An unfinished candle's high, low, and close can all change before the period ends, so it cannot serve as structural break, execution signal, or stop reference (Guide v3.0 pp.15, 76). An apparent bullish rejection can become a bearish close by the end of the M3 candle (Guide v3.0 p.85). The scanner enforces this by evaluating only closed candles and treating the newest candle as still forming.
+
+## Signal Freshness Scanner Rule | stale three closed candles chase guard
+A scanner signal older than 3 closed candles is stale under the freshBars default and the verdict returns to WAIT for a new setup. It also cancels the signal if the stop level already traded, the target already reached, or price ran more than 0.5R past entry, each with a do-not-chase reason. Freshness protects the next-candle entry assumption that the plan prices are built on.
+
+## Developing Versus Ready States | trigger level heartbeat miss
+A callout is only ready if the confirmation candle has just closed and price is still in the 0.50 area; otherwise report developing with the exact trigger level. Hourly desk checks can miss a live M3 trigger, so the developing report must state the displacement origin and end, the 0.50 price, the confirmation close needed, and the pre-marked target. Developing is an honest state, not a failed callout to be upgraded retroactively.
+
+## Entry Checklist Sequence | macro h4 m30 m3 risk order
+Run the checklist in hierarchy order: macro thesis and catalyst read, H4 phase, M30 structure and individual midpoints, opposing target, M3 displacement, body-to-body 0.50, closed touch or rejection, invalidation check, then entry, stop, target, money at risk, and halfway price (Handbook v1.0 p.24). A blank box is a prompt to pause or reassess, not a signal to force a trade. Checking execution before macro inverts the model.
+
+## Stop Beyond Completed Candle | buy below low sell above high
+The initial stop sits beyond the completed touch or rejection candle extreme: below its low for a buy, above its high for a sell (Handbook v1.0 p.17). Exact buffer is not specified by DTR; the scanner default adds 0.05 ATR beyond the confirmation candle wick. Do not rely on the unknown extreme of an open candle, and remember stops may fill at a different price.
+
+## Stop Reference Candle Choice | direct touch confirmed rejection reference
+Direct execution uses the completed touch candle as stop reference; confirmed execution uses the completed confirmation candle or another completed entry-reference candle (Handbook v1.0 p.17). If the intended reference candle is itself the next candle, its final extreme is unavailable until it closes, so use an already-closed reference or wait. Switching reference candles after entry to widen the stop is not permitted management.
+
+## Stop Distance Risk Calculation | distance tick value quantity costs
+Estimated stop loss equals stop distance times monetary value per price unit times quantity, plus estimated costs; verify contract specifications, tick value, lot conventions, and margin with the venue (Handbook v1.0 p.18). The Guide example: entry 100, stop 98, 10 dollars per price unit per contract gives 20 dollars estimated gross loss per contract and 40 dollars for two. Chart distance alone never states money risk.
+
+## Halfway Stop To Entry Rule | breakeven trigger entry target average
+Mark the realistic target and halfway level in advance; once price reaches halfway from entry toward target, move the stop to the entry price (Handbook v1.0 p.19). Halfway trigger equals (entry+target)/2, for longs and shorts alike: a short at 120 targeting 100 triggers at 110 and the breakeven stop goes to 120, not 110. Every Owen desk callout states this breakeven trigger price explicitly.
+
+## Breakeven Net Loss Caveat | fees spread gaps slippage entry stop
+Breakeven in DTR means stop moved to entry price; fees, spread, gaps, and slippage can still produce a net loss (Handbook v1.0 p.19). A theoretical 24 dollar profit with 6 dollars of execution costs becomes 18 dollars net, and a stop at entry can still lose money (Guide v3.0 p.12). Report breakeven outcomes with costs included, not as zero by definition.
+
+## No Cutting For Drawdown Alone | exits invalidation stop target halfway
+Owen's desk rule prohibits cutting a trade for drawdown alone; exits occur on invalidation, stop, target, or the DTR halfway-to-target breakeven move. A brief retracement after entry is handled by the preplanned stop, not by fear-based discretion (Guide v3.0 p.83). Do not move the stop because of fear alone; reassess only on genuine context change.
+
+## Target Selection Minimums Owen | three hundred dollar minimum target
+DTR sets no minimum reward-to-risk, but Owen's desk rule requires a minimum 300 dollar target at the chosen size; if opposing liquidity does not offer it, there is no callout. This minimum is checked against the pre-marked realistic objective, not a hoped-for extension beyond it. Limited room near the objective therefore fails the desk even when DTR elements are otherwise complete.
+
+## Reward To Risk Reporting | r multiple gross costs excluded
+Reward-to-risk expresses potential reward relative to initial gross risk; it is not a prediction or a DTR minimum requirement (Handbook v1.0 p.27). The scanner reports plan RR as target distance divided by risk distance and requires at least 1R to the nearest candidate by app default. Always state whether R figures are gross or net of spread, fees, and slippage.
+
+## Sizing Conviction Versus Cap | founder discretion owen override
+DTR prescribes no fixed risk percentage, position size, or minimum reward-to-risk; the founder sizes by conviction and entry quality, which is discretionary sizing and not a claim high conviction guarantees a win (Handbook v1.0 p.18). Owen's cap overrides that discretion on his desk: risk up to 300 dollars per trade sized to stop distance. Separate strategy quality from capital limits, leverage, and account restrictions before sizing.
+
+## Management Plan Before Entry | stop target halfway predefined
+Define the objective, initial stop, and halfway trigger before entry; preparation reduces guesswork and the plan is not changed out of fear (Handbook v1.0 p.19). Preserve the distinction between strategy compliance and whether an individual trade wins. A trade without all three prices written down is not ready, however strong the confirmation candle.
+
+## Partial And Secondary Targets Scanner | halfway partial others list
+The scanner plan carries entry, stop, target, risk distance, RR, a partial and breakeven level both set at the halfway price, and up to two further liquidity objectives beyond the target. Halfway is the DTR breakeven trigger; treating it also as a partial-profit reference is app display, not a handbook partial-exit rule. Management beyond the marked target requires a new plan, not silent extension.
+
+## Full Displacement Failure Invalidation | entire impulse invalidated fresh needed
+If the entire displacement impulse is invalidated, the original setup is invalid until fresh confirmation forms (Handbook v1.0 p.16). Operationally the scanner invalidates when a closed candle after the leg end closes through the leg origin against the trade direction. The required response is waiting for new displacement, not re-entering the same leg on a later wick.
+
+## Invalidation Versus Reclaim Boundary | origin close reuse banned
+A retracement beyond 0.50 can reclaim, but full impulse failure needs fresh confirmation even if price later returns through the 0.50 (Guide v3.0 p.75). The Guide case closes above the bearish impulse origin, then returns below 0.50, and the original setup still cannot be reused automatically. Reclaim eligibility exists only inside a surviving impulse.
+
+## M30 Close Through Midpoint Candle | location invalidation structure
+An M30 completed close through the originating candle of a midpoint area undermines that location reference; the scanner removes areas whose candle open has been closed through against macro. A wick through the area is not the same event, because DTR breaks require completed closes. After such a close, rebuild location from fresh macro-aligned delivery instead of defending the old midpoint.
+
+## M30 Close Through Structure Against Macro | swing break reassess phase
+A completed M30 close beyond a significant swing against the macro direction is structural evidence that retracement is deepening or the thesis is failing. It does not by itself flip macro, which still needs a changed thesis plus higher-timeframe support, but it cancels ready status until phase, midpoints, and target are reassessed. Lower-timeframe breaks never automatically overturn the larger timeframe or macro thesis (Guide v3.0 p.17).
+
+## Objective Already Reached Invalidation | spent target reassess context
+Reassess if an objective is already reached or the market context changes before entry (Handbook v1.0 p.16). The scanner cancels a signal when a later candle already traded to the nearest target, reporting target already reached. Entering toward spent liquidity violates the realistic-room rule and Owen's minimum target check.
+
+## Stop Level Already Traded | signal dead before entry
+If price trades through the planned stop level after the signal candle but before a fresh entry, the scanner kills the signal with stop level already traded. The completed-candle stop reference has been violated by the market, so the original risk geometry no longer exists. A new setup needs new displacement, retracement, and confirmation.
+
+## Context Change Invalidation | catalyst narrative change mid setup
+A setup built under one macro sentence is invalidated for desk purposes when a catalyst materially changes that sentence, even if M3 geometry still looks intact. Reclassify the news as continuation or change, restate the thesis, and recheck H4 phase before any entry. Geometry without its macro premise is not a DTR setup.
+
+## Missed Retracement Invalidation | no pullback setup expires
+A missed retracement means wait; the setup expires rather than converting into a chase entry at extended prices (Handbook v1.0 p.5). If price later returns, it must form a fresh eligible sequence rather than reviving the expired plan at old prices. Journal it as missed and compare skipped setups with taken ones in review.
+
+## Invalidation After Entry Stop Hit | valid loss process adherence
+A stop hit after all documented requirements were satisfied is a valid loss, graded on process adherence separately from profit and loss (Guide v3.0 p.86). The trade is over at the stop; re-entry requires a completely new eligible setup, not an immediate revenge order. Record rule adherence, fills, and costs in the review log.
+
+## Thesis Invalidation Statement | what would change bias prewritten
+Independent competency requires explaining the active bias, catalysts, and what would invalidate the thesis before trading it (Guide v3.0 p.99). Write the invalidation in macro terms, such as repricing reversing with yields and DXY confirming, plus the structural evidence required. A thesis with no stated invalidation condition cannot be managed when opposing news arrives.
+
+## Session Activity Differences | asia london new york overlap
+Activity varies by time of day and sessions do not behave the same: Asia carries regional currency and equity activity, London is often active in major FX pairs, New York brings US news and market activity affecting USD, gold, and index futures, and the London-New York overlap can increase activity without guaranteeing volatility (Guide v3.0 p.7). Session context informs expected displacement quality and spread, but no session is itself a DTR entry condition. Mark Asian range and previous day high before the US session as references, not signals.
+
+## Session Clock Verification | exchange hours holidays daylight saving
+Exchange hours, holidays, maintenance breaks, and daylight saving changes vary by product, so check the official schedule and the platform session clock (Guide v3.0 p.7). Futures symbols are specific contract months with expiration and rollover; continuous charts combine contracts and may be adjusted, so verify the actual tradable contract, tick value, session, and settlement rules before any order (Guide v3.0 p.11). Scanner candle buckets assume regular M3 spacing and drop partial higher-timeframe buckets.
+
+## Owen Daytime Flat Time | 3:15 pm ct flat no overnight
+Owen's desk flattens daytime positions by about 3:15 PM CT and does not hold positions while sleeping. A DTR setup whose target and halfway management cannot plausibly complete inside the session window is not a callout, however complete its geometry. Session end is a hard management boundary layered over DTR, which sets no clock rules itself.
+
+## Owen Evening Session Rules | no entries after 8:30 flat 9:15
+Evening desk rules allow no new entries after 8:30 PM CT and require flat by about 9:15 PM CT. Evening callouts share the same maximum of 2 callouts per day with the daytime session, not a separate allowance. A confirmation closing after the entry cutoff is recorded as developing or missed, never chased into the flat deadline.
+
+## Owen Max Risk 300 Dollars | per trade cap sized to stop
+Owen's standing rule caps risk at up to 300 dollars per trade, sized to stop distance, overriding DTR discretionary sizing where the method is silent. Compute contracts from stop distance, tick value, and costs so estimated loss at the stop stays within the cap; if minimum size already exceeds it, there is no callout. The cap is a maximum, not a target to spend on marginal grades.
+
+## Owen Contract Size Defaults | es nq gc mini mes mnq mgc micros
+Owen's size defaults are 1 mini contract on ES, NQ, or GC, or 2 to 3 micros on MES, MNQ, or MGC, always subject to the 300 dollar risk cap and 300 dollar minimum target at the chosen size. Do not copy lot or contract counts between spot products and futures, because quotes, sessions, spreads, ticks, and expiration differ (Guide v3.0 p.4). Verify current tick value and contract specifications before sizing.
+
+## Owen Two Callouts Maximum | shared daytime evening daily limit
+Maximum 2 callouts per day, shared across daytime and evening sessions, with a daily halt at an estimated minus 600 dollars. The limit counts callouts issued, so grade discipline matters: marginal setups consume the same budget as A-plus setups. After the second callout, further complete sequences are journaled as skipped, not issued.
+
+## Owen Daily Halt Minus 600 | estimated loss stop trading day
+The desk halts for the day at an estimated minus 600 dollars, which is two full-cap losses at the 300 dollar maximum. The halt overrides any later textbook-perfect setup that day, including evening session sequences. Revenge sizing to recover the halt amount is prohibited by both the cap and the separate-decisions rule.
+
+## Analysis Only Boundary | scanner never places trades manual click
+The Trade Engine is a chart scanner and overlay for analysis only; Owen clicks manually and Muse never places, modifies, or closes trades. Scanner LONG, SHORT, and WAIT verdicts are assessments against required rules, not orders or guarantees. Any live-account action remains Owen's decision under his account rules.
+
+## Leverage And Margin Warning | exposure collateral loss beyond deposit
+Margin is collateral to carry exposure, not a maximum loss; leverage means controlling exposure larger than posted collateral and losses may exceed deposits or expected commitments (Guide v3.0 p.10; Handbook v1.0 p.18). A hypothetical 10,000 dollar exposure on 1,000 dollars collateral moving 2 percent against the position loses 200 dollars gross before costs. Learn with simulation and check account restrictions before real size.
+
+## Costs Spread Slippage Accounting | bid ask fees fills net result
+Gross chart movement is not net profit: spread is the bid-to-ask difference, slippage is expected versus executed price difference, and fees differ by product and provider (Guide v3.0 pp.5, 12). A buy commonly fills at available asks and a sell at available bids, and stop orders do not guarantee execution at the trigger price. Record actual fills to measure real exposure and execution quality.
+
+## Desk Grade A Plus | strong macro overlap structural close confirmed
+Desk A-plus requires strong macro, active or resuming H4, a clean M30 midpoint reaction, M3 displacement with a structural close, the 0.50 area overlapping the M30 midpoint area, and confirmed rejection. Every preferred element is present on top of all required elements. A-plus is a completeness grade, not a promised outcome or win probability.
+
+## Desk Grade A | all required confirmed execution
+Desk A means all required elements are present with confirmed execution: macro alignment, H4 phase assessed, M30 midpoint location, displacement, 0.50 retracement, closed rejection, pre-marked target, and Owen risk and target minimums satisfied. It lacks at least one A-plus preferred element such as structural close, midpoint overlap, or strong macro. A is the standard tradable grade when risk limits allow.
+
+## Desk Grade B Plus | direct execution weaker phase lower conviction
+Desk B-plus is lower conviction: all required elements present, but execution is direct rather than confirmed, or macro or H4 phase is weaker. Direct entry remains restricted to active H4 delivery and must be labelled. B-plus still respects the 300 dollar cap, 300 dollar minimum target, 2-callout limit, and news blackout.
+
+## Desk Grade B | one marginal quality element farthest midpoint
+Desk B is lower conviction with all required elements present but one quality element marginal, for example displacement without structural close and no midpoint overlap, or a farthest-midpoint reaction. Marginal never means missing: a missing required element is not B, it is not ready. B setups consume a callout slot, so they compete honestly against waiting for A quality.
+
+## Missing Element Not Ready | no exceptions half risk banned
+Missing macro alignment, M30 midpoint, displacement, 0.50 retracement, or closed confirmation or touch candle means not ready, with no exceptions and no half-risk workaround. This rule retired the old no-displacement variant and blocks grading creativity that re-labels incomplete sequences as tradable. The output names the exact missing element and trigger level instead.
+
+## Scanner Grade A B C | bonus count distinct desk grades
+The scanner grade is separate from desk A-plus to B grading: a valid scanner verdict grades A with at least 2 bonus rules passing, B with 1 bonus, and C with none. Bonus rules are displacement structural break, active or resuming H4 support, and M3 0.50 overlapping an M30 area. A scanner C can still be a complete required-element setup, while desk grading additionally weighs macro strength, direct versus confirmed style, and Owen limits.
+
+## Scanner Required Rules Pass Count | passed total first open reason
+The scanner evaluates macro, news, H4, M30, displacement, retracement, closed confirmation, and room-to-target rules, counting required passes against the required total. A valid verdict needs at least 30 candles read, a complete plan, and every required rule passing. When invalid, the WAIT reason names the first open required rule and its note, giving the exact next condition to watch.
+
+## Grade Process Not Outcome | adherence review valid loss invalid win
+Grades measure process adherence and setup completeness, not promised outcomes; no backtest or profitability evidence was supplied with DTR (Handbook v1.0 p.28). A good process can lose and an invalid decision can win, so review records rule adherence separately from profit and loss (Guide v3.0 p.86). Never quote a win rate for a grade, because none is established by the source material.
+
+## Conviction Versus Probability | subjective confidence sizing danger
+Conviction is subjective, not measured probability, and greater conviction does not guarantee lower risk because leverage and size magnify losses regardless (Guide v3.0 p.84). Record facts supporting and contradicting the thesis, calculate exposure independently, and compare conviction ratings with outcomes across many trades. Owen's 300 dollar cap exists precisely to bound conviction-based sizing.
+
+## Failure Mode Unclear Macro Forced | conflicting news participation urge
+Forcing a trade under conflicting news with no clear policy repricing is the unclear-macro failure mode; directional clarity is what is missing (Guide v3.0 p.69). The fix is restating the thesis from repricing evidence or staying flat. Scanner output in this state should remain WAIT at the macro or news rule.
+
+## Failure Mode Chasing Extension | fomo running market poor location
+Chasing an extended impulse that never revisited 0.50 is the FOMO failure mode: feeling compelled to participate because price is running is not a setup (Guide v3.0 pp.72, 80). Write missed retracement and wait for another eligible opportunity. A screenshot that later looks profitable does not retroactively validate the chase.
+
+## Failure Mode Revenge Trading | prior loss recovery urge separate decisions
+A prior loss has no authority over the next trade's validity; pause, review the original setup, and evaluate the next trade from macro again (Guide v3.0 p.81). A larger position to win money back is never justified by the loss, and Owen's cap and daily halt bound the damage mechanically. Ask whether the next decision would be identical if the prior outcome were hidden.
+
+## Failure Mode Overtrading Chop | repeated orders unresolved idea flat
+Repeated orders from the same unresolved idea, such as price chopping around a midpoint with no meaningful impulse, is overtrading; no position is a legitimate result (Guide v3.0 p.82). Require a new eligible setup after invalidation and count trades taken without all necessary context. Success for the day is decision quality and process adherence, not trade count.
+
+## Failure Mode Impatience Live Candle | apparent rejection flips close
+Entering on an apparent intrabar rejection is the impatience failure mode, because the final high, low, and close are unknown during the candle (Guide v3.0 p.85). Let the candle close and select a completed stop reference, saving before and after screenshots of the same candle for review. The scanner cannot confirm on the forming candle by design.
+
+## Failure Mode Fear Stop Moving | widening stop emotional exit
+Moving the stop because of fear alone, or cutting for drawdown without invalidation, breaks the preplanned management rule (Guide v3.0 p.83; Owen desk rule). Fear is managed before entry by defining completed-candle stop, realistic target, and halfway trigger. After entry, changes require genuine context change and are journaled as plan deviations.
+
+## Failure Mode Overconfidence Story | compelling narrative wrong size
+A compelling macro story can still be wrong, and strong macro with active H4 can still lose (Guide v3.0 p.84). Overconfidence shows up as oversizing, skipping the priced-in check, or treating preferred elements as guarantees. The antidote is contrary-evidence recording and hard caps, not weaker analysis.
+
+## Failure Mode Outcome Bias Review | invalid win reinforced valid loss punished
+Grading trades only by profit reinforces invalid wins and punishes valid losses (Guide v3.0 p.86). Review must separate setup completeness, rule adherence, fills, and costs from the single outcome, then test performance over many observations. One planned loss and one unplanned chase win prove neither the method nor its failure.
+
+## Overlay Midpoint Areas Display | m30 zones band midpoint half width
+The overlay draws each M30 midpoint area as a band centred on the body midpoint with half-width 0.2 of the originating body under scanner defaults, for up to the last 4 qualifying macro-aligned candles plus any non-duplicate typed areas. Bands are reaction areas to watch, not entry triggers, and exact touch is not required by DTR. Label nearest, middle, and farthest relative to current price so retracement depth is readable at a glance.
+
+## Overlay M3 Leg Display | displacement origin end span candles
+The overlay marks the selected M3 displacement leg from origin body extreme to end body extreme across its candle span, and reports how many closed candles ago it ended and how many candles long it is. A leg that has fully failed by a close through origin is removed from display rather than left as a stale invitation. If no leg passes the app defaults, the display states no meaningful displacement yet.
+
+## Overlay 0.50 Line Display | leg midpoint execution reference
+The overlay draws the 0.50 line at the midpoint of the displacement leg body extremes, the execution reference for retracement, touch, overshoot, and reclaim assessment. Only 0, 0.50, and 1 belong on the measurement; extra Fibonacci levels clutter the decision and are not DTR. When the 0.50 line sits inside an M30 midpoint band, overlap quality is visible immediately.
+
+## Overlay Entry Stop Target Display | plan prices risk rr halfway
+A valid overlay plan shows direction, entry reference at the signal candle close for next-candle entry, stop beyond the completed confirmation or touch candle plus the 0.05 ATR app buffer, nearest realistic target, risk distance, RR, halfway breakeven trigger, and up to two further objectives. Prices must be recalculated from the actual fill if it differs. No plan is drawn when required rules fail, because drawing entry lines for incomplete setups invites forcing.
+
+## Overlay WAIT Verdict Meaning | wait long short verdict states
+Scanner verdicts are LONG or SHORT only when every required rule passes with a complete plan and at least 30 candles read; otherwise the verdict is WAIT. WAIT is an active instruction naming the first open required rule, not a bearish or bullish lean. Grade is shown only for valid verdicts, as scanner A, B, or C by bonus count.
+
+## WAIT Reason Set Macro First | direction unset prompt
+If no macro direction is set for the instrument, the WAIT reason instructs setting macro direction before scanning again, and the macro rule note reads set your macro direction first. Every downstream test is mirrored to macro direction, so scanning without it would produce directionless pattern matching. Strength and set-age are displayed once macro exists, for example bullish, strong, set 2h ago.
+
+## WAIT Reason Wrong Timeframe | m3 chart only scan instruction
+DTR execution scanning needs the M3 chart; on any other timeframe the verdict waits with instruction to set the timeframe to M3 and scan it, because M30 areas and phase are built from the one M3 chart. Rules that depend on the chart report scan your M3 chart rather than failing the setup. One chart is enough by design, but it must be the execution chart.
+
+## WAIT Reason Too Few Candles | zoom out thirty candles sixty
+Fewer than 30 candles read produces a WAIT asking to zoom out to at least 30, and fewer than 5 whole M30 candles asks for about 3 hours of M3 candles, 60-plus with 120 better. These are data sufficiency gates for building M30 midpoints and phase, not market judgments. Do not interpret a data WAIT as a failed setup.
+
+## WAIT Reason News Unmarked | mark supports opposes nothing today
+Unmarked daily news leaves the news rule waiting with a prompt to mark supports, opposes, or nothing, and only a same-New-York-day mark counts. The scanner cannot read catalysts from candles, so the user's continuation-versus-change classification is a required input. Weak bias with opposing news is the one news combination that fails outright.
+
+## WAIT Reason Phase Unassessed | pick phase show three hours
+When phase can neither be picked nor estimated, the H4 rule waits and the reason directs showing about 3 hours of candles or picking the phase manually. The phase line in the verdict header shows H4 active delivery, retracement, potential resumption, or not assessed, with estimated or user source labelled. Direct entry eligibility cannot be judged until phase is known.
+
+## WAIT Reason No Midpoint Area | no meaningful aligned candle wait
+If enough M30 candles exist but none qualifies as meaningful and macro-aligned, the M30 rule waits with no meaningful macro-aligned M30 candle on this chart, wait. The correct response is waiting for decisive aligned delivery to create a reference, not lowering body standards until any candle qualifies. Typed areas from a careful manual read can supplement within their 24-hour, same-direction validity.
+
+## WAIT Reason Midpoint Not Reached | price has not reached areas
+When midpoint areas exist but the recent price span has not intersected any, the WAIT reason states price has not reached any of the found M30 midpoint areas. This is the patient state: location is mapped, arrival and execution are pending. Chasing price away from the mapped areas abandons the location premise.
+
+## WAIT Reason No Displacement | meaningful impulse missing fail
+With macro and M3 chart present but no leg passing app defaults, displacement reports no meaningful displacement yet and retracement waits for displacement. Chop, weak drift at a midpoint, and sweep-reclaim without impulse all land here. The next condition is a strong directional leg toward opposing liquidity, not a smaller entry.
+
+## WAIT Reason Not Retraced | do not chase 0.50 pending
+A valid leg without a touch of its midpoint leaves retracement waiting with not retraced to 0.50, do not chase. Extension beyond the leg end may require remeasuring the leg, but never converts into a market chase entry. The 0.50 price is the exact trigger level to report in a developing update.
+
+## WAIT Reason Awaiting Closed Rejection | candle close back direction
+After a 0.50 touch without confirmation, the close rule waits for a candle to close back in the trade direction, unless direct style in active H4 delivery already signalled on the completed touch candle. Intrabar rejection appearance does not clear this WAIT. The confirmation close also fixes the stop reference candle.
+
+## WAIT Reason No Room To Target | realistic objective too close 1r
+A confirmed signal with no liquidity candidate at least 1R beyond entry under scanner defaults fails the room rule with no realistic room to a target. On Owen's desk the parallel check is the 300 dollar minimum target at chosen size. Confirmation quality cannot manufacture room that opposing liquidity does not offer.
+
+## WAIT Reason Stale Or Ran Signal | old signal price ran chase guard
+Signals at least 3 closed candles old, or with price already run more than 0.5R past entry, are cancelled as stale or ran, with instruction to wait for a new setup and not chase. Stop-already-traded and target-already-reached cancellations report those exact states. Freshness rules protect the next-candle entry and halfway calculations from describing a trade that no longer exists.
+
+## Overlay Rule List Display | pass wait fail required bonus names
+The overlay rule list shows each rule name with pass, wait, or fail status and an explanatory note, separating required rules from bonus rules. Required passes are counted against the required total, and the first non-passing required rule becomes the WAIT reason. Bonus failures are labelled allowed where DTR permits them, such as no structural break or midpoints not overlapping.
+
+## Overlay Phase And Macro Tags | header context direction strength age
+The verdict header carries the macro tag such as bullish macro, the H4 phase with source, candle count read, and rule pass count, so context is visible before plan prices. Macro age and phase age are shown in minutes or hours to expose stale inputs. A plan read without its macro and phase tags is incomplete information.
+
+## Scanner Mirroring Bearish Charts | sign flip buy logic short symmetry
+The scanner mirrors bearish charts by negating prices so every test reads as a buy, then converts plan prices back to real values for shorts. This enforces the one-model-both-directions symmetry of DTR in code: midpoint, displacement, 0.50, confirmation, stop, and target logic are identical mirrored. Any asymmetry in output between long and short mirrors is a bug, not a method feature.
+
+## Scanner Closed Candle Enforcement | forming candle excluded atr reference
+Evaluation slices off the newest forming candle and tests only closed candles for M30 construction, displacement, touch, confirmation, and invalidation. ATR reference is taken from the last closed candle for leg and stop-buffer calculations. The forming candle price is used only as current price display, never as signal evidence.
+
+## Scanner Context Expiry Windows | macro news h4 m30 freshness
+Saved context expires by type: news counts only on its New York day, a picked H4 phase for 12 hours in the same macro direction, and typed M30 areas for 24 hours in the same direction. Macro direction and strength persist until changed but display their set age. Expiry prevents stale context from silently validating a new session's scan.
+
+## Scanner TUNE Defaults Disclaimer | invented numbers judgment operationalised
+The handbook leaves meaningful candle size, area width, and stop buffer to judgment; the scanner TUNE numbers are the app's defaults for those and the only invented values. They are m30Body 1.2, m30Solid 0.6, areaHalf 0.2, legAtr 3, legEff 0.6, legBars 25, stopAtr 0.05, minTargetR 1, freshBars 3, m30Min 5, and phaseHours 4. Explanations must attribute these to the app, never to DTR.
+
+## Checklist Macro H4 Block | thesis catalyst phase standard direction
+Checklist block one: active macro thesis in one sentence, daily news classified as supports, weakens, or challenges, H4 phase identified, and standard trade following macro (Handbook v1.0 p.24). Any blank here stops the sequence before levels are marked. Counter-macro exceptions are advanced and never called on Owen's desk.
+
+## Checklist M30 Block | structure midpoints target marked
+Checklist block two: market structure and relevant closed candles marked, individual macro-aligned body midpoints identified, and realistic opposing liquidity target marked (Handbook v1.0 p.24). Nearest, middle, and farthest areas are separate references. A target chosen after entry fails this block retroactively.
+
+## Checklist M3 Block | displacement fib closed candle no chase
+Checklist block three: meaningful directional displacement visible, Fibonacci measured body to body with 0.50 identified, touch, rejection, or reclaim candle closed, and no full displacement invalidation or chasing (Handbook v1.0 p.24). Direct style additionally requires active H4 delivery. An open candle cannot tick the closed-candle box.
+
+## Checklist Risk Block | entry stop target money halfway
+Checklist block four: entry, completed-candle stop, and target known, estimated money at risk, costs, and account constraints checked, and halfway-to-target price calculated (Handbook v1.0 p.24). Owen additions are the 300 dollar risk cap, 300 dollar minimum target, callout count, daily halt state, news blackout, and session flat times. All must pass before a ready verdict.
+
+## Journal Review Log Fields | date thesis phase levels outcome adherence
+The review log records date, instrument, macro thesis, H4 phase, M30 levels, M3 impulse, entry style, entry, stop, target, size, costs, outcome, and rule adherence (Handbook v1.0 p.28). Skipped and missed setups belong in the journal alongside taken trades to reveal decision boundaries and reduce hindsight bias (Guide v3.0 p.98). Review separates compliance from profit on every entry.
+
+## Replay Drill Procedure | hide future reveal one candle decision first
+Hide future candles, record macro hypothesis, H4 state, M30 levels, M3 displacement, and planned entry, stop, target, and halfway trigger, then reveal one candle at a time and record the decision before the outcome (Handbook v1.0 p.26). Compare wins, losses, and skipped setups under the same sequence. Labelling a setup valid only after seeing the target reached requires restarting with the future hidden.
+
+## Validation Evidence Standard | regimes expectancy drawdown no supplied backtest
+Validation means evaluating replay and forward simulation across market regimes, recording losses, skipped setups, net expectancy, costs, drawdown, and consistency (Handbook v1.0 p.28). No backtest or profitability evidence was supplied with DTR, and practice is not evidence of future returns. Knowledge checks measure understanding; historical and forward testing remain separate.
+
+## Independent Competency Test | explain complete idea no mentor signal
+A student must explain a complete trade idea without relying on a mentor signal: label OHLC, trend, liquidity, and EMA context, explain bias, catalysts, and thesis invalidation, identify H4 state, M30 references, M3 displacement, and closed-candle entry, and state stop, target, size exposure, halfway trigger, and no-trade cases (Guide v3.0 p.99). Passing measures understanding, not profitability. The scanner supports this by naming the exact open rule instead of issuing unexplained signals.
+
+## Building Conviction Without Inventing Rules | observe compare classify examples
+Pattern recognition develops by observing body size, wick behaviour, momentum, H4 phase, and available room, comparing similar setups side by side, and classifying mandatory requirements versus preferences and discretionary judgment (Guide v3.0 p.97). Two aligned setups differing in structural-break quality are recorded without pretending the break is compulsory. A visual clue becomes teachable only when examples and counterexamples show whether it improves decisions.
+
+## Glossary Core Terms | bias catalyst retracement displacement reaction
+Macro bias is the fundamental directional thesis from policy, expectations, and economic information; a catalyst is new information that may strengthen, weaken, or challenge it; retracement is a temporary move against an existing impulse; displacement is a strong directional impulse toward an opposing reference; a reaction area is the flexible area around a selected candle body midpoint (Handbook v1.0 p.27). Rejection is price responding away from a level, reclaim is closing back through it in the intended direction, and liquidity is visible objectives where orders may cluster.
+
+## Real Chart Bearish Gold Location | xauusd sell only midpoint rectangle
+The founder XAUUSD screenshot confirms bearish macro as the reason only sells were considered, with one pronounced bearish M30 candle standing out and a rectangle centred on its body midpoint (Handbook v1.0 p.20). Bullish candles were not selected as buy entries because macro favoured sells. The chart is a preparation example, not evidence of a filled order or profitable trade, and its moving averages are not required.
+
+## Real Chart Bearish Gold Execution | impulse measured retracement midpoint reaction
+The paired XAUUSD M3 screenshot shows strong selling forming the impulse, the 50.0 line near the M30 reaction area, price retracing upward, then a bearish reaction developing (Handbook v1.0 p.21). Experienced execution may use the completed touch candle during active H4 delivery, while a developing student waits for rejection confirmation. The screenshot establishes neither exact fills nor actual results.
+
+## Scenario Long Active Delivery Confirmed | bullish macro nearest midpoint rejection
+Sequence: bullish macro from dovish repricing with DXY softening, H4 active delivery, price retraces to the nearest bullish M30 midpoint, M3 displacement up with structural close, pullback to the 0.50 area overlapping the midpoint, bullish rejection candle closes, entry next candle toward pre-marked BSL above equal highs. Stop below the rejection low, halfway trigger stated, size within the 300 dollar cap and target at least 300 dollars. This is the A-plus template when macro is strong.
+
+## Scenario Long Active Delivery Direct | bullish touch candle labelled b plus
+Sequence: bullish macro, H4 active delivery, nearest midpoint reached, clean M3 displacement, retracement touches 0.50 and the touch candle completes without a separate rejection close. Direct entry next candle is permitted only because H4 is actively delivering, is labelled direct, and grades B-plus lower conviction. Stop beyond the completed touch candle low; if phase were resumption or retracement, the same touch would be WAIT for confirmation.
+
+## Scenario Long Resumption Confirmed | retracement ends engulfing h4 support
+Sequence: bullish macro, H4 retraces down to the middle M30 midpoint, a strong bullish engulfing H4 candle marks potential resumption, then M3 displacement up forms and retraces to its 0.50. Confirmed entry requires the bullish rejection close; direct entry is not used because delivery is potential, not active. Target is the nearest realistic BSL, with halfway breakeven precomputed.
+
+## Scenario Long Retracement Phase Wait | bullish macro h4 falling no entry
+Sequence: bullish macro intact, but H4 is actively retracing against it and M3 bounces are counter-phase noise inside the pullback. Mark nearest, middle, and farthest bullish midpoints and the BSL target, then wait for resumption evidence plus macro-aligned displacement. Buying the first M3 uptick inside H4 retracement is not a DTR long.
+
+## Scenario Long Overshoot Reclaim | below 0.50 close back above entry
+Sequence: bullish displacement retraces through the 0.50 area without confirming, overshooting toward origin but not closing through it, then a completed bullish candle closes back above 0.50. Eligibility renews as a reclaim, with stop below that completed reclaim candle low and target room rechecked because entry is later. If a close through origin occurred first, the leg is dead and fresh displacement is required.
+
+## Scenario Long Farthest Midpoint Reaction | deep pullback marginal grade b
+Sequence: bullish macro survives a deep H4 retracement to the farthest marked midpoint, M3 displacement up finally forms, 0.50 retracement confirms with a closed rejection. All required elements exist, but farthest-midpoint depth is a marginal quality element, so desk grade is B and it must still clear risk cap, minimum target, and callout budget. Deeper completed closes through the originating candles would stale the location map instead.
+
+## Scenario Long No Structural Break | displacement sufficient bonus missing
+Sequence: bullish macro, active or resuming H4, midpoint reaction, strong M3 displacement with large bodies and little overlap but no completed close beyond prior M3 structure, then 0.50 retracement and confirmed rejection. The trade can grade A on required completeness, losing only the structural-break bonus; it is not A-plus. Rejecting it solely for the missing break invents a compulsory rule DTR does not have.
+
+## Scenario Long Midpoint Non-Overlap | 0.50 away from m30 area allowed
+Sequence: bullish M3 displacement forms away from the marked M30 area so its 0.50 line does not sit inside any midpoint band, then retraces and confirms. Non-overlap is allowed and merely removes a quality bonus, provided macro, location reaction, displacement, and target room are genuinely present. Combined with no structural break, the marginal elements push desk grading toward B.
+
+## Scenario Long Target Too Close Skip | confirmation under bsl limited room
+Sequence: bullish sequence confirms late just below equal highs, leaving opposing liquidity too close to offer Owen's 300 dollar minimum target at allowed size or the scanner 1R room default. Output is WAIT or skipped despite perfect confirmation geometry. Aiming through the highs at a farther objective without realistic room through the first obstacle is not target selection.
+
+## Scenario Long News Opposition Retracement | strong bias opposing print wait resumption
+Sequence: strong bullish macro meets an opposing data surprise inside the news blackout, price retraces toward the middle midpoint while yields and DXY are checked for actual narrative change. No entry inside plus-or-minus 2 minutes of the red-folder release and no flip on the single print. Trade only a later macro-aligned resumption sequence if the thesis sentence survives reassessment.
+
+## Scenario Long Weak Bias Opposition Abort | fragile thesis opposing catalyst reassess
+Sequence: weak bullish bias, opposing catalyst, H4 rolling into retracement, and M3 long geometry appearing at a midpoint. The scanner news rule fails this combination and the desk reassesses whether the bias is weakening or reversing before any callout. Geometry under a dying thesis is a WAIT, not a discounted long.
+
+## Scenario Long Displacement Failure Reset | close through origin fresh leg required
+Sequence: bullish displacement retraces past 0.50 and a completed M3 candle closes through the leg origin, fully invalidating the impulse. The original midpoint, 0.50 line, and target plan are discarded even if price later bounces back above the old 0.50. A new long needs fresh macro-aligned delivery, a valid midpoint reaction, and new displacement.
+
+## Scenario Long Missed Retracement Chase Refused | extension no pullback journal missed
+Sequence: bullish displacement extends toward BSL without revisiting its 0.50 area while H4 delivers actively. No chase entry is taken at extension, the setup is journaled as missed retracement, and attention moves to the next midpoint and fresh displacement cycle. Active delivery never waives the retracement requirement.
+
+## Scenario Long Chop At Midpoint Wait | overlapping m3 no impulse location only
+Sequence: price sits inside the nearest bullish midpoint band but M3 candles overlap with small bodies and no directional progress. Location is satisfied and execution is absent, so verdict is WAIT for meaningful displacement. Entering because the band was reached repeats the arrival-is-not-entry error.
+
+## Scenario Short Active Delivery Confirmed | bearish macro nearest midpoint rejection
+Sequence: bearish macro from hawkish repricing with yields and DXY firm, H4 active bearish delivery, price retraces up to the nearest bearish M30 midpoint, M3 displacement down with structural close, pullback to the 0.50 area overlapping the midpoint, bearish rejection candle closes, entry next candle toward pre-marked SSL below equal lows. Stop above the rejection high, halfway trigger stated, Owen cap and minimum target checked. This is the bearish A-plus template when macro is strong.
+
+## Scenario Short Active Delivery Direct | bearish touch candle labelled b plus
+Sequence: bearish macro, H4 actively delivering down, nearest midpoint reached, clean downside displacement, upward retracement touches 0.50 and the touch candle completes. Direct short next candle is allowed only in active delivery, labelled direct, graded B-plus, with stop above the completed touch candle high. In resumption or retracement phase the identical touch waits for a bearish rejection close.
+
+## Scenario Short Resumption Confirmed | upward retracement ends bearish engulfing
+Sequence: bearish macro, H4 retraces up to the middle bearish midpoint, a strong bearish engulfing H4 candle signals potential resumption, then M3 displacement down retraces to its 0.50 and a bearish candle closes back below it. Confirmed short entry follows next candle toward SSL, with stop above the rejection high. Direct entry is withheld because resumption is potential, not active delivery.
+
+## Scenario Short Retracement Phase Wait | bearish macro h4 rising no short yet
+Sequence: bearish macro intact while H4 retraces upward and M3 dips are minor counter-phase moves. Mark bearish midpoints above and SSL below, then wait for resumption plus downside displacement and 0.50 confirmation. Shorting into the upward retracement without displacement is anticipating, not executing DTR.
+
+## Scenario Short Overshoot Reclaim | above 0.50 close back below entry
+Sequence: bearish displacement retraces up through 0.50, overshooting toward origin without closing through it, then a completed bearish candle closes back below 0.50 as in the Handbook overshoot example. Eligibility renews, stop goes above the reclaim candle high, and target room is rechecked from the later entry. A prior close through origin would have killed the leg permanently.
+
+## Scenario Short Farthest Midpoint Reaction | deep upward pullback grade b
+Sequence: bearish macro survives a deep upward H4 retracement to the farthest bearish midpoint before downside M3 displacement, 0.50 retracement, and closed bearish rejection complete the sequence. Required elements pass but depth is marginal, grading B on the desk. Completed M30 closes through the originating bearish candles would instead stale the location.
+
+## Scenario Short Counter-Macro Bounce Refused | bullish m3 bearish macro no buy
+Sequence: bearish macro, H4 retracing up, bullish M3 displacement with a clean 0.50 long confirmation at a bullish midpoint. The desk never calls this counter-macro long, and the scanner mirrored to bearish macro will not produce it as a verdict. The bounce is information about retracement depth and future short location, nothing more.
+
+## Scenario Short Displacement Failure Reset | close above origin fresh leg required
+Sequence: bearish displacement retraces up and a completed candle closes above the leg origin, fully invalidating the impulse even though price later falls back below the old 0.50. The original setup cannot be reused automatically. A new short requires fresh bearish delivery, midpoint reaction, and new displacement with its own 0.50.
+
+## Scenario Short Target Spent Skip | ssl already reached reassess
+Sequence: bearish confirmation forms only after price already traded to the pre-marked SSL objective during the retracement chaos. The objective is spent, room fails, and the scanner cancels with target already reached. Entering toward taken liquidity violates realistic target selection and Owen's minimum target rule.
+
+## Scenario Short News Support Continuation | hawkish surprise delivery assessed
+Sequence: strong bearish macro for gold receives a hawkish surprise, yields and DXY confirm repricing, and H4 delivers down after the blackout window. Continuation is plausible, but entry still waits for midpoint location, displacement, 0.50 retracement, and closed confirmation outside plus-or-minus 2 minutes of the release. Supporting news accelerates assessment, never skips execution steps.
+
+## Scenario Gold Bearish Worked Numbers | midpoint 110 entry 108 stop 112 target 94
+Handbook synthetic bearish trade: bearish gold macro, active H4 delivery, meaningful M30 sell candle open 120 close 100 for midpoint 110, M3 impulse 120 to 100, retracement into the 110 area, bearish close at 108, assumed next-candle entry 108, stop 112 above the rejection high 111.5, target 94, halfway 101 (Handbook v1.0 p.22). Gross risk is 4 price units against 14 potential reward, or 3.5R before costs, with size decided independently. The path is synthetic and the real trade could stop out, never fill, or fail before halfway.
+
+## Scenario Gold Bullish Worked Numbers | midpoint 110 entry 112 stop 108 target 126
+Handbook synthetic bullish mirror: bullish macro, active H4 delivery, M30 buy candle open 100 close 120 for midpoint 110, M3 impulse 100 to 120, retracement into the 110 area, supporting bullish close at 112, assumed entry 112, stop 108 below the rejection low 108.5, target 126, halfway 119 (Handbook v1.0 p.23). Gross risk 4 units, potential reward 14, 3.5R before costs. Same model mirrored; the example shows a possible outcome, not a prediction.
+
+## Scenario Sizing Worked Numbers | entry 100 stop 98 target 106 contracts
+Guide sizing example: entry 100, stop 98, at 10 dollars per price unit per contract gives 20 dollars estimated gross loss per contract, 40 dollars for two contracts, and target 106 gives 60 dollars potential gross reward per contract for reward-to-risk 3 before costs (Handbook v1.0 p.18). Under Owen rules the contract count is then capped so total estimated risk stays at or below 300 dollars and target value reaches at least 300 dollars. Tick value and contract specifications must be verified for the actual instrument.
+
+## Scenario Halfway Worked Numbers | buy 100 target 120 trigger 110 short mirror
+Hypothetical buy entry 100 with target 120 has halfway trigger 110, where the stop moves to entry 100; a short at 120 targeting 100 also triggers at 110 with breakeven stop at 120 (Handbook v1.0 p.19). The trigger price and the new stop price are different numbers and must both be stated. Fees and slippage can still make the breakeven exit a small net loss.
+
+## Scenario Midpoint Exercise Numbers | bearish bodies 117 110 103 independent
+Three significant bearish M30 bodies, 120 to 114, 114 to 106, and 106 to 100, produce midpoints 117, 110, and 103, each an independent reaction reference (Handbook v1.0 p.26). Price reacting at 117 does not consume the 110 or 103 areas if it later retraces deeper. Merging them into one average level would destroy the nearest-middle-farthest structure.
+
+## Scenario Reclaim Exercise Numbers | bearish leg 118 98 midpoint 108
+A bearish displacement with body high 118 and body low 98 has 0.50 at 108; price closing above 108 then back below it shows overshoot followed by possible bearish reclaim (Handbook v1.0 p.26). If the impulse was fully invalidated by a close through origin, fresh confirmation is needed instead. The exercise separates reclaim observation from automatic entry.
+
+## Scenario Risk Exercise Numbers | buy 100 stop 96 target 112 halfway 106
+A buy filling at 100 with stop 96 and target 112 carries 4 price units of gross risk and a breakeven trigger at 106, where the stop moves to entry subject to actual fills (Handbook v1.0 p.26). Money risk still depends on tick value, quantity, and costs. Owen sizing would cap the position so those 4 units cost no more than 300 dollars.
+
+## Candle Body Wick Anatomy | ohlc bullish bearish close open
+Every completed candle has open, high, low, and close; body is the absolute open-to-close distance, wicks run from body to extremes, bullish means close above open, and bearish means close below open (Guide v3.0 p.13). Direction is determined by open and close, not platform colour. DTR midpoints and displacement legs use bodies, while stops reference completed candle extremes including wicks.
+
+## Candle Shape Clues Limits | doji engulfing long wick context
+A large directional body with small wicks shows strong net movement, a small body or doji may reflect indecision, long wicks may indicate rejection depending on context, and an engulfing body covering the prior opposing body can signal momentum change without guaranteeing it (Guide v3.0 p.14). Shape is a clue about what happened in the period, not proof of what happens next. DTR embeds shape reading inside macro, phase, location, and displacement rather than trading shapes alone.
+
+## Order Types Execution Basics | market limit stop take profit fills
+A market order attempts immediate fill at available prices, a limit order executes only at the specified price or better if available, a stop loss is a protective exit triggered at a stop price that can slip, and take profit is a planned exit at an objective (Guide v3.0 p.5). Quoted price is not always fill price, with spread between bid and ask. Before clicking, check side, quantity, entry, stop, target, and estimated costs; Owen performs any live click himself.
+
+## Instrument Product Differences | forex futures xauusd gc contract specs
+DTR focuses on forex and futures: spot gold XAUUSD is quoted in dollars per troy ounce with platform-dependent contract structures, while GC and MGC are exchange-traded gold futures with different contract sizes, terms, and expirations (Guide v3.0 p.4). Direction analysis may transfer, but lot size, tick value, session, spread, and rollover do not copy across products. Confirm current specifications before sizing any scanner plan.
+
+## Tick Point Pip Units | minimum increment value per contract
+A tick is the minimum permitted price increment for an exchange contract and tick value is money gained or lost per tick per contract, while pip is an FX convention and point usage varies by platform (Guide v3.0 p.9). In a hypothetical future with 0.25 tick size, a 1-point move is 4 ticks, and 10 points is not automatically 10 dollars of profit or loss. Scanner price distances must be converted through the real contract specification.
+
+## Volatility Is Not Direction | range speed spread slippage
+Volatility describes how much or quickly prices fluctuate, not which direction they will move; high volatility can widen spreads and slippage, low volatility can leave price range-bound (Guide v3.0 p.8). Compare candle range like-for-like across timeframes. A volatile counter-macro spike is still counter-macro, and a quiet aligned displacement can still qualify if bodies and progress are clear.
+
+## Participants And Candle Limits | central banks institutions market makers retail
+Central banks adjust policy and communications, institutions transact for investment, hedging, client flow, or speculation, market makers quote prices and manage inventory, and retail traders trade smaller size through brokers or exchanges (Guide v3.0 p.6). A candle records price behaviour, not the identity or motivation of each participant; an exporter selling currency may be hedging, not predicting reversal. Do not narrate order-flow intent from candles alone.
+
+## Compression Expansion Reading | narrowing overlap renewed delivery
+Compression is narrowing or overlapping movement and expansion is renewed larger directional movement; the expansion may be meaningful only if location and context agree (Guide v3.0 p.28). Compression does not predict the breakout side. In DTR terms, expansion must still be macro-aligned displacement toward opposing liquidity with a 0.50 retracement before execution.
+
+## Retired Gates From Old Hierarchy | premium discount order block m15 choch sweep
+Under the DTR desk protocol, premium and discount, order-block validity criteria, M15 change of character, and a required sweep are no longer gates; M30 candle body midpoints replace supply-and-demand zones as the location reference. EMA 50 and 200 are optional context only, never a gate, trigger, or substitute for macro, H4, M30, and M3. Reintroducing retired gates silently changes the strategy being graded.
+
+## Desk Timeframes Read | h4 phase m30 location m3 execution context
+Desk timeframes are H4 for phase, M30 for location, and M3 for execution; 1H and M15 reads are context only. A beautiful M15 pattern cannot promote an incomplete DTR sequence to ready. The scanner enforces the same hierarchy by building M30 and phase estimates from the single M3 chart.
+
+## Heartbeat Developing Report Contents | trigger level origin end target grade
+Because periodic desk checks can miss a live M3 trigger, a developing report states macro sentence, H4 phase, nearest relevant midpoint area, displacement origin and end, exact 0.50 price, confirmation close required, pre-marked target, stop reference rule, halfway trigger formula, and provisional grade. Ready is claimed only when confirmation just closed and price remains in the 0.50 area. This lets Owen act between checks without the report pretending stale geometry is live.
+
+## Alpha Desk Manual Execution Boundary | leader copier read only chart module
+On Owen's Alpha Futures desk, Muse is read-only on the chart module and never places, modifies, or closes trades; Owen places manually on the leader account and the platform copier mirrors the follower. DTR callouts therefore carry entry, stop, target, and breakeven trigger prices for manual execution. Automation of order placement is outside both DTR and Owen's account rules.
+
+## No Overnight Hold Boundary | flat before sleep session end management
+Owen will not hold a position while he sleeps, so daytime flat about 3:15 PM CT and evening flat about 9:15 PM CT bound every plan. A setup needing overnight development to reach target or halfway is not a desk callout. DTR itself is session-agnostic; the flat rules are Owen account constraints layered on top.
+
+## News Blackout Versus Catalyst Read | timed ban information classification separate
+The plus-or-minus 2 minute red-folder blackout governs entry timing, while continuation-versus-change classification governs whether the macro thesis survives the release; both checks run independently. A supportive catalyst still cannot be traded inside the blackout, and an opposing catalyst outside it still requires thesis reassessment. Conflating the two either trades the spike or ignores the narrative change.
+
+## Session Displacement Quality Expectation | overlap activity spread thin hours
+London-New York overlap can increase activity but does not guarantee volatility, and thin hours can produce wide spreads and unreliable displacement bodies (Guide v3.0 p.7). Judge displacement by closed body progress and overlap in whatever session it prints, with extra scepticism when spreads are wide. Session timing adjusts expectations and Owen flat deadlines, never the required element list.
+
+## Prior Day Levels In Target Map | previous high low week session references
+Previous day and week highs and lows, plus Asia, London, and New York session extremes, belong in the pre-entry liquidity map alongside swings, equal levels, and opposing midpoints (Guide v3.0 p.19). Coincidence of a prior-day level with equal highs strengthens it as a realistic objective or obstacle. A level already taken before entry offers no remaining room.
+
+## Grading Example Direct Caps Grade | active delivery touch b plus ceiling
+A strong-macro, active-H4, overlapping-midpoint sequence entered directly on the completed touch candle grades B-plus on the desk, not A-plus, because confirmed rejection evidence is absent. The same sequence waiting one more candle for a closed rejection could grade A or A-plus. Entry style is therefore a grading input, not merely a preference.
+
+## Grading Example Farthest Plus No Break | marginal elements stack toward b
+A farthest-midpoint reaction with displacement lacking a structural close and no 0.50 overlap stacks marginal quality elements and belongs at desk B if all required elements and Owen limits pass. Any one marginal element alone might hold B-plus or A depending on style and phase, but stacking removes conviction. It still consumes one of only 2 daily callouts, so passing it for a later A setup is often correct.
+
+## Grading Example Scanner C Desk A | bonus absent required complete distinction
+A sequence with all required elements and confirmed execution but no structural break, retracing H4 phase bonus absent, and no midpoint overlap can scan as grade C by bonus count while desk grading weighs macro strength and completeness separately. The two grade systems answer different questions and must be labelled by source when reported. Neither grade is a win probability.
+
+## Failure Mode Averaged Midpoint Zone | merging candles destroys references
+Averaging several M30 candles into one zone destroys the nearest, middle, and farthest independent references DTR requires marking individually (Handbook v1.0 p.11). The averaged level may sit where no candle body midpoint exists, producing reactions judged against a fictional area. Overlay bands must remain one per qualifying candle.
+
+## Failure Mode Wick Midpoint Measurement | high low fib body extremes only
+Measuring displacement wick-to-wick, or an M30 midpoint from high and low, shifts every downstream level: reaction area, 0.50 line, touch detection, and reclaim judgment. DTR measurements are body-to-body for the leg and open-plus-close over two for the candle, wicks excluded in both. Stops are the exception, referencing completed candle extremes beyond the wick.
+
+## Failure Mode Extra Fibonacci Levels | 0.382 0.618 not dtr authorised
+Adding 0.382, 0.618, or other Fibonacci ratios creates entry levels DTR never authorised; the model keeps only 0, 0.50, and 1 (Handbook v1.0 p.14). A reaction at an extra ratio without the 0.50 sequence is a different strategy's trade. Overlay display should show the single 0.50 execution line to prevent ratio shopping.
+
+## Failure Mode Target Invented Multiple | arbitrary r target liquidity objective required
+Setting target as an arbitrary multiple of risk instead of pre-marked opposing liquidity violates target selection; the objective must be a plausible swing, equal level, opposing midpoint or structure, or session level (Handbook v1.0 p.12). Reward-to-risk is reported after the liquidity target is chosen, not used to invent it. Halfway breakeven anchored to a fictional target manages a fictional trade.
+
+## Failure Mode Stop Inside Noise | buffer unspecified completed extreme minimum
+Placing the stop inside the confirmation candle range, rather than beyond its completed extreme, contradicts the stop rule even though exact buffer is unspecified (Handbook v1.0 p.17). The scanner adds only 0.05 ATR beyond the wick by app default, so stop distance remains dominated by the reference candle size. If that honest stop breaks the 300 dollar cap at minimum size, skip the trade instead of tightening the stop into noise.
+
+## Failure Mode Breakeven Trigger Confusion | halfway price versus entry stop price
+Moving the stop to the halfway price instead of to entry is a management error: halfway is the trigger, entry is the new stop, as the short-at-120-targeting-100 example shows with trigger 110 and stop 120 (Handbook v1.0 p.19). Callouts state both prices separately. The scanner plan likewise carries halfway as partial and breakeven trigger level, distinct from entry.
+
+## Failure Mode Macro Sentence Drift | thesis quietly edited after entry
+Quietly editing the macro sentence after entry to justify holding through opposing repricing destroys thesis invalidation discipline. The prewritten thesis and its invalidation condition govern; a materially changed narrative triggers reassessment and the planned exit rules, not a rewritten story. Journal the original sentence verbatim for review.
+
+## Failure Mode Grade Inflation | preferred treated required missing relabelled
+Grade inflation relabels missing required elements as marginal, calls direct entries confirmed, or treats preferred bonuses as guarantees. Desk grades have hard ceilings: direct caps at B-plus, missing required means not ready, and A-plus needs every preferred element including overlap and structural close. Honest grading protects the 2-callout budget.
+
+## Overlay Others Objectives Display | secondary targets beyond plan target
+The overlay lists up to two further liquidity objectives beyond the plan target from the sorted candidate pool, labelled as others rather than alternate targets. Management, halfway trigger, and minimum-target checks anchor to the nearest realistic target only. Others inform what lies beyond if the marked target is reached and a fresh plan is made.
+
+## Overlay Age And Count Display | leg candles ago areas found rules passed
+Overlay notes quantify freshness: displacement leg ended a stated number of closed candles ago over a stated candle length, midpoint areas found count, macro and phase set ages, and required rules passed over total. These numbers let the user judge staleness before trusting a verdict. A valid plan with an old signal is cancelled by freshness rules rather than displayed as live.
+
+## Overlay Invalidation State Display | leg removed origin close reason shown
+When a closed candle closes through the leg origin, the overlay removes the leg and the retracement rule reports price closed past the leg origin, wait for a new displacement. Showing the dead leg's 0.50 line would invite reclaim entries the method prohibits after full failure. Invalidation state must be as visible as entry state.
+
+## Scanner Equal Levels Input | detected equal highs lows before signal
+Equal highs and lows fed to the target pool are detected levels at or before the signal candle, filtered to the trade direction side. Levels forming after the signal cannot retroactively become its target. This preserves the pre-marked target principle inside automated candidate collection.
+
+## Scanner M30 Swing Targets | last six swings same chart objectives
+The scanner adds the last 6 M30 swing extremes in the trade direction, built from the same M3 chart, to the target candidate pool alongside M3 swings, leg end, equal levels, and opposing midpoints. Nearest candidate at least 1R away becomes target under app defaults. Manual desk marking may choose a more significant swing, but must state it before entry.
+
+## Scanner Confirmation Search Window | backward from latest to touch candle
+Confirmation search scans backward from the latest closed candle to the first 0.50 touch candle, taking the most recent macro-aligned close at or beyond the midpoint that touched the level or followed an overshoot close. Older confirmations superseded by stale, stopped, target-hit, or ran-too-far states are cancelled. The search window prevents resurrecting ancient signals from earlier in the chart.
+
+## Macro Data Surprise Stacking | multiple releases same direction repricing
+When several releases surprise the same way, such as hot CPI, firm wages, and hawkish guidance together, repricing evidence stacks and a weak bias may strengthen or a strong bias gain continuation support. Single-release logic understates stacked surprises, while headline counting without yields and DXY confirmation overstates them. Restate the one-sentence thesis after the stack, then recheck phase and location.
+
+## Macro Divergence Gold Dollar Both Rise | risk shock inverse correlation forced error
+Gold and USD rising together during a risk shock is the Guide divergence example warning against forcing an inverse correlation (Guide v3.0 p.54). Safe-haven flows can dominate the dollar channel temporarily. The DTR response is reduced certainty and waiting for supporting structure, not declaring the data broken or flipping bias mechanically.
+
+## H4 Phase After News Spike | delivery versus retracement reassessed closed candles
+A news spike does not instantly reclassify H4 phase; phase is read from completed H4 behaviour, or in the scanner from closed M30 candles over the last 4 hours and engulfing structure. Intrabar spike extremes are wick information until candles close. Reassess phase, midpoint map, and target after the blackout with closed information.
+
+## M30 Midpoint Stale After Delivery | new candles new references rebuild map
+Fresh macro-aligned M30 delivery creates new significant candles whose midpoints supersede older farthest references, and the scanner keeps only the last 4 qualifying areas. A midpoint map drawn hours earlier must be rebuilt as structure develops, especially after closes through originating candles. Stale maps produce entries at locations the market has already repriced.
+
+## Displacement Toward Opposing Zone Requirement | impulse direction objective alignment
+Displacement must travel toward the opposing reference in the macro direction, not merely be large; a huge counter-macro M3 leg is retracement or failure evidence, not execution for the standard trade. The scanner only searches legs mirrored to the set macro direction. Size without direction and objective alignment is volatility, not DTR displacement.
+
+## Entry Fill Recalculation Duty | actual fill risk halfway target room recheck
+Because next-candle entry does not guarantee the signal close price, actual fill triggers recalculation of money risk, reward to the marked target, and halfway trigger before management begins. If slippage pushes risk beyond the 300 dollar cap or target value below the 300 dollar minimum, Owen's rules govern the response, not the pre-trade plan. Record chart price and fill price separately in the journal.
+
+## Partial Profit Not Handbook Rule | halfway breakeven only app partial label
+The Handbook management rule is moving stop to entry halfway to target; it prescribes no partial profit-taking fraction. The scanner labels the halfway level as both partial and breakeven reference for display convenience. Any partial exit Owen takes is his account management choice, not a DTR requirement to cite.
+
+## Simulation Before Live Size | practice demo leverage learning safeguard
+Use simulation while learning, because leverage amplifies losses and stop orders do not guarantee trigger-price execution (Handbook v1.0 p.18). Replay drills, checklist rehearsal, and scanner WAIT-reason fluency precede live size. Practice performance is not evidence of future returns and must be labelled as simulated in any record.
+
+## Educational Material Boundary | not recommendation automated system assurance
+DTR material is educational, not a personalised recommendation, performance assurance, or automated trading system, and futures and leveraged forex can produce substantial losses (Handbook v1.0 p.28). Scanner verdicts inherit that boundary as analysis only. No entry in this pack states or implies a win rate, expectancy, or guaranteed target.
+
+## Sources And Version Citation | handbook v1 guide v3 desk protocol scanner
+Method citations refer to DTR Trading Methodology Student Handbook version 1.0, December 2026, and the Complete Trading Guide Master Textbook version 3.0, December 2026, with Owen desk rules from the DTR Desk Protocol governing from 2026-12-10 and scanner behaviour from the Trade Engine dtr module. Where scanner numbers operationalise judgment, they are labelled app defaults; where Owen caps override DTR discretion, they are labelled desk rules. Keeping source layers separate prevents invented thresholds from acquiring textbook authority.
+
+## Final Pre-Entry Recitation | direction phase location timing risk exits
+Before any manual entry, recite in order: macro sentence and catalyst class, H4 phase, M30 midpoint area and opposing target price, displacement origin, end, and 0.50 price, closed confirmation or labelled direct touch, entry, stop beyond completed candle, halfway trigger, money risk within 300 dollars, target at least 300 dollars, callout count, halt state, blackout, and flat time. Any item that cannot be recited with a price or a rule is a WAIT. This recitation is the whole model compressed into one gate.
+
+## Scenario Long Evening Session Sequence | cutoff flat time shared callout budget
+Sequence: bullish macro and a complete confirmed long sequence forms in the evening session before the 8:30 PM CT entry cutoff, with target and halfway management plausible before the 9:15 PM flat deadline and callout budget remaining. It counts against the same 2-callout daily maximum as daytime. The identical sequence confirming after the cutoff is journaled as missed, never entered late.
+
+## Scenario Short Daytime Flat Constraint | target timeline before 3:15 pm ct
+Sequence: bearish sequence confirms late in the daytime session with SSL target and halfway trigger too distant to plausibly resolve before the about 3:15 PM CT flat rule. Despite complete DTR geometry, the desk does not call it, because session-end management would force an unplanned exit. Timeline feasibility is part of target realism on Owen's desk.
+
+## WAIT Reason Displacement Failed State | origin closed through new displacement
+When the leg has fully failed, retracement reports price closed past the leg origin and instructs waiting for a new displacement, while the overlay removes the dead leg. This WAIT is terminal for that setup, distinct from awaiting retracement or confirmation. Only a fresh impulse cycle can produce a new verdict.
+
+## Grading Developing Provisional Label | incomplete sequence grade forecast only
+A developing sequence may carry a provisional grade forecast, such as A if confirmation closes with overlap intact, but it is not a callout until every required element and Owen limit passes. Provisional labels must name the missing element and exact trigger price. Upgrading developing to ready retroactively after price moves is record falsification.
+
+## Knowledge Pack Usage Boundary | retrieval reference analysis only no orders
+This pack is a retrieval reference for explaining DTR rules, scanner verdicts, WAIT reasons, grades, and Owen desk constraints during analysis. It does not authorise order placement, override account rules, or supply performance statistics, and its scanner defaults and desk caps must keep their source labels when quoted. When pack guidance and a live completed-candle read conflict, the live read and the primary Handbook, Guide, and desk protocol govern.
+

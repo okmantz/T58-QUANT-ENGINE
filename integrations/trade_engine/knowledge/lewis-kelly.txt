@@ -1,0 +1,900 @@
+## Asia session window | asia range 2000 0000 new york time
+In the SMC Engine playbook the Asia box runs 20:00-00:00 America/New_York and records the running high and low of that window. Treat it as the overnight dealing range whose extremes become liquidity for London, not as a directional signal by itself. If price is still inside the box, the correct overlay state is WAIT; a trade idea only forms after one side is swept and structure shifts.
+
+## London session window | london 0200 0500 killzone
+The SMC Engine playbook sets London at 02:00-05:00 New York time, the first window expected to raid Asia liquidity. London sweeping one Asia extreme and closing back inside sets up a run toward the opposite Asia extreme. A London close that holds outside the Asia range is acceptance, not a sweep, and invalidates the simple reversal read.
+
+## New York session window | new york ny 0700 1000 killzone
+The SMC Engine playbook sets New York at 07:00-10:00 New York time, after London has usually defined a high and low. NY commonly sweeps the London or Asia extreme that London left intact, then either reverses to the opposite side or continues with displacement. Do not assume reversal from the sweep alone; require a lower-timeframe CHoCH and a retrace into an unmitigated zone.
+
+## Session timezone rule | america new york timezone et dst
+All session windows in the SMC Engine playbook are anchored to America/New_York, so Asia 20:00-00:00, London 02:00-05:00 and NY 07:00-10:00 shift in UTC and local time across daylight-saving changes. Converting from a fixed UTC offset causes false session highs and lows. In T58 Trade Engine, confirm the chart timezone before trusting any session sweep tag.
+
+## Asia range as liquidity pool | asia high low liquidity pool range
+Asia highs hold buy stops from breakout longs and stop losses from shorts; Asia lows hold sell stops and long stops. The SMC Engine playbook model expects a later session to take one side before the real move. Mark both extremes before London opens and pre-plan the opposite extreme as the first target if a sweep plus CHoCH confirms.
+
+## Sweep one side run to opposite | session model sweep opposite side target
+The core session model is sweep one side, confirm displacement back through structure, then run to the opposite side liquidity. Example: London wicks above the Asia high, closes back below it, prints a bearish M1-M5 CHoCH, and the target becomes the Asia low. Without the CHoCH and retrace entry, the sweep is only a warning, not a short signal.
+
+## London sweeps Asia high scenario | london sweep asia high short reversal
+London trades above the Asia high, closes back below it, and then breaks a confirmed lower-timeframe swing low for a bearish CHoCH. Enter only on the retrace into the bearish order block or FVG created by that displacement, with the stop beyond the sweep extreme. Target the Asia low first; the idea is invalid if price closes back above the Asia high with acceptance.
+
+## London sweeps Asia low scenario | london sweep asia low long reversal
+London trades below the Asia low, closes back above it, and breaks a confirmed swing high for a bullish CHoCH. The long entry is the retrace into the bullish OB or FVG from the displacement leg, stop beyond the sweep low. First target is the Asia high; a close back below the Asia low that holds invalidates the reversal.
+
+## NY sweeps London high scenario | ny sweep london high reversal short
+If London left its high intact and NY 07:00-10:00 ET wicks above it then closes back below, buy-side liquidity has been taken. A bearish CHoCH on M1-M5 plus a retrace to a bearish zone makes the short actionable, stop beyond the NY sweep extreme. Targets are the London low, then the Asia low if displacement continues.
+
+## NY sweeps London low scenario | ny sweep london low reversal long
+NY sweeping the London low and closing back above it takes sell-side liquidity and can start the run to the London high. Require a bullish CHoCH and an unmitigated bullish OB or FVG retrace before calling LONG in the overlay. If NY instead closes and holds below the London low, treat it as continuation down, not a reversal.
+
+## NY sweeps Asia extreme late | ny sweep asia high low untouched
+When London ranges inside Asia, both Asia extremes may survive until New York. NY sweeping the Asia high and rejecting it targets the Asia low; NY sweeping the Asia low and rejecting it targets the Asia high. The later the sweep inside 07:00-10:00 ET, the more important it is that displacement is immediate, because time for the opposite-side run is shrinking.
+
+## Frankfurt Frank sweep tag | frank sweep 0100 0200 pre london
+T58 Trade Engine tags a sweep of Asia or London levels between 01:00-02:00 New York time as a Frank sweep. It is a pre-London raid, so confirmation still needs the London-window CHoCH and retrace; the tag alone is not an entry. Treat the hours as an app default for labelling, and verify against your own session definitions.
+
+## Lull sweep tag | lull sweep 0500 0700 london low high
+T58 Trade Engine tags a London-level sweep between 05:00-07:00 New York time as a lull sweep, in the quiet gap after the 02:00-05:00 London window. These sweeps often precede the NY move, so wait for NY displacement and CHoCH rather than entering in the lull. Invalidation is acceptance beyond the swept level into the NY open.
+
+## Execution window M15 playbook | execution window 0200 1000 ny m15 pro
+The M15 Pro Trend preset in T58 Trade Engine only validates inside 02:00-10:00 New York time, covering London and the NY morning. Outside that window the overlay should show WAIT even if structure and zone align, because the playbook rule fails. Session Sweep Reversal uses a slightly wider 02:00-11:00 window in the app preset.
+
+## Session boxes current week only | session boxes clutter current week
+The SMC Engine indicator clears Asia, London and NY boxes at the new week by default to avoid chart clutter. Old session extremes that matter must be carried manually as PDH/PDL or PWH/PWL levels. Do not read a missing box from last week as absence of liquidity.
+
+## Session high low freezing | session high low frozen after close
+A session high or low is only final when that session window ends; while Asia, London or NY is still running, the extreme can keep expanding. Sweep detection in the SMC Engine playbook applies after the session, when price trades beyond the frozen extreme and closes back inside. Tagging an intra-session new high as a sweep is a category error.
+
+## Asia range too wide | wide asia range no trade distance
+If the Asia range is already large relative to ATR, a London sweep of one side leaves a long distance to the opposite side and stops beyond the extreme become expensive. The opposite-side target may still be valid, but position size must shrink or the setup is skipped if reward-to-risk falls below the preset minimum. Wide range plus no displacement equals WAIT.
+
+## Asia range too tight | tight asia range compression breakout
+A very tight Asia range compresses stops on both sides, so London can sweep both extremes before choosing direction. The first sweep in a tight range is low quality until a CHoCH with displacement and an FVG confirms. If both sides are taken with no structure shift, stand aside for NY.
+
+## Double session sweep both sides | both sides swept asia london whipsaw
+When London sweeps the Asia high and then the Asia low, or the reverse, liquidity on both sides is gone and the session model has no clean opposite target. Only a fresh BOS in the direction of the second displacement, aligned with higher-timeframe bias, can restart the idea. Otherwise the overlay stays WAIT and the day is treated as ranging.
+
+## London continuation not reversal | london continuation acceptance asia break
+London breaking the Asia high and closing and holding above it, with bullish BOS and FVGs left behind, is continuation, not a sweep reversal. Shorting into acceptance fights displacement; instead look for long retraces into bullish zones in discount of the new leg. The reversal thesis returns only after a bearish CHoCH through a confirmed swing low.
+
+## NY continuation after London trend | ny continuation london trend pullback
+If London trends and NY first retraces into a London OB or FVG without sweeping the London extreme against the trend, NY continuation is the higher-quality read. Entry is the zone retrace after a lower-timeframe BOS in trend direction, stop beyond the zone or pullback extreme. A NY sweep of the trend extreme with rejection flips the read to reversal only after CHoCH.
+
+## Session sweep timing quality | sweep timing early late session quality
+A sweep early in London or NY leaves time for the opposite-side run and usually offers a cleaner retrace. A sweep in the final minutes of the window with no displacement often resolves next session, so grade it down. T58 freshness rules also decay old sweeps; a sweep outside the recent-candle window should not drive a new signal.
+
+## Pre-London plan checklist | pre london checklist asia pdh pdl bias
+Before 02:00 ET mark Asia high and low, PDH, PDL, PWH, PWL, equal highs and lows, and the M15 or H4 bias. Decide in advance which sweep would align with bias and which would be counter-bias. If neither side has been swept, the plan is WAIT, not a prediction trade inside the Asia range.
+
+## Pre-NY plan checklist | pre ny checklist london asia levels
+Before 07:00 ET update which of Asia high, Asia low, London high and London low remain unswept; those are NY liquidity targets. Note whether London already ran to the opposite Asia side, because then NY reversal targets shrink. Only arm the NY sweep scenario that matches higher-timeframe bias or a clear CHoCH.
+
+## Session overlap caution | london ny overlap volatility 0700
+The 07:00-10:00 ET NY window in the SMC Engine playbook overlaps late London trade, so spreads and displacement can expand quickly around US data. A sweep printed on a news spike needs a close back inside and a structure shift after the spike, not during it. If news is not clear, the T58 news rule blocks the signal.
+
+## Weekend and holiday sessions | holiday thin session sweep unreliable
+On holidays and thin sessions, Asia and London ranges can be swept by small flow with no follow-through displacement. Require stronger confirmation: close back inside, CHoCH, FVG and premium or discount location. Without those, treat session levels as reference only and keep the overlay on WAIT.
+
+## Session levels on futures vs spot | futures session levels es nq gc difference
+Session highs and lows differ between futures, spot and CFD feeds because trading hours and prints differ. Use the extremes from the same instrument and feed you will execute on, which is also what T58 Trade Engine reads from the chart screenshot. A sweep visible on one feed but not yours is not your liquidity event.
+
+## Screenshot timestamp limit sessions | screenshot no timestamp session levels limit
+T58 Trade Engine reads candles from a screenshot with no timestamps and assumes the newest candle is now. Session and opening-range levels are therefore only right if the chart has no gap between the session open and the newest candle. Scan a fresh chart and verify last price against your platform before trusting a session sweep call.
+
+## Asia sweep by Asia itself | asia internal sweep range expansion
+Inside 20:00-00:00 ET, Asia taking its own earlier high or low is range expansion, not the London raid the model waits for. Do not front-run London by shorting an Asia high sweep without higher-timeframe bias and displacement. The actionable event is the next session sweeping the completed Asia extreme.
+
+## Session model invalidation summary | session model invalidation acceptance close
+The session reversal model is invalidated by acceptance: closes beyond the swept extreme that hold, BOS in the breakout direction, and zones forming on the breakout side. At that point cancel the reversal plan and reassess for continuation or WAIT. A wick beyond the level with a close back inside is the only sweep definition the SMC Engine playbook labels.
+
+## Previous day high PDH sweep definition | PDH previous day high liquidity swept wick close back
+In the SMC Engine playbook a swept Previous day high PDH requires price to trade beyond the high and close back below it on the chart timeframe; a wick alone with no close back inside is not labelled. That takes the stops resting beyond the high and opens the path toward opposing low liquidity. Confirmation is a bearish CHoCH plus retrace into an unmitigated zone, with invalidation on acceptance beyond the high.
+
+## Previous day high PDH as target | PDH previous day high liquidity target opposing liquidity
+An unswept Previous day high PDH is a draw on liquidity and a natural take-profit reference for trades running toward it. In T58 Trade Engine the coded target is the opposing swing extreme, so check that the Previous day high PDH sits before or at that extreme rather than beyond a nearer pool. If price has already swept the Previous day high PDH this period, remove it as a fresh target and look to the next pool.
+
+## Previous day low PDL sweep definition | PDL previous day low liquidity swept wick close back
+In the SMC Engine playbook a swept Previous day low PDL requires price to trade beyond the low and close back above it on the chart timeframe; a wick alone with no close back inside is not labelled. That takes the stops resting beyond the low and opens the path toward opposing high liquidity. Confirmation is a bullish CHoCH plus retrace into an unmitigated zone, with invalidation on acceptance beyond the low.
+
+## Previous day low PDL as target | PDL previous day low liquidity target opposing liquidity
+An unswept Previous day low PDL is a draw on liquidity and a natural take-profit reference for trades running toward it. In T58 Trade Engine the coded target is the opposing swing extreme, so check that the Previous day low PDL sits before or at that extreme rather than beyond a nearer pool. If price has already swept the Previous day low PDL this period, remove it as a fresh target and look to the next pool.
+
+## Previous week high PWH sweep definition | PWH previous week high liquidity swept wick close back
+In the SMC Engine playbook a swept Previous week high PWH requires price to trade beyond the high and close back below it on the chart timeframe; a wick alone with no close back inside is not labelled. That takes the stops resting beyond the high and opens the path toward opposing low liquidity. Confirmation is a bearish CHoCH plus retrace into an unmitigated zone, with invalidation on acceptance beyond the high.
+
+## Previous week high PWH as target | PWH previous week high liquidity target opposing liquidity
+An unswept Previous week high PWH is a draw on liquidity and a natural take-profit reference for trades running toward it. In T58 Trade Engine the coded target is the opposing swing extreme, so check that the Previous week high PWH sits before or at that extreme rather than beyond a nearer pool. If price has already swept the Previous week high PWH this period, remove it as a fresh target and look to the next pool.
+
+## Previous week low PWL sweep definition | PWL previous week low liquidity swept wick close back
+In the SMC Engine playbook a swept Previous week low PWL requires price to trade beyond the low and close back above it on the chart timeframe; a wick alone with no close back inside is not labelled. That takes the stops resting beyond the low and opens the path toward opposing high liquidity. Confirmation is a bullish CHoCH plus retrace into an unmitigated zone, with invalidation on acceptance beyond the low.
+
+## Previous week low PWL as target | PWL previous week low liquidity target opposing liquidity
+An unswept Previous week low PWL is a draw on liquidity and a natural take-profit reference for trades running toward it. In T58 Trade Engine the coded target is the opposing swing extreme, so check that the Previous week low PWL sits before or at that extreme rather than beyond a nearer pool. If price has already swept the Previous week low PWL this period, remove it as a fresh target and look to the next pool.
+
+## Asia high liquidity sweep definition | asia high buy stops swept wick close back
+In the SMC Engine playbook a swept Asia high liquidity requires price to trade beyond the high and close back below it on the chart timeframe; a wick alone with no close back inside is not labelled. That takes the stops resting beyond the high and opens the path toward opposing low liquidity. Confirmation is a bearish CHoCH plus retrace into an unmitigated zone, with invalidation on acceptance beyond the high.
+
+## Asia high liquidity as target | asia high buy stops target opposing liquidity
+An unswept Asia high liquidity is a draw on liquidity and a natural take-profit reference for trades running toward it. In T58 Trade Engine the coded target is the opposing swing extreme, so check that the Asia high liquidity sits before or at that extreme rather than beyond a nearer pool. If price has already swept the Asia high liquidity this period, remove it as a fresh target and look to the next pool.
+
+## Asia low liquidity sweep definition | asia low sell stops swept wick close back
+In the SMC Engine playbook a swept Asia low liquidity requires price to trade beyond the low and close back above it on the chart timeframe; a wick alone with no close back inside is not labelled. That takes the stops resting beyond the low and opens the path toward opposing high liquidity. Confirmation is a bullish CHoCH plus retrace into an unmitigated zone, with invalidation on acceptance beyond the low.
+
+## Asia low liquidity as target | asia low sell stops target opposing liquidity
+An unswept Asia low liquidity is a draw on liquidity and a natural take-profit reference for trades running toward it. In T58 Trade Engine the coded target is the opposing swing extreme, so check that the Asia low liquidity sits before or at that extreme rather than beyond a nearer pool. If price has already swept the Asia low liquidity this period, remove it as a fresh target and look to the next pool.
+
+## London high liquidity sweep definition | london high buy stops swept wick close back
+In the SMC Engine playbook a swept London high liquidity requires price to trade beyond the high and close back below it on the chart timeframe; a wick alone with no close back inside is not labelled. That takes the stops resting beyond the high and opens the path toward opposing low liquidity. Confirmation is a bearish CHoCH plus retrace into an unmitigated zone, with invalidation on acceptance beyond the high.
+
+## London high liquidity as target | london high buy stops target opposing liquidity
+An unswept London high liquidity is a draw on liquidity and a natural take-profit reference for trades running toward it. In T58 Trade Engine the coded target is the opposing swing extreme, so check that the London high liquidity sits before or at that extreme rather than beyond a nearer pool. If price has already swept the London high liquidity this period, remove it as a fresh target and look to the next pool.
+
+## London low liquidity sweep definition | london low sell stops swept wick close back
+In the SMC Engine playbook a swept London low liquidity requires price to trade beyond the low and close back above it on the chart timeframe; a wick alone with no close back inside is not labelled. That takes the stops resting beyond the low and opens the path toward opposing high liquidity. Confirmation is a bullish CHoCH plus retrace into an unmitigated zone, with invalidation on acceptance beyond the low.
+
+## London low liquidity as target | london low sell stops target opposing liquidity
+An unswept London low liquidity is a draw on liquidity and a natural take-profit reference for trades running toward it. In T58 Trade Engine the coded target is the opposing swing extreme, so check that the London low liquidity sits before or at that extreme rather than beyond a nearer pool. If price has already swept the London low liquidity this period, remove it as a fresh target and look to the next pool.
+
+## NY high liquidity sweep definition | new york high buy stops swept wick close back
+In the SMC Engine playbook a swept NY high liquidity requires price to trade beyond the high and close back below it on the chart timeframe; a wick alone with no close back inside is not labelled. That takes the stops resting beyond the high and opens the path toward opposing low liquidity. Confirmation is a bearish CHoCH plus retrace into an unmitigated zone, with invalidation on acceptance beyond the high.
+
+## NY high liquidity as target | new york high buy stops target opposing liquidity
+An unswept NY high liquidity is a draw on liquidity and a natural take-profit reference for trades running toward it. In T58 Trade Engine the coded target is the opposing swing extreme, so check that the NY high liquidity sits before or at that extreme rather than beyond a nearer pool. If price has already swept the NY high liquidity this period, remove it as a fresh target and look to the next pool.
+
+## NY low liquidity sweep definition | new york low sell stops swept wick close back
+In the SMC Engine playbook a swept NY low liquidity requires price to trade beyond the low and close back above it on the chart timeframe; a wick alone with no close back inside is not labelled. That takes the stops resting beyond the low and opens the path toward opposing high liquidity. Confirmation is a bullish CHoCH plus retrace into an unmitigated zone, with invalidation on acceptance beyond the low.
+
+## NY low liquidity as target | new york low sell stops target opposing liquidity
+An unswept NY low liquidity is a draw on liquidity and a natural take-profit reference for trades running toward it. In T58 Trade Engine the coded target is the opposing swing extreme, so check that the NY low liquidity sits before or at that extreme rather than beyond a nearer pool. If price has already swept the NY low liquidity this period, remove it as a fresh target and look to the next pool.
+
+## Equal highs liquidity | equal highs eqh double top stops
+Equal highs are two or more swing highs at nearly the same price, concentrating buy stops above them. A sweep above equal highs that closes back below, followed by bearish CHoCH, is a stronger reversal trigger than a single high sweep because more stops were taken. If price closes and holds above equal highs, it is a breakout and shorts are invalidated.
+
+## Equal lows liquidity | equal lows eql double bottom stops
+Equal lows concentrate sell stops below a repeated swing low. Price wicking below equal lows and closing back above, then printing a bullish CHoCH, sets up a long toward the opposing high liquidity. Acceptance below equal lows with bearish BOS means continuation down, not a reversal long.
+
+## Relative equal highs tolerance | relative equal highs tolerance near equal
+Relative equal highs need not be tick-identical; highs within a small fraction of ATR still pool stops in the same area. Judge the pool by where stops would cluster, slightly above the higher print. The sweep extreme for the stop is the highest wick, not the average of the highs.
+
+## Liquidity sweep vs breakout | sweep vs breakout acceptance close
+A sweep is a raid beyond a level with a close back inside; a breakout is a close beyond the level that holds and builds structure on the new side. The SMC Engine playbook labels sweeps only on the close-back-inside condition for PDH, PDL, PWH, PWL and session extremes. Trading a breakout as if it were a sweep is the classic counter-trend failure mode.
+
+## Sweep wick size quality | sweep wick size displacement quality
+A quality sweep wick clearly exceeds the level, then the candle closes back inside with body displacement away from the extreme. A one-tick poke with a weak close is ambiguous and grades down. Oversized news wicks also grade down until a post-spike CHoCH confirms real order flow.
+
+## Internal liquidity sweep IDM | internal liquidity idm inducement minor swing
+Internal liquidity is a minor swing inside the dealing range, taken before price reaches the main zone; T58 tags this as the IDM rule. Sweeping internal liquidity first means stops are cleared before the OB or FVG tap, which improves entry quality. If price reaches the zone without taking the minor swing, that swing remains a magnet that can pull price through the zone.
+
+## External liquidity sweep | external liquidity range high low sweep
+External liquidity sits at the dealing-range extremes: session highs and lows, PDH, PDL, PWH and PWL. A sweep of external liquidity is the main reversal trigger in the session model. Internal sweeps refine timing, but the external sweep defines the target on the opposite side.
+
+## Liquidity void and FVG draw | liquidity void imbalance draw magnet
+A liquidity void is a fast move leaving an FVG with little traded volume; price is often drawn back to fill it. Treat an unfilled void above price as a draw for longs and below price as a draw for shorts. The void is a magnet, not an entry by itself; entry still needs zone, structure shift and location.
+
+## Stop hunt vs genuine reversal | stop hunt reversal confirmation choch
+A stop hunt only becomes a reversal when displacement breaks structure against the sweep direction. Sequence matters: sweep, close back inside, CHoCH, retrace, entry. Missing the CHoCH step turns the trade into guessing that the hunt is finished while price may still be expanding.
+
+## Sweep freshness forty candles | sweep freshness 40 candles recent
+T58 Trade Engine only counts a liquidity sweep for the M15 playbook if it occurred within the last 40 candles on the scanned chart. An older sweep may already have paid out to the opposite side, so reusing it double-counts the move. If the sweep is stale, wait for a new raid or a strong order block with BOS.
+
+## Sweep once per period flag | swept flag once pdh pdl session
+The SMC Engine indicator flags each PDH, PDL, PWH, PWL and session level as swept once per period and does not relabel repeat pokes. The first sweep takes the stops; later excursions are either acceptance or noise. Reset your bias when the flag has fired and price holds beyond the level.
+
+## PDH PDL daily context dashboard | daily context inside prev day range
+The dashboard daily context reads Bullish when price closes above the previous day high, Bearish below the previous day low, and Neutral inside the previous day range. Inside-range days favour session sweep reversals between extremes. A close outside the previous day range favours continuation pullbacks until a CHoCH proves otherwise.
+
+## PWH PWL weekly context dashboard | weekly context swept week high low
+The SMC Engine dashboard marks weekly context Bearish when the week sweeps the previous week high and closes back below it, or closes below the previous week low, and Bullish on a close above the previous week high. Weekly sweep context outranks a single session sweep for bias. Counter-weekly session trades need stronger CHoCH confirmation and smaller targets.
+
+## Liquidity above and below both resting | both sides liquidity resting range
+When unswept highs sit above and unswept lows below, price is in a liquidity sandwich and direction is undecided. The first sweep plus CHoCH chooses the side; trading the middle of the range has no liquidity edge. Overlay state is WAIT until one pool is taken and structure shifts.
+
+## Trendline liquidity diagonal | trendline liquidity diagonal stops sweep
+Stops also cluster beyond obvious trendlines and diagonal equal highs or lows. A wick through the trendline that closes back inside, with CHoCH, can act like a horizontal sweep. Grade diagonal sweeps below clean session, PDH or PDL sweeps because the level is less precise for stop placement.
+
+## Round number liquidity | round number psychological level stops
+Round numbers attract stops and limit orders, so a sweep of a round number that coincides with a session or PDH level adds confluence. Alone, a round number is not a playbook level. Use it to refine targets and stop buffers, not to override structure.
+
+## Liquidity sweep entry timing | sweep entry timing retrace not chase
+Do not enter on the sweep candle itself; the sweep can extend further before reversing. Wait for the CHoCH displacement, then the retrace into the OB or FVG it created. Chasing after displacement without a retrace destroys reward-to-risk because the stop must still sit beyond the sweep extreme.
+
+## Sweep extreme stop reference | sweep extreme stop beyond wick
+The stop for a sweep reversal belongs beyond the sweep extreme, the furthest wick beyond the level, plus a buffer. T58 Trade Engine uses a 0.15 ATR buffer beyond the zone or sweep edge and enforces a minimum 0.5 ATR stop. A stop inside the wick is inside the liquidity pool and will be hunted.
+
+## Opposing liquidity target selection | opposing liquidity target nearest pool
+Target the nearest opposing liquidity pool that still satisfies minimum reward-to-risk: opposite session extreme first, then PDH or PDL, then PWH or PWL. Taking profit at the first pool is the session model; holding for the weekly pool needs higher-timeframe alignment. If the nearest pool gives less than the preset minimum R, skip the trade.
+
+## Liquidity grab during news | news liquidity grab cpi nfp fomc
+CPI, NFP and FOMC spikes routinely sweep both sides of session ranges in minutes. The T58 news rule requires news clear before a signal validates, and the SMC Engine sweep label alone does not distinguish news raids. Wait for the post-news close back inside plus CHoCH, or stand aside for the session.
+
+## Swing high three candle confirmation | swing high confirmed 3 candle pullback
+In the SMC Engine playbook a swing high is confirmed only after three candles fail to make a higher high following the extreme. The candidate high is tracked continuously and the opposite low is carried forward from the extreme bar. Until confirmation, the dotted candidate line is provisional and cannot anchor a BOS or CHoCH.
+
+## Swing low three candle confirmation | swing low confirmed 3 candle pullback
+A swing low confirms after three candles fail to make a lower low, mirroring the swing high rule. The confirmed low becomes the level a close below can break for BOS or CHoCH. Wicks below an unconfirmed candidate low are expansion, not a structure break.
+
+## Candidate unconfirmed swing levels | unconfirmed candidate dotted swing high low
+Dotted candidate lines show the current tracking extreme before three-candle confirmation. They warn where structure may form but must not be traded as confirmed levels. If price extends the candidate, the level moves; that movement is normal and not a failed signal.
+
+## HH higher high label | hh higher high swing label
+HH marks a confirmed swing high above the previous confirmed swing high and supports bullish structure. HH alone is not a long entry; it sets bias and the level whose break would continue the trend. Loss of the preceding HL by close flips the read toward CHoCH.
+
+## HL higher low label | hl higher low swing label
+HL marks a confirmed swing low above the previous confirmed swing low, the pullback structure of an uptrend. Longs are planned from zones near HL formation in discount, not at the HH. A close below the HL that breaks the confirmed level is the bearish warning.
+
+## LH lower high label | lh lower high swing label
+LH marks a confirmed swing high below the previous high and supports bearish structure or a topping process. Shorts are planned from premium zones near LH formation after a sweep. A close above the LH with displacement challenges the bearish bias.
+
+## LL lower low label | ll lower low swing label
+LL marks a confirmed swing low below the previous low, confirming downside expansion. It sets bearish bias and the level for continuation breaks. Chasing shorts at the LL without a retrace to premium usually fails reward-to-risk.
+
+## BOS break of structure definition | bos break of structure close beyond
+BOS is a close beyond a previously confirmed, unbroken swing level in the direction of existing bias. In the SMC Engine playbook the break is by candle close, not wick, and each level can break only once. A wick beyond the level with a close back inside is a sweep, not BOS.
+
+## CHoCH change of character definition | choch change of character first break
+CHoCH is the first close beyond a confirmed swing level against the prior bias: bearish bias breaking a swing high, or bullish bias breaking a swing low. It signals character change, not yet a confirmed new trend. Entries after CHoCH still need a retrace into the displacement zone.
+
+## MSS market structure shift | mss market structure shift displacement choch
+MSS is used synonymously with a displacement-backed CHoCH: the break candle is large, leaves an FVG, and closes well beyond the level. A weak close barely beyond the level with no FVG is a low-quality CHoCH. Grade MSS quality by displacement size relative to ATR and the zone it leaves for retrace.
+
+## BOS vs CHoCH distinction | bos vs choch streak bias
+The engine distinguishes BOS from CHoCH by prior bias: same-direction break is BOS and extends the streak, opposite-direction break is CHoCH and resets the streak to zero. Mislabeling a CHoCH as continuation leads to trading against the first reversal signal. Always read the label against the bias before the break.
+
+## BOS streak stage labels | bos streak stage expansion continuation
+Dashboard stage labels follow the BOS streak: streak zero after CHoCH reads Change of Character, streak one reads Expansion, streak two or more reads Continuation. Early stage means reversal is fresh and targets are nearer; continuation means trend is established and pullback entries are favoured. Counter-trend trades in Continuation stage grade lowest.
+
+## Internal structure lowercase labels | internal structure hh hl lowercase minor
+Internal structure uses the same three-candle rule inside the current swing leg, labelled lowercase hh, hl, lh and ll. It reseeds on each new main swing and historic internal labels are hidden by default. Use internal breaks for entry timing, main swing breaks for bias.
+
+## Internal BOS entry trigger | internal bos trigger entry timing
+An internal BOS in bias direction after a sweep is an acceptable M1-M5 trigger when the main swing is too far to break. It must still leave an OB or FVG for the retrace entry. Internal breaks against bias inside a strong leg are usually pullback noise, not reversal.
+
+## Structure break by close not wick | close beyond level wick sweep not bos
+Every structure event in the SMC Engine playbook requires a candle close beyond the confirmed level. Wick-only excursions are liquidity sweeps. This single rule prevents most false BOS and CHoCH calls on spike candles.
+
+## Confirmed level used once | level broken once highUsed lowUsed
+Once a confirmed swing level is broken by close, it is marked used and cannot generate a second BOS or CHoCH. The next event needs a newly confirmed swing. Repeated breaks of the same line on other indicators are not new structure information here.
+
+## Bias neutral state | neutral bias no break yet wait
+Bias starts neutral until the first confirmed level breaks by close, bullish after an upside break and bearish after a downside break. In neutral bias there is no trend to align with, so the overlay should WAIT or demand a full sweep plus CHoCH sequence. Do not force direction from candle colour in neutral bias.
+
+## Bullish bias definition | bullish bias hh hl bos up
+Bullish bias means the last structure break was a close above a confirmed swing high, ideally with HH and HL sequence. Longs are planned on retraces into bullish zones in discount. Bias flips only on a bearish CHoCH close below a confirmed swing low, not on red candles alone.
+
+## Bearish bias definition | bearish bias lh ll bos down
+Bearish bias means the last break was a close below a confirmed swing low, ideally LH and LL sequence. Shorts are planned on rallies into bearish zones in premium. A bullish CHoCH close above a confirmed swing high is required to flip bias.
+
+## Trend phase confirmation rule | trend confirmation phase not first choch
+The M15 playbook bonus rule prefers Trend Confirmation or Trending phase, meaning at least one BOS after the initial CHoCH, over trading the first character change. First-CHoCH entries are reversal attempts with nearer targets. Waiting for the first BOS trades some entry price for structure proof.
+
+## Structure on M15 bias timeframe | m15 bias structure timeframe playbook
+M15 Pro Trend takes directional bias from swing structure on the M15 scan, then refines entry on M1-M5. T58 saves the M15 bias for two hours after scanning. If the M15 scan is stale or bias flipped, rescan M15 before trusting an entry-chart signal.
+
+## H4 structure context | h4 structure bias context dashboard
+H4 structure in the dashboard is the higher-timeframe context for session trades: H4 bullish with M15 bullish is alignment, H4 bearish against an M15 long is counter-bias. H4 swing levels can be plotted on lower timeframes as dashed lines. Session sweeps against H4 bias need CHoCH plus premium or discount extremes.
+
+## M1 structure trigger timeframe | m1 choch bos trigger fresh 20 candles
+The entry trigger is a fresh M1-M5 CHoCH or BOS in bias direction; T58 counts it fresh within 20 candles. A trigger older than that has likely already retraced or failed. If no fresh break exists, overlay state is WAIT even with a perfect zone.
+
+## Structure displacement requirement | displacement break candle fvg atr
+A structure break with displacement shows a large body candle, ideally greater than 1.5 times ATR for order-block creation in the SMC Engine playbook, leaving an FVG. Weak breaks with small bodies and no imbalance often fail back through the level. Displacement quality is a grading input, not a binary guarantee.
+
+## Failed BOS reclaim | failed bos reclaim close back inside
+If price closes beyond a swing level then closes back inside within a few candles, the BOS has failed and the level becomes a sweep. Cancel continuation entries and reassess for reversal in the reclaim direction. Failed breaks at PDH, PDL or session extremes are high-information events.
+
+## Failed CHoCH trap | failed choch trap reversal fails
+A CHoCH that immediately reverses and breaks the sweep extreme traps reversal traders. The stop beyond the sweep extreme is what protects the account here. Do not re-enter the same reversal without a new sweep and a new CHoCH.
+
+## Ranging structure identification | ranging structure no bos alternating
+Ranging structure alternates HH, LL, LH and HL without sustained BOS streak, and bias flips repeatedly. In a range, only extremes with sweep plus CHoCH are tradable, targeting the opposite extreme. Mid-range structure breaks are noise and should keep the overlay on WAIT.
+
+## Strong high weak low concept | strong high weak low protected swing
+In bullish structure the swing low that launched the BOS is protected; it should not be taken if the trend is healthy. The opposing high is weak and expected to break. If the protected low is swept and reclaimed, that is a deeper retrace; if it closes through, bias flips.
+
+## Strong low weak high concept | strong low weak high protected swing
+In bearish structure the swing high that launched the downside BOS is protected and the low is weak. Shorts defend premium zones below the protected high. A close above the protected high is a bullish CHoCH and ends the short thesis.
+
+## Swing range dealing range definition | dealing range swing high low equilibrium
+The dealing range is the span between the active confirmed swing high and swing low used for premium, discount and equilibrium. It updates as new swings confirm. Measuring premium or discount against a stale range gives wrong location grades.
+
+## Structure after news spike | news spike structure false bos choch
+News spikes can close beyond swing levels and print BOS or CHoCH labels that reverse within minutes. Require a post-spike retrace holding the broken level, or a second confirming break, before acting. The T58 news-clear rule exists to block exactly these prints.
+
+## Lower timeframe CHoCH refinement | ltf choch refinement entry m1 m5
+After a session sweep, drop to M1-M5 and wait for CHoCH against the sweep direction; that break creates the entry zone. Entering before the LTF CHoCH is anticipating reversal. If LTF structure keeps making BOS in the sweep direction, the sweep is becoming a breakout.
+
+## Higher timeframe CHoCH weight | htf choch weight h4 m15 reversal
+A CHoCH on H4 or M15 outweighs multiple M1 breaks in the opposite direction. Align session entries with the highest timeframe that has actually shifted. M1 CHoCH against intact M15 and H4 bias is a scalp-grade counter-trend idea at best.
+
+## Structure alignment all timeframes | alignment h4 m15 m1 same direction
+Full alignment is H4, M15 and M1 bias all pointing the same way with stage Expansion or Continuation. These are the only setups eligible for the top grade. Any timeframe conflict must be named in the overlay reason and graded down.
+
+## Counter-bias structure warning | counter bias trade warning grade down
+Trading against M15 bias because a session sweep looks attractive is counter-bias and must be graded down or skipped in the M15 playbook, where bias is a required rule. Session Sweep Reversal allows it only with CHoCH confirmation. Never present a counter-bias idea as equal quality to an aligned one.
+
+## Swing labels sequence reading | reading hh hl lh ll sequence trend
+Read labels in sequence: HH then HL then HH is uptrend; LH then LL then LH is downtrend; HH then LL is range expansion or reversal warning. A single label means little without the prior two. Dashboard bias plus label sequence together define the phase.
+
+## Break of internal vs swing level | internal break vs swing break importance
+Breaking an internal level shifts short-term order flow; breaking the main swing level shifts bias. Entry triggers can be internal, but targets and invalidation belong to swing levels. Confusing the two causes stops placed inside the real structure.
+
+## Structure invalidation point | structure invalidation protected swing close
+The structural invalidation for a long is a close below the protected swing low or the sweep extreme, whichever the plan specifies. Wick below with close back above is a sweep of your stop area, which is why buffers exist. Once invalidation closes through, exit logic overrides hope and grade.
+
+## Displacement leg measurement | displacement leg atr multiple measure
+Measure displacement as candle body versus ATR(14); the SMC Engine playbook order-block threshold is body greater than 1.5 times ATR with an FVG. Legs below that may still break structure but do not create a playbook order block. Record displacement quality when grading the zone.
+
+## Structure engine port fidelity | structure engine port pine t58 fidelity
+T58 Trade Engine ports the Pine structure engine, including three-candle confirmation and close-based breaks, so overlay labels should match the TradingView SMC suite on the same candles. Screenshot candle-reading errors are the main source of mismatch. Verify last price and candle count when labels disagree with your chart.
+
+## Bullish order block definition | bullish ob +ob last down candle displacement
+A bullish order block in the SMC Engine playbook is the last down candle, or refined single candle, before a bullish displacement candle whose body exceeds 1.5 times ATR and leaves a bullish FVG. It is labelled +OB and drawn from that candle high to low. It is a demand zone to buy the retrace, not a guarantee of support.
+
+## Bearish order block definition | bearish ob -ob last up candle displacement
+A bearish order block is the last up candle before a bearish displacement candle with body greater than 1.5 times ATR leaving a bearish FVG, labelled -OB. Shorts are planned on the retrace into it in premium. A close above the block high mitigates and deletes it in the indicator.
+
+## Order block displacement threshold | ob displacement 1.5 atr threshold fvg
+Order blocks require displacement: absolute candle body greater than 1.5 times ATR(14) plus an FVG in the same direction. Slow grinds through a level create no playbook OB. If the threshold is not met, use the FVG or swing level instead of inventing a block.
+
+## Refined order block last candle | refine ob last candle only narrow zone
+With refinement on, the OB is only the final opposite candle before displacement, giving a narrow zone and tighter stop. With refinement off, the zone spans the whole opposite-candle cluster up to six candles back. Narrow refined zones that price slices through are mitigated faster; respect the close-through rule.
+
+## Order block cluster lookback six | ob cluster max 6 base candles
+The cluster search looks back at most six consecutive opposite-direction candles before displacement. A base longer than six is a range, not a clean order block. Wide unrefined clusters grade down because entry and stop distance grow.
+
+## Bias-aligned order blocks only | ob bias aligned only filter
+The SMC Engine playbook shows bias-aligned order blocks only by default: bullish OBs in bullish bias, bearish OBs in bearish bias. Counter-bias blocks are hidden to prevent fighting structure. If you enable all blocks, grade counter-bias zones down explicitly.
+
+## Order block mitigation definition | ob mitigation close through far edge
+A bullish OB is mitigated when price closes below its low; a bearish OB when price closes above its high. The indicator then deletes the box and label. A wick into or through the zone with a close back inside is a tap or sweep, not mitigation.
+
+## Order block tap first touch | ob first tap touch reaction quality
+The first retrace tap of an unmitigated OB is the highest-quality entry; each subsequent tap consumes resting orders. T58 zone strategies skip zones already revisited after price left them. Do not keep buying a block that has been tapped repeatedly without displacement away.
+
+## Order block extend until mitigated | ob extend until mitigated 20 bar box
+By default OB boxes extend right until mitigated by a close through the far edge; the alternative is a fixed 20-bar box. Extension is display only and does not refresh the zone quality. Old extended blocks far from price are watch levels, not signals, especially beyond 6 ATR.
+
+## Valid order block checklist | valid ob checklist displacement bos fvg
+A valid OB has displacement greater than 1.5 ATR, an FVG, a structure break or sweep context, bias alignment, and no mitigation close. Bonus quality: it sits in discount for longs or premium for shorts and overlaps fib 0.5, 0.618 or 0.786. Missing displacement or bias alignment makes it a generic candle zone, graded down.
+
+## Invalid order block no displacement | invalid ob no displacement slow move
+A last opposite candle before a slow, small-body move is not a playbook order block. Without displacement and FVG there is no evidence of aggressive institutional flow. Treat such zones as minor support or resistance only.
+
+## Invalid order block already mitigated | invalid ob mitigated closed through
+Once price closes through the far edge, the OB is mitigated and invalid for the original direction. It may later act as a breaker block in the opposite direction after a CHoCH. Re-entering the original idea at a mitigated block is trading a deleted level.
+
+## Breaker block concept | breaker block failed ob flip
+A breaker block is a failed OB that price closed through, then retests from the other side after structure shifts. Example: bullish OB mitigated by bearish displacement becomes resistance on the retest. Require the CHoCH and displacement through it; a simple close through without shift is just mitigation.
+
+## Order block entry placement | ob entry limit zone edge midpoint
+Entry is planned inside the OB on retrace: aggressive at the near edge, conservative at the zone midpoint or far edge. T58 prices entry at the zone edge nearest price, capped at last price, so the ticket is not chasing. Deeper entry improves R but risks no fill; state which the overlay uses.
+
+## Order block stop placement | ob stop beyond far edge buffer atr
+The stop sits beyond the OB far edge or the sweep extreme if nearer within 1.5 ATR, plus 0.15 ATR buffer, with a 0.5 ATR minimum stop in T58. A stop inside the block is inside the zone being tested. If the resulting stop makes reward-to-risk below minimum, skip rather than tighten the stop into the zone.
+
+## Order block with BOS strong POI | strong poi ob bos structure break
+An order block whose displacement also broke structure is a strong POI and can satisfy the M15 playbook AOI rule without a session sweep. T58 tags this as Strong order block. It still needs LTF trigger, zone freshness and minimum 1:3 for M15 Pro.
+
+## Order block after sweep sequence | ob after sweep choch sequence entry
+The highest-quality OB forms on the CHoCH displacement immediately after a session or PDH and PDL sweep. Sequence: sweep, displacement break, OB plus FVG left behind, retrace entry, target opposing liquidity. An OB with no sweep and no BOS is ordinary and grades lower.
+
+## Order block in premium discount | ob premium discount location grade
+A bullish OB in discount, below the dealing-range 50 percent line, grades up; the same block in premium grades down. Bearish OBs mirror this in premium. Location is a bonus confluence in T58, but extreme wrong-side location should veto counter-bias trades.
+
+## Order block overlapping FVG | ob fvg overlap confluence zone
+When the retrace zone contains both an unmitigated OB and an unfilled FVG from the same displacement, the overlap is the refined entry area. It usually sits at the displacement origin. Enter at the overlap rather than the full width of either zone when reward-to-risk allows.
+
+## Order block width risk filter | ob width 4 atr zone too wide
+T58 only considers entry zones narrower than 4 ATR and fresh within 200 candles. A wider block forces either a huge stop or an entry deep inside noise. Wide zones are watch levels until price refines structure inside them.
+
+## Order block freshness | ob freshness age candles stale zone
+Fresh OBs near current price and recent displacement are actionable; stale blocks from hundreds of candles ago are background levels. T58 freshness for zones is 200 candles. A zone more than 6 ATR from price is shown to watch but never becomes a signal.
+
+## Mean threshold of order block | ob mean threshold midpoint 50 percent
+The mean threshold is the OB midpoint; displacement candles closing beyond it on retrace warn the block is failing. Conservative entries wait near the midpoint for better R. A close beyond the far edge, not the midpoint, is formal mitigation in the SMC Engine playbook.
+
+## Order block wick vs body zone | ob wick body zone boundaries high low
+The playbook OB zone uses the full high-to-low of the refined candle, including wicks. Body-only zones are a different convention and will not match the indicator boxes. Keep stop beyond the full far wick plus buffer.
+
+## Consecutive order blocks stacking | stacked obs consecutive zones ladder
+Stacked OBs in the same direction form a ladder of demand or supply; price often reacts at the first and mitigates through to the second. Plan which block is the entry and which is invalidation before price arrives. Do not average into mitigated blocks without a new CHoCH.
+
+## Order block failure mode slice | ob failure slice through no reaction
+If price slices through an OB with displacement and closes beyond the far edge, the block has failed and momentum is against the idea. Exit or stand aside; do not move the stop to the next block hoping. A later retest of the failed block as breaker is a new setup needing new structure.
+
+## Order block formed after Asia high sweep | ob after asia high sweep bearish entry
+After a Asia high sweep and bearish CHoCH, the displacement leg leaves a bearish order block and FVG for the retrace entry. Stop goes beyond the sweep extreme, target is the opposing session or previous-day liquidity. If the retrace mitigates the block by closing through its far edge, the setup is done.
+
+## Order block formed after Asia low sweep | ob after asia low sweep bullish entry
+After a Asia low sweep and bullish CHoCH, the displacement leg leaves a bullish order block and FVG for the retrace entry. Stop goes beyond the sweep extreme, target is the opposing session or previous-day liquidity. If the retrace mitigates the block by closing through its far edge, the setup is done.
+
+## Order block formed after London high sweep | ob after london high sweep bearish entry
+After a London high sweep and bearish CHoCH, the displacement leg leaves a bearish order block and FVG for the retrace entry. Stop goes beyond the sweep extreme, target is the opposing session or previous-day liquidity. If the retrace mitigates the block by closing through its far edge, the setup is done.
+
+## Order block formed after London low sweep | ob after london low sweep bullish entry
+After a London low sweep and bullish CHoCH, the displacement leg leaves a bullish order block and FVG for the retrace entry. Stop goes beyond the sweep extreme, target is the opposing session or previous-day liquidity. If the retrace mitigates the block by closing through its far edge, the setup is done.
+
+## Order block formed after PDH sweep | ob after pdh sweep bearish entry
+After a PDH sweep and bearish CHoCH, the displacement leg leaves a bearish order block and FVG for the retrace entry. Stop goes beyond the sweep extreme, target is the opposing session or previous-day liquidity. If the retrace mitigates the block by closing through its far edge, the setup is done.
+
+## Order block formed after PDL sweep | ob after pdl sweep bullish entry
+After a PDL sweep and bullish CHoCH, the displacement leg leaves a bullish order block and FVG for the retrace entry. Stop goes beyond the sweep extreme, target is the opposing session or previous-day liquidity. If the retrace mitigates the block by closing through its far edge, the setup is done.
+
+## Order block reading on M1 | ob m1 timeframe zone role
+On M1, order blocks must meet the same displacement greater than 1.5 ATR plus FVG rule, but their role differs by timeframe: H4 and M15 blocks are POI context, M1 and M5 blocks are entry zones. A M1 block against higher-timeframe bias grades down. Mitigation is always a close through the far edge on that timeframe.
+
+## Order block reading on M5 | ob m5 timeframe zone role
+On M5, order blocks must meet the same displacement greater than 1.5 ATR plus FVG rule, but their role differs by timeframe: H4 and M15 blocks are POI context, M1 and M5 blocks are entry zones. A M5 block against higher-timeframe bias grades down. Mitigation is always a close through the far edge on that timeframe.
+
+## Order block reading on M15 | ob m15 timeframe zone role
+On M15, order blocks must meet the same displacement greater than 1.5 ATR plus FVG rule, but their role differs by timeframe: H4 and M15 blocks are POI context, M1 and M5 blocks are entry zones. A M15 block against higher-timeframe bias grades down. Mitigation is always a close through the far edge on that timeframe.
+
+## Order block reading on H4 | ob h4 timeframe zone role
+On H4, order blocks must meet the same displacement greater than 1.5 ATR plus FVG rule, but their role differs by timeframe: H4 and M15 blocks are POI context, M1 and M5 blocks are entry zones. A H4 block against higher-timeframe bias grades down. Mitigation is always a close through the far edge on that timeframe.
+
+## Bullish FVG definition | bullish fvg low greater high two candles
+A bullish fair value gap forms when the current candle low is above the high from two candles ago, leaving an untraded imbalance between them. In the SMC Engine playbook the box spans that gap. Longs look for retrace into the gap in discount after bullish displacement.
+
+## Bearish FVG definition | bearish fvg high less low two candles
+A bearish FVG forms when the current candle high is below the low from two candles ago. The gap is supply imbalance to short on retrace in premium. A close above the gap top after a full fill warns the imbalance is being reclaimed.
+
+## FVG fill and mitigation | fvg fill mitigation consequent encroachment
+An FVG is filled as price retraces through it; the midpoint fill is consequent encroachment and often where reaction occurs. Full fill plus close beyond the far side negates the imbalance thesis. Partial fill with rejection candle is the entry trigger refinement.
+
+## FVG bias aligned filter | fvg bias aligned only filter off default
+FVG bias-aligned filtering is off by default in the SMC Engine indicator, unlike order blocks, so counter-bias gaps still draw. For trading, prefer gaps aligned with M15 bias and session sweep direction. Counter-bias FVGs are targets or magnets more often than entries.
+
+## Inversion FVG concept | inversion fvg ifvg flip zone
+An inversion FVG is a gap price closes through, which then acts as support or resistance from the other side. Bullish FVG closed below becomes resistance on retest after bearish CHoCH. Require displacement through the gap, not a slow drift, to call inversion.
+
+## FVG entry placement | fvg entry gap edge midpoint retrace
+Enter at the near edge of the FVG for fill probability or the midpoint for better reward-to-risk; T58 uses the zone edge nearest price. Stop belongs beyond the gap far edge or sweep extreme plus buffer. Chasing price that never retraces to the gap is not an FVG entry.
+
+## FVG with displacement quality | fvg displacement large gap quality
+Large FVGs left by displacement greater than 1.5 ATR mark aggressive flow and grade higher than tiny gaps in chop. Tiny gaps inside a range are noise and fill randomly. Measure gap size against ATR before grading.
+
+## Nested FVGs imbalance stack | nested fvg stacked imbalance ladder
+Stacked FVGs in one displacement leg form an imbalance ladder; price may fill the first and react, or slice to deeper gaps. Plan entry at the overlap with an OB when possible. Slicing through all gaps with closes beyond them invalidates the leg.
+
+## FVG as target magnet | fvg target magnet unfilled gap draw
+Unfilled FVGs above price draw longs and unfilled gaps below draw shorts, making them intermediate targets. If an opposing FVG sits before the session liquidity target, expect a reaction there. Do not place take profit beyond a large opposing gap without accounting for it.
+
+## Premium zone definition | premium above 50 percent sell zone
+Premium is the upper half of the dealing range, above the 50 percent equilibrium line; shorts are favoured there and longs are paying up. The SMC Engine suite draws the 50 percent premium and discount line for the active range. A long in deep premium needs exceptional alignment to grade above B.
+
+## Discount zone definition | discount below 50 percent buy zone
+Discount is the lower half of the dealing range, below equilibrium; longs are favoured there. Buying a bullish OB or FVG in discount after a sweep is the playbook location. Shorting in deep discount is counter-location and grades down.
+
+## Equilibrium fifty percent line | equilibrium 50 percent midpoint dealing range
+Equilibrium is the midpoint between the active swing high and low, the 0.5 retracement of the dealing range. Price oscillating around equilibrium is in no-man's land with poor location for either side. Wait for a sweep to premium or discount extremes, or a BOS that redefines the range.
+
+## Fib 0.5 confluence band | fib 0.5 confluence band retracement
+The 0.5 fib band of the swing range is an exploratory confluence in the SMC Engine playbook, off by default. An entry zone overlapping 0.5 after displacement counts as one T58 bonus confluence. It never overrides sweep, structure or bias rules.
+
+## Fib 0.618 confluence band | fib 0.618 golden pocket confluence
+The 0.618 retracement band, near the golden pocket, adds confluence when an OB or FVG sits there in discount or premium. T58 counts a zone or recent wick at 0.5, 0.618 or 0.786 as the fib bonus. Deep retracement to 0.618 with structure intact is a location upgrade, not a signal alone.
+
+## Fib 0.786 deep retracement | fib 0.786 deep retracement last defence
+The 0.786 band is the last deep retracement before the swing origin and invalidation. Entries there offer excellent R if the sweep extreme holds, but failure is close. Require CHoCH confirmation; catching a falling leg at 0.786 without structure shift is counter-trend guessing.
+
+## Premium discount bonus rule T58 | premium discount bonus rule pd 50
+T58 codes premium and discount as a bonus rule: longs in discount and shorts in premium pass, wrong-side location fails the bonus. Two or more bonuses lift a valid setup to grade A, one bonus to B, none to C in the app grading. Location never rescues a setup missing required rules.
+
+## Dealing range update rules | dealing range update new swing premium
+When a new swing high or low confirms, the dealing range and equilibrium move, so premium and discount must be recomputed. Yesterday's discount long zone can become today's premium after a BOS. Always grade location against the current active range on the bias timeframe.
+
+## OTE optimal trade entry zone | ote 0.618 0.786 optimal trade entry
+The optimal trade entry zone is the 0.618 to 0.786 retracement of the displacement leg, overlapping discount for longs or premium for shorts. An OB or FVG inside OTE after sweep and CHoCH is top-location. Entries shallower than 0.5 are momentum entries with worse R and lower grade.
+
+## Volume profile POC reading | volume profile poc point of control swing
+The swing volume profile in the SMC Engine playbook builds tick rows over the current swing and marks the POC, the highest-volume row, with a dashed line. Price above POC with bullish bias is acceptance; repeated rejection at POC marks balance. POC is context and a possible target, not an entry trigger.
+
+## Volume profile up down rows | vp up volume down volume rows intrabar
+Profile rows split up and down volume using lower-timeframe intrabar classification, teal for up and red for down by default. Heavy down volume at the lows after a sweep suggests absorption if price reclaims. Do not over-read profile on screenshot data; T58 volume profile works with CSV import only.
+
+## POC as target and magnet | poc target magnet value area
+The POC acts as a magnet in balanced conditions and a decision level in trend. If the opposing liquidity target sits beyond POC, expect a pause or reaction at POC first. Taking partial profit at POC is a management choice the overlay does not make for you.
+
+## Imbalance vs balanced price action | imbalance balanced auction fvg poc
+Imbalance is displacement with FVGs moving away from value; balance is rotation around POC and equilibrium. Session sweep reversals trade the transition from imbalance raid back toward balance and opposite liquidity. Trading mid-balance around equilibrium has no edge in this model.
+
+## FVG failure slice through | fvg failure slice close beyond gap
+If price retraces into an FVG and closes beyond its far side with displacement, the imbalance has failed and may invert. Cancel the original entry idea. Waiting inside a failing gap because it was marked bullish is how small losses become structure breaks.
+
+## Gap in premium short quality | bearish fvg premium short quality grade
+A bearish FVG in premium, formed by CHoCH displacement after a high sweep, is the mirror of the discount long and grades high. The same gap in discount is a poor short location. Location plus sweep plus structure must agree for top grade.
+
+## Gap in discount long quality | bullish fvg discount long quality grade
+A bullish FVG in discount after a low sweep and bullish CHoCH is the playbook long zone. Stop beyond the sweep low, target opposing high liquidity. If price never retraces into the gap, the trade is missed, not chased.
+
+## Fib 0.5 overlap with order block | fib 0.5 ob overlap confluence entry
+When an unmitigated order block overlaps the 0.5 retracement band of the dealing range, location confluence upgrades the zone by one bonus in T58 grading. The block still needs displacement, bias alignment and a fresh trigger. A close through the block far edge mitigates it regardless of fib overlap.
+
+## Fib 0.618 overlap with order block | fib 0.618 ob overlap confluence entry
+When an unmitigated order block overlaps the 0.618 retracement band of the dealing range, location confluence upgrades the zone by one bonus in T58 grading. The block still needs displacement, bias alignment and a fresh trigger. A close through the block far edge mitigates it regardless of fib overlap.
+
+## Fib 0.786 overlap with order block | fib 0.786 ob overlap confluence entry
+When an unmitigated order block overlaps the 0.786 retracement band of the dealing range, location confluence upgrades the zone by one bonus in T58 grading. The block still needs displacement, bias alignment and a fresh trigger. A close through the block far edge mitigates it regardless of fib overlap.
+
+## Counter-location trade in premium | counter location premium grade down warning
+Trading against location in premium means buying high or selling low relative to the dealing range equilibrium. Such setups need full structure alignment and a sweep to grade even B, and the overlay reason should name the location conflict. Prefer waiting for retrace to the correct half of the range.
+
+## Counter-location trade in discount | counter location discount grade down warning
+Trading against location in discount means buying high or selling low relative to the dealing range equilibrium. Such setups need full structure alignment and a sweep to grade even B, and the overlay reason should name the location conflict. Prefer waiting for retrace to the correct half of the range.
+
+## Core entry sequence sweep CHoCH retrace | entry sequence sweep choch retrace zone
+The core entry sequence is liquidity sweep, close back inside, lower-timeframe CHoCH with displacement, then retrace into the OB or FVG that displacement created. Each step is required; skipping the retrace turns entry into chase. Invalidation is a close beyond the sweep extreme.
+
+## Limit entry at zone | limit entry zone do not chase plan
+When all required rules pass but price is away from the zone, T58 plan is a limit at the zone, explicitly do not chase. The overlay shows entry, stop and target lines while state remains a watch until price reaches the zone. Chasing market entry mid-leg breaks the R calculation.
+
+## Market entry at zone | market entry price at zone ticket
+When price is already at the unmitigated zone and required rules pass, the ticket is actionable at market or limit at last price. Confirm last price matches your platform before acting, because screenshot prices are pixel-measured. T58 is analysis only and never places the order.
+
+## Entry after BOS continuation pullback | continuation entry bos pullback zone
+Continuation entry waits for BOS in bias direction, then pullback into the bullish or bearish zone in discount or premium. This is Expansion or Continuation stage trading, not reversal. Stop beyond the pullback zone or protected swing; target the next opposing liquidity.
+
+## Entry after CHoCH reversal | reversal entry choch first break caution
+Reversal entry after first CHoCH is earlier and riskier than continuation; targets are the nearest opposing pool, not the full range. Size and grade accordingly. A second BOS confirming the new bias upgrades subsequent pullback entries.
+
+## No entry without trigger | no trigger no entry zone alone wait
+A zone alone without a fresh M1-M5 CHoCH or BOS in bias direction is a watch level, not an entry. T58 trigger freshness is 20 candles. Overlay must show WAIT and name the missing trigger.
+
+## No entry without zone | no zone no entry displacement chase
+Displacement and CHoCH without an unmitigated OB or FVG to retrace into gives no defined entry or stop. Wait for a pullback zone to form or skip the move. Market-chasing displacement is outside the playbook.
+
+## Stop beyond sweep extreme rule | stop beyond sweep extreme buffer
+Stops sit beyond the sweep extreme plus buffer, 0.15 ATR in T58, never inside the wick that took liquidity. If that stop is too wide for account risk, reduce size or skip; do not pull the stop inside the pool. Minimum stop distance is 0.5 ATR to avoid noise stops inflating R.
+
+## Stop beyond zone far edge | stop beyond ob fvg far edge mitigation
+When the zone far edge is beyond the sweep extreme reference, stop goes beyond the far edge because a close there mitigates the zone. Wick through with close back inside is a tap, so buffer matters. State in the ticket which reference the stop uses.
+
+## Stop sizing and position size | position size risk stop distance ticket
+Position size is account risk divided by stop distance in ticks times tick value; wider structural stops mean smaller size, not larger risk. T58 shows position size on the ticket from your risk settings. Verify contract specs for MES, MNQ, MGC or the selected instrument before ordering manually.
+
+## Target opposing swing extreme T58 | target opposing swing extreme 150 candles
+T58 codes the target as the highest high or lowest low of the last 150 candles in the trade direction, representing opposing liquidity. Check that a nearer session or PDH and PDL pool does not sit well before it. If nearer pool caps reward below minimum R, the setup fails the RR rule.
+
+## Minimum RR M15 Pro 1 to 3 | min rr 3 m15 pro reward risk
+M15 Pro Trend requires at least 1:3 reward-to-risk to the coded target. A beautiful zone giving 1:2 is not a valid M15 signal in the app. Either wait for deeper retrace entry improving R or skip.
+
+## Minimum RR Session Sweep 1 to 2 | min rr 2 session sweep reversal
+Session Sweep Reversal preset requires minimum 1:2 reward-to-risk inside 02:00-11:00 ET with sweep mandatory. A POI alone does not satisfy this preset; the sweep rule must pass. Below 1:2 to opposing liquidity, overlay stays WAIT.
+
+## Reward risk calculation honesty | rr calculation entry stop target honest
+Reward-to-risk is target minus entry divided by entry minus stop for longs, mirrored for shorts, using the actual ticket prices. Do not inflate R by moving the stop inside structure or extending target beyond real liquidity. T58 minimum 0.5 ATR stop exists to stop R inflation from noise stops.
+
+## Grade A plus definition | grade a plus all aligned sweep choch
+Grade A+ in desk language means all required rules pass, sweep plus CHoCH plus unmitigated zone, correct premium or discount, fib or EMA confluence, timeframe alignment and minimum R exceeded. It is a quality label, not a win-rate claim. No statistics are attached to the grade in the SMC Engine playbook.
+
+## Grade A definition T58 | grade a two bonus confluences valid
+In T58 coding, a valid setup with two or more bonus confluences grades A; bonuses include premium or discount, fib reaction, EMA alignment, trend phase and internal sweep depending on preset. Required rules must all pass first. Grade A still needs manual order placement and stop verification.
+
+## Grade B definition T58 | grade b one bonus confluence valid
+A valid setup with exactly one bonus confluence grades B in T58. It is tradable within preset rules but has a named weakness, such as wrong-side location or no fib overlap. Consider reduced size or nearer target at first opposing pool.
+
+## Grade C definition T58 | grade c no bonus confluence valid
+A valid setup with zero bonus confluences grades C in T58: required rules pass but location and confluence are poor. Many traders skip C grades or paper-trade them. The overlay should show the grade and the missing bonuses rather than hiding them.
+
+## Invalid setup no grade | invalid setup no grade missing required
+If any required rule fails, there is no grade and no signal; overlay shows WAIT or WATCH with the missing rule named. Grading an invalid setup invites trading it anyway. Fix the missing condition by waiting, not by relabelling.
+
+## Confluence counting rules | confluence counting bonus rules not required
+Confluences are bonus rules only; they cannot substitute for required bias, sweep or POI, trigger, zone, RR, window and news rules in M15 Pro. Count each bonus once even if multiple fib bands overlap. Two bonuses make A only after validity is established.
+
+## EMA confluence bonus | ema 20 50 bounce confluence bonus
+The 20 and 50 EMA relationship and bounce can add a bonus confluence when aligned with bias and zone. EMA alignment against SMC bias is a warning, not a veto by itself. Do not replace structure bias with EMA direction in the SMC presets.
+
+## RSI stretched filter | rsi not stretched 70 30 filter
+Some T58 rule sets check RSI not stretched: longs below 70, shorts above 30. It is a momentum exhaustion filter, not an SMC entry trigger. A sweep reversal with stretched RSI into premium or discount can still be valid if structure confirms.
+
+## Partial profit at first liquidity | partial profit first pool opposing liquidity
+Taking partial profit at the first opposing pool, such as opposite Asia extreme, then holding remainder for PDH or PDL is a management option. The overlay ticket shows one target; partials are your manual decision. Moving stop to breakeven is also manual and not executed by T58.
+
+## Breakeven and trailing management | breakeven trailing stop management manual
+After displacement toward target and a new protected swing, stop can be trailed beyond that swing manually. Trailing inside normal pullback noise exits good trades early. T58 alerts can notify at entry, stop and target while watching, but never manages the order.
+
+## Time stop session end | time stop session end exit management
+A London sweep reversal that has not moved toward the opposite Asia side by NY open has lost its session thesis. Reassess or exit rather than holding into NY sweep risk. Time invalidation complements price invalidation beyond the sweep extreme.
+
+## Entry freshness and stale ticket | stale ticket entry freshness rescan
+Tickets go stale as new candles print; trigger freshness 20 candles and sweep freshness 40 candles bound the idea. Rescan the entry chart before acting on an old screenshot. If the call changes on new candles, T58 card says changed from the prior call and why.
+
+## Chasing price warning | chasing price entry missed do not chase
+If price displaces from the zone without retracing, the entry is missed. Chasing converts a planned 1:3 into poor R with the same structural stop. Mark the zone for a possible later retest and wait for the next setup.
+
+## Limit order placement manual | limit order manual placement broker stop
+Place limit, stop and target orders manually on your broker or prop platform; T58 Trade Engine is analysis only and never places orders. Keep a real stop order with the broker because alerts only work while T58 can see the chart. Confirm prices on your platform, not only the screenshot ticket.
+
+## Risk per trade cap | risk per trade cap account percent
+Cap risk per trade by account rules before grading setups; a grade A setup with an oversized stop is still oversized. Reduce contracts to fit the structural stop. Prop-firm daily loss limits override setup quality.
+
+## Two callouts discipline | discipline max trades session overtrading
+Session model quality drops after repeated attempts on the same range; each failed sweep and CHoCH consumes liquidity and clarity. Predefine a maximum attempts per session and stop after invalidation closes through. Overtrading ranging days is a primary failure mode.
+
+## Entry plan London sweep Asia high short | entry plan london sweep asia high short stop target
+For London sweep Asia high short, entry is the retrace into the OB or FVG created by the CHoCH displacement, never the sweep candle. Stop beyond the sweep extreme plus 0.15 ATR buffer with 0.5 ATR minimum; target the opposite session extreme then PDH or PDL liquidity. Grade A requires premium or discount plus another confluence and full timeframe alignment.
+
+## Entry plan London sweep Asia low long | entry plan london sweep asia low long stop target
+For London sweep Asia low long, entry is the retrace into the OB or FVG created by the CHoCH displacement, never the sweep candle. Stop beyond the sweep extreme plus 0.15 ATR buffer with 0.5 ATR minimum; target the opposite session extreme then PDH or PDL liquidity. Grade A requires premium or discount plus another confluence and full timeframe alignment.
+
+## Entry plan NY sweep London high short | entry plan ny sweep london high short stop target
+For NY sweep London high short, entry is the retrace into the OB or FVG created by the CHoCH displacement, never the sweep candle. Stop beyond the sweep extreme plus 0.15 ATR buffer with 0.5 ATR minimum; target the opposite session extreme then PDH or PDL liquidity. Grade A requires premium or discount plus another confluence and full timeframe alignment.
+
+## Entry plan NY sweep London low long | entry plan ny sweep london low long stop target
+For NY sweep London low long, entry is the retrace into the OB or FVG created by the CHoCH displacement, never the sweep candle. Stop beyond the sweep extreme plus 0.15 ATR buffer with 0.5 ATR minimum; target the opposite session extreme then PDH or PDL liquidity. Grade A requires premium or discount plus another confluence and full timeframe alignment.
+
+## Entry plan NY sweep Asia high short | entry plan ny sweep asia high short stop target
+For NY sweep Asia high short, entry is the retrace into the OB or FVG created by the CHoCH displacement, never the sweep candle. Stop beyond the sweep extreme plus 0.15 ATR buffer with 0.5 ATR minimum; target the opposite session extreme then PDH or PDL liquidity. Grade A requires premium or discount plus another confluence and full timeframe alignment.
+
+## Entry plan NY sweep Asia low long | entry plan ny sweep asia low long stop target
+For NY sweep Asia low long, entry is the retrace into the OB or FVG created by the CHoCH displacement, never the sweep candle. Stop beyond the sweep extreme plus 0.15 ATR buffer with 0.5 ATR minimum; target the opposite session extreme then PDH or PDL liquidity. Grade A requires premium or discount plus another confluence and full timeframe alignment.
+
+## Grade A+ overlay display | grade a+ overlay display ticket
+Grade A+ must display with direction, entry, stop, target, R multiple and the bonus confluences that earned it. If any required rule later fails on rescan, the grade is withdrawn and state returns to WAIT. The grade describes setup quality only and carries no promised outcome.
+
+## Grade A overlay display | grade a overlay display ticket
+Grade A must display with direction, entry, stop, target, R multiple and the bonus confluences that earned it. If any required rule later fails on rescan, the grade is withdrawn and state returns to WAIT. The grade describes setup quality only and carries no promised outcome.
+
+## Grade B overlay display | grade b overlay display ticket
+Grade B must display with direction, entry, stop, target, R multiple and the bonus confluences that earned it. If any required rule later fails on rescan, the grade is withdrawn and state returns to WAIT. The grade describes setup quality only and carries no promised outcome.
+
+## Failure no sweep no trade | no sweep failure wait session range
+If neither Asia extreme is swept in London and no strong OB with BOS exists, the M15 AOI rule fails and there is no trade. Trading mid-range on bias alone is prediction. Overlay WAIT with missing sweep or POI named is the correct output.
+
+## Failure sweep without CHoCH | sweep without choch no reversal entry
+A sweep that closes back inside but never breaks lower-timeframe structure against the sweep is incomplete. Price may be pausing before acceptance breakout. No CHoCH means no entry, however clean the wick looks.
+
+## Failure CHoCH without sweep | choch without sweep weaker reversal
+A CHoCH with no prior liquidity sweep can be a pullback shift inside trend rather than reversal. Grade it down and target nearer pools. The playbook prefers sweep first, then shift, so stops are already taken.
+
+## Failure counter-bias sweep trade | counter bias failure against m15 h4
+Sweep reversals against M15 and H4 bias fail when trend displacement resumes through the sweep extreme. In M15 Pro bias is required, so counter-bias is invalid, not merely lower grade. Session Sweep preset still demands CHoCH, zone and RR.
+
+## Failure news spike sweep | news failure spike both sides swept
+News spikes sweep highs and lows, print false CHoCH, and mitigate zones in seconds. The news-clear rule blocks signals around CPI, NFP and FOMC sessions in T58 presets. Wait for post-news structure to rebuild before rearming.
+
+## Failure ranging day chop | ranging chop failure mid range trades
+Ranging days flip bias, mitigate OBs and fill FVGs without follow-through. Only range-extreme sweeps with CHoCH targeting the opposite extreme fit the model. Mid-range entries and repeated attempts are the chop failure mode.
+
+## Failure acceptance breakout shorted | acceptance breakout failure shorting strength
+Shorting a close-and-hold above Asia high, PDH or equal highs because it looks extended fights acceptance. The sweep definition requires close back inside. Once acceptance prints BOS and bullish zones, reversal shorts are invalid until bearish CHoCH.
+
+## Failure mitigated zone entry | mitigated zone failure deleted ob entry
+Entering at an OB after a close through its far edge is entering at a deleted level. The indicator removes mitigated blocks for this reason. Wait for breaker retest with new structure or a fresh zone.
+
+## Failure revisited zone entry | revisited zone failure used zone skip
+Zones revisited after price left them have consumed resting orders; T58 zone strategies skip already-revisited zones. Second and third taps without displacement are failure-prone. Prefer fresh zones from the latest displacement leg.
+
+## Failure zone too far 6 ATR | zone far 6 atr watch never signal
+A zone more than 6 ATR from price is shown to watch but never becomes a signal in T58. Distant zones belong to a different dealing range. Wait for price to travel there and rebuild trigger and freshness.
+
+## Failure stop inside liquidity | stop inside wick liquidity hunted failure
+Stops placed inside the sweep wick or inside the OB sit in the liquidity pool and get hunted by normal retest. Structural stop beyond extreme plus buffer is mandatory. If size cannot fit that stop, the trade does not fit the account.
+
+## Failure target beyond nearer pool | target beyond pool failure rr overstated
+Placing target beyond a nearer opposing pool overstates R because price often reacts at the first pool. Honest RR uses the first realistic liquidity or states partial plan. If honest R is below preset minimum, skip.
+
+## Failure chasing displacement | chasing displacement failure missed retrace
+Chasing after CHoCH displacement without retrace gives entry near target with stop still beyond sweep extreme. R collapses and pullback to the zone stops the chase entry. Missed trades are cheaper than chased losses.
+
+## Failure stale bias two hours | stale m15 bias 2 hours rescan failure
+T58 saves M15 bias for two hours; after that, or after major displacement, the bias may be wrong. Rescan M15 before entry-chart decisions. Acting on stale bias is a process failure, not a market failure.
+
+## Failure wrong instrument selected | wrong instrument chart mismatch alerts pause
+If the chart instrument does not match the selected market in T58, prices and tick values are wrong and alerts pause with a prompt to switch. Always confirm instrument, timeframe and last price. A perfect setup on the wrong symbol is no setup.
+
+## Failure unreadable price scale | unreadable price labels set prices failure
+If price labels cannot be read from the screenshot, levels are pixel guesses. Use Set prices and tap two known levels, or rescan with labels visible. Do not trade a ticket whose last price does not match your platform.
+
+## Failure line chart no candles | line chart no candles cannot read failure
+Line charts have no candles and cannot be read by T58; candlestick chart with 60 to 120 candles, gridlines on, crosshair off and few drawings works best. Structure, OB and FVG detection all need candle highs, lows and closes. Fix the chart before judging the signal.
+
+## Failure too few candles | too few candles 30 minimum zoom out
+Fewer than 30 candles read gives unreliable structure and no room for sweep, zone and target context. Zoom out to show at least 30, ideally 60 to 120 candles. History memory also needs 200 plus candles for 200 EMA and two days for previous-day levels.
+
+## Failure both sides swept whipsaw | both sides swept whipsaw failure stand aside
+When both session extremes are swept with no sustained CHoCH, liquidity is gone and direction is auction noise. Standing aside preserves capital for NY or next session. Forcing a third attempt on the same range is overtrading.
+
+## Failure weak displacement break | weak displacement small body break failure
+Structure breaks on small bodies with no FVG often reclaim immediately. Displacement quality below the 1.5 ATR OB threshold grades the zone and trigger down. Require a second confirming break or skip.
+
+## Failure premium long discount short | wrong location premium long discount short
+Longing deep premium or shorting deep discount after displacement means entering where the opposite side should be taking profit. Location failure alone drops grade and can veto counter-bias ideas. Wait for retrace to equilibrium or correct half.
+
+## Failure ignoring weekly context | weekly context ignored pwh pwl failure
+A session long into an unswept PWH with weekly bearish sweep context is trading into major supply. Weekly and daily dashboard context must be read before session entries. Align targets below major pools or skip.
+
+## Failure session window outside hours | outside execution window hours failure wait
+Signals outside 02:00-10:00 ET for M15 Pro, or 02:00-11:00 for Session Sweep, fail the window rule even if structure is perfect. Liquidity and follow-through differ outside London and NY mornings. Overlay WAIT is correct, not a missed opportunity.
+
+## Failure duplicate attempts same level | duplicate attempts same level revenge trading
+Repeated entries at the same swept level after invalidation is revenge trading; each close beyond the extreme proves acceptance. A new attempt needs a new sweep, new CHoCH and fresh zone. Otherwise stop for the session.
+
+## Failure screenshot gap session levels | screenshot gap session levels wrong failure
+A gap between session open and newest candle in the screenshot makes session levels wrong because T58 assumes no gap and newest candle is now. Scan fresh, continuous charts for session work. Verify Asia, London and NY extremes against your platform.
+
+## Failure prop firm automation assumption | automation ban analysis only manual orders
+T58 Trade Engine is analysis only and never places orders; the trader places and manages every trade manually. Assuming overlay lines equal executed orders leaves positions unprotected. Keep real broker stops and respect prop-firm automation rules.
+
+## Failure overfitting indicator settings | overfitting settings displacement cluster tuning
+Changing displacement multiple, cluster lookback or session windows to make history look clean overfits the indicator. Playbook defaults are 1.5 ATR displacement, six-candle cluster, Asia 20:00-00:00, London 02:00-05:00 and NY 07:00-10:00 ET. Log changes and forward-test rather than curve-fitting.
+
+## Failure treating grade as probability | grade not probability no win rate claim
+Grades A+, A, B and C describe rule confluence, not probability or expected win rate. The SMC Engine playbook supplies no validated statistics in this pack. Forward-test on paper or sim and record your own results before sizing up.
+
+## Failure ignoring spread and costs | spread costs slippage rr failure
+Spread, commissions and slippage reduce realised R, especially on M1 entries with tight stops. Minimum 0.5 ATR stop and 1:2 or 1:3 RR thresholds partly buffer costs. If costs consume a large fraction of stop distance, skip or use higher timeframe entry.
+
+## Failure holding through invalidation | holding invalidation close beyond extreme hope
+Holding after a close beyond the sweep extreme or protected swing converts a defined loss into an undefined one. Invalidation was specified before entry for this moment. Exit logic overrides grade, bias and session narrative.
+
+## Failure mode Asia high acceptance | failure asia high acceptance breakout trap
+If price closes beyond the Asia high and holds with BOS and zones forming beyond it, the sweep reversal thesis for that level is dead. Shorting or longing against acceptance without a fresh CHoCH is the trap. Reassess for continuation pullback or WAIT for the next session pool.
+
+## Failure mode Asia low acceptance | failure asia low acceptance breakout trap
+If price closes beyond the Asia low and holds with BOS and zones forming beyond it, the sweep reversal thesis for that level is dead. Shorting or longing against acceptance without a fresh CHoCH is the trap. Reassess for continuation pullback or WAIT for the next session pool.
+
+## Failure mode London high acceptance | failure london high acceptance breakout trap
+If price closes beyond the London high and holds with BOS and zones forming beyond it, the sweep reversal thesis for that level is dead. Shorting or longing against acceptance without a fresh CHoCH is the trap. Reassess for continuation pullback or WAIT for the next session pool.
+
+## Failure mode London low acceptance | failure london low acceptance breakout trap
+If price closes beyond the London low and holds with BOS and zones forming beyond it, the sweep reversal thesis for that level is dead. Shorting or longing against acceptance without a fresh CHoCH is the trap. Reassess for continuation pullback or WAIT for the next session pool.
+
+## Failure mode PDH acceptance | failure pdh acceptance breakout trap
+If price closes beyond the PDH and holds with BOS and zones forming beyond it, the sweep reversal thesis for that level is dead. Shorting or longing against acceptance without a fresh CHoCH is the trap. Reassess for continuation pullback or WAIT for the next session pool.
+
+## Failure mode PDL acceptance | failure pdl acceptance breakout trap
+If price closes beyond the PDL and holds with BOS and zones forming beyond it, the sweep reversal thesis for that level is dead. Shorting or longing against acceptance without a fresh CHoCH is the trap. Reassess for continuation pullback or WAIT for the next session pool.
+
+## Dashboard directional bias section | dashboard directional bias weekly daily
+The top dashboard section shows Weekly and Daily direction with context text such as Inside Prev D Range, Close above Prev D High, or Swept W High. Read it before structure rows; it frames whether session trades are with or against higher context. Neutral weekly and daily favours range sweep reversals.
+
+## Dashboard market structure section | dashboard market structure h4 15m 1m stage
+The lower dashboard section lists H4, 15M and 1M direction plus stage: Change of Character, Expansion or Continuation. Alignment down the rows is the quality check. A 1M flip against H4 and 15M is timing noise until higher rows shift.
+
+## Dashboard reading order top down | dashboard reading order weekly daily h4 m15 m1
+Read top-down: weekly context, daily context, H4 bias and stage, M15 bias and stage, then M1 trigger. Entry decisions start at M1 only after higher rows permit direction. Bottom-up reading causes counter-bias scalps dressed as reversals.
+
+## Dashboard colours bullish bearish neutral | dashboard colours blue red gray bias
+Bullish renders blue, bearish red and neutral gray by default in the SMC Engine suite. Colour is a summary of last close-based structure break, not a prediction. Verify the stage and context text before acting on colour alone.
+
+## H4 swing levels plotted lower timeframe | h4 swing levels dashed lower timeframe plot
+Optional H4 swing levels plot as dashed lines on lower timeframes, marking the levels whose break would shift H4 bias. Session entries into an H4 level need sweep and CHoCH respect. A close through the H4 level reframes the whole session plan.
+
+## Overlay LONG SHORT WAIT states | overlay long short wait states signal
+T58 overlay states are LONG or SHORT when required rules pass and price is at the zone, WATCH LONG or WATCH SHORT when direction and zone exist but rules or retrace are incomplete, and WAIT when no usable setup exists. WAIT must name the missing rule. Never display LONG or SHORT for an invalid setup.
+
+## Overlay WATCH state meaning | watch long short incomplete rules zone
+WATCH means a direction and zone are identified but entry conditions are not all met, for example M15 bias set before M1-M5 trigger, or price away from zone. Entry, stop and target lines may draw for planning. WATCH is not an order instruction.
+
+## Overlay entry SL TP lines | overlay entry stop target lines ticket
+Entry, stop loss and take profit lines draw whenever the strategy has direction and a zone, with the ticket showing prices, R and position size. Lines are analysis drawn on the screenshot, not broker orders. Verify each price on your platform before manual placement.
+
+## Overlay zone drawing OB FVG sessions | overlay zones ob fvg session boxes layers
+Strategy view draws what the active strategy reads: for M15 Pro the SMC suite layers structure, OB, FVG, liquidity, sessions, premium-discount line and dashboard. All layers adds every enabled layer and can clutter. Session Sweep view emphasises sessions, liquidity, events, OB and FVG.
+
+## Overlay sweep labels reading | swept label reading asia ldn ny pdh
+Labels such as Swept Asia H, Swept Ldn L, Swept PDH and Swept PWL mark the first close-back-inside raid of that level. The label direction implies the reversal side only after CHoCH. No label means no playbook sweep yet, regardless of wick appearance on another timeframe.
+
+## Overlay BOS CHoCH labels reading | bos choch labels chart reading bias
+BOS and CHoCH labels print at the broken level on the break candle close. Check prior bias to know whether the label is continuation or character change. Labels on internal structure are smaller and lowercase swing tags distinguish minor structure.
+
+## Overlay candidate dotted lines warning | candidate dotted lines unconfirmed warning overlay
+Dotted Swing High or Swing Low candidate lines are unconfirmed extremes awaiting three-candle pullback. Do not place stops or targets on candidate lines as if confirmed. They move if price extends, by design.
+
+## Candle memory same call zoom scroll | candle memory zoom scroll same call history
+T58 matches each scan to remembered candles for that instrument and timeframe so zooming or scrolling keeps the same call, entry, stop and target. New candles join memory and closed candles freeze. Fresh read clears memory when the chart changes or readings look wrong.
+
+## Alerts entry stop target tracking | alerts entry stop target tracking watch
+Tracked setups alert when price nears entry, reaches it, hits stop or target, or leaves without you, while T58 can see the chart. Phone-locked or other-app use needs the TradingView watchlist alerts script. Alerts never replace a real broker stop.
+
+## News clear toggle overlay | news clear toggle cpi nfp fomc overlay
+The news rule requires tapping News clear only when no CPI, NFP or FOMC session threatens the setup; there is no automatic news feed. Add news days in profile. A signal with news not clear is invalid in presets requiring it.
+
+## Set prices calibration overlay | set prices two known levels calibration
+If axis labels cannot be read, Set prices lets you tap two known levels to calibrate pixel-to-price conversion. Recheck last price against your platform after calibration. Uncalibrated tickets must not be traded.
+
+## Instrument selector overlay panel | instrument selector mes mnq mgc panel match
+The panel instrument selector must match the chart symbol so tick value, ATR context and alerts compare like with like. Mismatched instrument pauses alerts and asks to switch. Confirm symbol before every scan, especially after switching charts.
+
+## Timeframe rescan buttons overlay | timeframe buttons m1 h4 rescan panel
+Panel timeframe buttons rescan the same chart as M1 through H4 for bias and trigger workflow: M15 first for bias, then M1-M5 for entry. Scanning the entry chart as the wrong timeframe corrupts structure. Label screenshots by timeframe in your process.
+
+## Reason text missing rules overlay | reason missing rules overlay explain wait
+The card reason names missing required rules, such as no sweep or strong POI, no fresh break, or outside window. Read the reason before overriding WAIT manually. Overrides should be logged as discretionary, not playbook trades.
+
+## Changed call notification overlay | changed from call reason new candles
+If new candles flip the call, the card states changed from the prior direction and why. A flip usually means CHoCH against prior bias or zone mitigation. Do not average the old and new tickets; the old plan is invalidated.
+
+## Dashboard stage Change of Character | stage change of character streak zero
+Change of Character stage means the last break was a CHoCH and BOS streak is zero; new bias is unproven. Reversal entries here target nearest liquidity and grade cautiously. First BOS moves stage to Expansion.
+
+## Dashboard stage Expansion | stage expansion streak one bos
+Expansion stage follows the first BOS after CHoCH, confirming the new bias is expanding. Pullback entries to zones in this stage are the playbook sweet spot. Targets can extend to full opposing session or PDH and PDL pools.
+
+## Dashboard stage Continuation | stage continuation streak two trend
+Continuation stage means two or more BOS in bias direction; trend is established and counter-trend session sweeps are lowest quality. Trade pullbacks with bias or stand aside. Late continuation into PWH or PWL needs target discipline.
+
+## Overlay display clutter management | clutter layers strategy view all layers
+Use Strategy view by default and All layers only for review; clutter hides the sweep, zone and ticket that matter. Few drawings on the source chart also improves candle reading. If you cannot see entry, stop, target and invalidation at a glance, simplify.
+
+## Analysis only disclaimer overlay | analysis only never places orders disclaimer
+Every overlay output is analysis: T58 Trade Engine never places, modifies or cancels orders. The trader verifies prices, places orders manually and keeps broker stops. This boundary also keeps the tool outside prop-firm automation bans.
+
+## Scenario London sweeps Asia high aligned bearish | scenario london asia high bearish aligned short
+H4 and M15 bearish, London sweeps Asia high into premium, M5 CHoCH down, retrace to bearish OB overlapping fib 0.618. Short entry at zone, stop beyond sweep extreme, target Asia low then PDL. This is the A or A+ template when RR reaches at least 1:3 for M15 Pro.
+
+## Scenario London sweeps Asia low aligned bullish | scenario london asia low bullish aligned long
+H4 and M15 bullish, London sweeps Asia low into discount, M5 CHoCH up, retrace to bullish FVG and OB overlap. Long with stop beyond sweep low, target Asia high then PDH. Invalidation is close back below Asia low with acceptance.
+
+## Scenario London sweep counter-bias caution | scenario london sweep counter bias caution
+London sweeps Asia low but M15 and H4 remain bearish in Continuation stage; the long is counter-bias. M15 Pro invalidates it; Session Sweep may grade it B at best with CHoCH and 1:2 to Asia high. Prefer waiting for bearish continuation pullback.
+
+## Scenario NY sweeps London high reversal | scenario ny london high reversal short
+London trends up leaving London high unswept, NY sweeps it, closes back below and prints bearish M1 CHoCH with FVG. Short retrace to bearish zone, stop beyond NY extreme, targets London low and Asia low. If NY holds above London high, switch to continuation long pullbacks.
+
+## Scenario NY sweeps London low reversal | scenario ny london low reversal long
+London trends down, NY sweeps London low into discount and reclaims with bullish CHoCH displacement. Long the OB or FVG retrace, stop beyond sweep low, target London high. Acceptance below London low cancels and favours short continuation.
+
+## Scenario NY continuation after London sweep | scenario ny continuation london sweep done
+London already swept Asia low and ran to Asia high; NY pullback into bullish zone in discount with M15 bullish Expansion is continuation, not a new reversal. Long pullback targeting PDH or PWH liquidity. Chasing NY highs in premium without pullback grades C or WAIT.
+
+## Scenario NY reversal after London run | scenario ny reversal london run exhausted
+London runs to Asia high and PDH, NY sweeps both, closes back below with bearish CHoCH in premium. Short retrace targets Asia low, but grade depends on M15 bias flip; without M15 CHoCH it is counter-bias. First target nearer London low protects R.
+
+## Scenario Asia range day no sweep | scenario asia range no sweep wait day
+Asia range holds through London, no sweep, no strong OB with BOS, dashboard neutral inside previous day range. Correct output is WAIT all London window. NY may sweep an extreme; until then mid-range trades have no playbook basis.
+
+## Scenario double sweep then NY decision | scenario double sweep ny decision direction
+London sweeps both Asia sides and ranges; NY displacement BOS with FVG finally chooses direction. Trade NY pullback in BOS direction only if M15 bias agrees and zone is fresh. The earlier double sweep targets are already consumed.
+
+## Scenario PDH sweep at London open | scenario pdh sweep london open short
+London opens by sweeping PDH that overlaps Asia high, closes back below, bearish CHoCH follows. Overlapping pools make the short higher quality, target PDL via Asia low. Acceptance above PDH flips daily context bullish and cancels shorts.
+
+## Scenario PDL sweep at NY open | scenario pdl sweep ny open long
+NY sweeps PDL overlapping London low, reclaims, bullish CHoCH with displacement into discount zone. Long targets PDH through London and Asia highs. News at NY open must be clear or confirmation delayed until after the spike.
+
+## Scenario PWH sweep weekly reversal | scenario pwh sweep weekly reversal short
+Price sweeps PWH during London or NY, closes back below, weekly dashboard context turns bearish. Session shorts aligning with weekly sweep target PWL through daily pools, graded by M15 alignment. This is higher-timeframe reversal context, not a scalp.
+
+## Scenario PWL sweep weekly reversal long | scenario pwl sweep weekly reversal long
+A sweep of PWL with reclaim and bullish CHoCH sets weekly reversal context for longs toward PWH. Session entries still need zone retrace and RR. Close and hold below PWL is weekly acceptance down and cancels longs.
+
+## Scenario equal highs sweep into premium | scenario equal highs sweep premium short
+Equal highs above price in premium are swept by London, close back below, bearish MSS leaves FVG and OB. Short retrace, stop beyond equal-highs wick, target equal lows or Asia low. Breakout acceptance above equal highs invalidates.
+
+## Scenario equal lows sweep into discount | scenario equal lows sweep discount long
+Equal lows in discount are swept and reclaimed with bullish CHoCH displacement. Long the zone retrace toward equal highs and session high liquidity. Acceptance below equal lows means the pool was a breakout, not a trap.
+
+## Timeframe alignment H4 M15 M5 template | timeframe alignment h4 m15 m5 template
+Template: H4 bias and stage set context, M15 bias required for M15 Pro, M5 or M1 CHoCH or BOS triggers, zone on entry timeframe. All aligned plus sweep and location earns top grade. Any conflict is named and graded down, not hidden.
+
+## Timeframe conflict M1 against M15 | timeframe conflict m1 against m15 bias
+M1 bullish CHoCH against bearish M15 Continuation is a pullback signal, not a long reversal, in M15 Pro. Wait for M15 CHoCH or trade bearish pullback zones. Session Sweep counter-bias longs need sweep, discount and strict RR.
+
+## Timeframe conflict M15 against H4 | timeframe conflict m15 against h4 context
+M15 bullish Expansion against H4 bearish context can work for session targets but not weekly targets. Cap target at nearest opposing pool before H4 resistance. Grade B maximum until H4 shifts or price sweeps H4 liquidity and reclaims.
+
+## Entry timeframe M1 vs M5 choice | entry timeframe m1 vs m5 trigger choice
+M1 triggers earlier with smaller stops but more noise and cost sensitivity; M5 triggers later with cleaner displacement and zones. Both are valid M1-M5 playbook entries if fresh within 20 candles. Choose one consistently per instrument and log results separately.
+
+## Bias timeframe M15 scan workflow | m15 scan workflow bias saved two hours
+Workflow: scan M15 chart first to save bias for two hours, then scan M1-M5 entry chart with price labels visible. Rescan M15 after two hours, major news or structure flip. Skipping the M15 scan makes M15 Pro bias rule unverifiable.
+
+## Continuation vs reversal decision tree | continuation vs reversal decision sweep acceptance
+Decision: sweep plus close back inside plus CHoCH equals reversal plan; close beyond plus hold plus BOS equals continuation plan; neither equals WAIT. Premium or discount and dashboard stage break ties. Never run both plans on the same level simultaneously.
+
+## Session scenario grading summary | session scenario grading sweep choch location alignment
+Grade session scenarios by sweep quality, CHoCH displacement, zone freshness, premium or discount, fib overlap, timeframe alignment and RR. A+ needs all; A needs validity plus two bonuses in T58; B one bonus; C none. Invalid required rules mean WAIT regardless of narrative.
+
+## Forward testing SMC playbook | forward test paper sim record results
+Forward-test the SMC Engine playbook on paper or sim, recording sweep type, CHoCH quality, grade, RR and outcome per setup. The app research notes no demonstrated edge in small replays, so personal data must precede size. Do not import win rates from marketing or other traders.
+
+## Journal fields for session trades | journal fields session sweep grade outcome
+Journal date, session, level swept, bias H4 and M15, stage, trigger timeframe, zone type, location, fib, entry, stop, target, grade and invalidation result. Review by scenario type, such as London sweep Asia high, separately. Aggregate win rate alone hides which scenario pays.
+
+## Final checklist before manual order | final checklist manual order verify prices stop
+Before manual order verify instrument, timeframe, last price, M15 bias freshness, sweep label, fresh trigger, unmitigated zone, location, RR minimum, news clear, stop beyond extreme and broker stop placement. If any item fails, overlay state is WAIT or WATCH. T58 analysis never substitutes for this check.
+

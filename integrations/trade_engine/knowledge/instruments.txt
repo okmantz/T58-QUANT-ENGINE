@@ -1,0 +1,899 @@
+## ES MES Contract Specs Tick Size and Point Value | tick size tick value point value contract specs multiplier
+For E-mini S and P 500 (ES) and Micro E-mini S and P 500 (MES), ES ticks 0.25 points worth $12.50 per contract and $50 per full point, while MES ticks 0.25 points worth $1.25 per contract and $5 per full point. Tick value times ticks traveled equals dollar profit or loss before fees, so an engine should store tick size and tick value separately and never infer one from the other. A common bug is treating 1 point as 1 tick, which understates risk by the ticks per point factor.
+
+## ES MES Multiplier and Notional Exposure | multiplier notional exposure contract size leverage
+For ES MES, the ES multiplier is $50 times the index level and the MES multiplier is $5 times the index level, so at an index level of 6000 the notional exposure is about $300,000 for 1 ES and about $30,000 for 1 MES. Notional exposure explains why small percentage moves create large dollar swings, but risk is set by stop distance times point value rather than by notional alone. Margin is a performance bond against that exposure, not a purchase price or a maximum loss.
+
+## ES MES Size Comparison Mini Versus Micro | micro mini contract size comparison equivalence scaling
+For ES MES, 10 MES equal 1 ES in dollar exposure before fees, so 2 MES carry one fifth the point value of 1 ES at $10 per point versus $50 per point. Scaling down preserves the same price signal while cutting dollar risk per tick, which usually matters more than squeezing into the largest contract margin allows. Fees per contract rise as size is split into more micros, so equivalence in exposure is not equivalence in cost.
+
+## ES MES Globex Session Hours ET and CT | globex hours session times eastern central overnight
+For ES MES, Globex runs Sunday 6:00 PM ET (5:00 PM CT) through Friday 5:00 PM ET (4:00 PM CT) with a daily break from 5:00 to 6:00 PM ET (4:00 to 5:00 PM CT). All timestamps in a signal engine should be stored in one timezone and converted for display, because ET and CT differ by 1 hour and daylight saving shifts both against UTC. Session filters built on local clock time break twice a year if the timezone is not explicit.
+
+## ES MES Regular Session and Settlement Window | rth regular trading hours settlement cash close pit session
+For ES MES, regular trading hours are 9:30 AM to 4:00 PM ET (8:30 AM to 3:00 PM CT) and the daily settlement window sits near the 4:00 PM ET cash close, with a 4:15 PM ET (3:15 PM CT) Globex halt for equity index futures. Volume, spread quality and follow through usually peak inside the regular session, while settlement windows can print prices driven by closing flows rather than new information. An engine should tag bars by session phase so backtests do not mix overnight and regular session behavior.
+
+## ES MES Daily Break and Reopen Risk | daily break halt reopen gap globex pause
+For ES MES, Globex runs Sunday 6:00 PM ET (5:00 PM CT) through Friday 5:00 PM ET (4:00 PM CT) with a daily break from 5:00 to 6:00 PM ET (4:00 to 5:00 PM CT). Stops resting through a break cannot execute until trading resumes, so the fill can gap beyond the stop price when news lands during the pause. Position size should assume break gap risk whenever a trade is held across the halt.
+
+## ES MES Typical Daily Range Behavior | daily range typical range atr volatility regime
+For ES MES, a typical daily range is often roughly 30 to 70 points in calm to normal volatility and can exceed 100 points on major news days, so any fixed range assumption must be labeled regime dependent. A target that is a large fraction of the typical daily range needs either a strong trend day or several sessions, and a stop far smaller than routine noise will be hit by ordinary fluctuation. Range expectations are planning inputs, not predictions, and they must be refreshed as volatility changes.
+
+## ES MES ATR Interpretation for Stops and Targets | atr average true range stop distance target distance
+For ES MES, a typical daily range is often roughly 30 to 70 points in calm to normal volatility and can exceed 100 points on major news days, so any fixed range assumption must be labeled regime dependent. ATR measures recent travel, so expressing stops and targets as fractions of ATR keeps distances comparable across volatility regimes instead of freezing them in points. ATR says nothing about direction, and a high ATR reading after a news spike can overstate the next hour of movement.
+
+## ES MES Volatility Regime Expansion and Contraction | volatility regime expansion contraction range compression
+For ES MES, CPI, PCE, nonfarm payrolls, FOMC decisions and mega cap earnings move ES fastest, and the first 1 to 5 minutes after a red folder release often carry the widest spreads. Quiet compression often precedes expansion around scheduled catalysts, and stops sized for the quiet regime are routinely overrun in the expansion. An engine should widen invalidation or cut size when realized range expands, rather than keeping point distances fixed.
+
+## ES MES Liquidity Depth and Spread Quality | liquidity depth spread bid ask book quality
+For ES MES, ES is among the deepest futures markets in the world with a usual 1 tick spread in active hours, and MES tracks the same price with thinner but still usable depth. Spread cost is paid on entry and exit, so a 1 tick spread on a contract with a large tick value can exceed commissions by a wide margin. Liquidity also varies by contract month, and the front month is normally the only month a retail signal should trade.
+
+## ES MES Slippage Planning and Fill Assumptions | slippage fill quality market order stop execution
+For ES MES, 1 tick of slippage costs $12.50 per ES and $1.25 per MES, so a 2 tick slip on 2 ES adds $50 of unplanned loss beyond the stop distance. Backtests that assume fills exactly at stop and target prices overstate results, so a slippage allowance of at least 1 tick per side is a minimum honesty check. Slippage grows around news releases and in thin hours, which is when stops are most likely to trigger.
+
+## ES MES News Sensitivity and Release Windows | news sensitivity economic calendar releases catalysts
+For ES MES, CPI, PCE, nonfarm payrolls, FOMC decisions and mega cap earnings move ES fastest, and the first 1 to 5 minutes after a red folder release often carry the widest spreads. The seconds around a release combine the widest spreads with the fastest repricing, so many prop firms restrict trading through red folder events. An engine should carry a news calendar with blackout windows rather than discovering releases from price action alone.
+
+## ES MES Correlation Map and Related Markets | correlation related markets intermarket relationships
+For ES MES, ES and NQ usually move in the same direction with NQ traveling more points, while ES often moves opposite Treasury futures prices and the VIX when risk appetite shifts. Correlation is regime dependent and can flip sign during crises, so hedges and confirmation filters built on a fixed correlation need periodic rechecking. Trading two highly correlated contracts at full size is closer to one doubled position than to two independent trades.
+
+## ES MES Contract Months and Month Codes | contract months month codes expiry cycle symbols
+For ES MES, ES and MES list quarterly months March (H), June (M), September (U) and December (Z), so symbols read like ESH6, ESM6, ESU6 and ESZ6 with the digit marking the year. Month codes run F, G, H, J, K, M, N, Q, U, V, X and Z for January through December, skipping letters that could be confused with other symbols. A symbol parser must separate root, month code and year digit correctly or it will load the wrong contract.
+
+## ES MES Roll Expiry and Front Month Selection | roll expiry front month delivery last trade date
+For ES MES, volume migrates to the next quarterly contract roughly 1 to 2 weeks before the third Friday expiry, and a signal engine should roll on volume or open interest crossover rather than on the expiry date itself. Continuous charts splice contracts together, and the splice method changes historical prices, so backtests should state whether they use back adjusted or unadjusted series. Live trading must always reference a real tradable month, never a continuous symbol.
+
+## ES MES Initial and Maintenance Margin Concepts | initial margin maintenance margin performance bond span
+For ES MES, initial margin is the deposit required to open a position and maintenance margin is the lower level that triggers a margin call if account equity falls below it. Exchange margins are set by SPAN style risk arrays and change with volatility, while brokers and prop firms may require more than the exchange minimum. Margin controls how many contracts can be held, not how much a trade can lose.
+
+## ES MES Day Margin and Prop Firm Margin | day margin intraday margin prop firm buying power
+For ES MES, day margin is a reduced intraday requirement some brokers offer when positions close before the session end, and it can be several times smaller than overnight initial margin. Prop firm accounts usually replace margin logic with a maximum contract count and a trailing or daily drawdown limit. Sizing to day margin maximums routinely produces risk far beyond a $100 to $300 per trade budget.
+
+## ES MES Position Sizing Formula | position sizing formula contracts risk stop distance
+For ES MES, contracts equal dollar risk divided by stop distance in points times point value, rounded down to a whole contract. Rounding down keeps planned risk at or below budget, and if the result is 0 the correct action is a smaller contract or no trade. The formula must use the actual contract being traded, since 10 MES equal 1 ES in dollar exposure before fees, so 2 MES carry one fifth the point value of 1 ES at $10 per point versus $50 per point.
+
+## ES MES Sizing Example at 100 Dollar Risk | 100 dollar risk sizing example stop distance contracts
+For ES MES, at $100 risk a 2 point stop (8 ticks) on 1 ES risks exactly $100 before slippage, and the same 2 point stop risks $10 per MES so 10 MES also risk $100. A $100 risk budget is 0.2 percent of a $50,000 account, so 10 consecutive full losses cost about 2 percent before fees and slippage. If the realistic stop distance forces risk above $100 on the smallest contract, the setup does not fit the budget.
+
+## ES MES Sizing Example at 300 Dollar Risk | 300 dollar risk sizing example stop distance contracts
+For ES MES, at $300 risk a 6 point stop (24 ticks) on 1 ES risks $300, or a tighter 2 point stop allows 3 ES at $100 risk each, while MES needs 30 contracts at a 2 point stop to reach $300. A $300 risk budget is 0.6 percent of a $50,000 account, so 3 consecutive full losses approach 2 percent of the account before costs. Risk per trade should also shrink after losses if a daily loss guard is close, rather than staying fixed at $300.
+
+## ES MES Minimum Target Math at 300 Dollars | 300 dollar target distance minimum target points ticks
+For ES MES, a $300 target needs a 6 point move (24 ticks) on 1 ES, a 60 point move on 1 MES, or the same 6 point move spread across 10 MES. Comparing target distance with the typical daily range shows whether $300 is a routine move or requires an exceptional session at the chosen size. A target smaller than the stop distance demands a high win rate to break even after costs, and no win rate should be assumed without tested evidence.
+
+## ES MES Stop Distance in Ticks Versus Points | stop distance ticks points conversion invalidation
+For ES MES, ES ticks 0.25 points worth $12.50 per contract and $50 per full point, while MES ticks 0.25 points worth $1.25 per contract and $5 per full point. Converting every stop into ticks first prevents the classic error of multiplying points by tick value or ticks by point value. An engine should log entry, stop and target in both price and ticks so risk audits can be reproduced exactly.
+
+## ES MES Daily Loss Guard Math | daily loss limit guard drawdown halt risk budget
+For ES MES, a $600 daily loss guard allows 2 full $300 losses or 6 full $100 losses before trading must stop, and slippage plus fees consume part of that budget on every trade. A $1,000 firm daily limit with $300 risk leaves room for about 3 full losses, so the third trade of a losing day already threatens the account. Guards should halt new entries when remaining budget is smaller than the next planned risk.
+
+## ES MES Prop Firm Suitability and Rule Fit | prop firm evaluation suitability rules drawdown consistency
+For ES MES, ES suits prop evaluations because liquidity is deep and MES allows fine risk steps, but 1 ES at $50 per point can breach a $1,000 daily loss limit on a 20 point adverse move. Suitability depends on the firm rule set, including permitted products, news restrictions, maximum contracts, consistency rules and whether drawdown trails intraday or end of day balances. The same strategy can pass under one rule set and breach under another without any change in trades.
+
+## ES MES Fees Commissions and Tick Cost Drag | fees commissions exchange fees cost drag breakeven
+For ES MES, 1 tick of slippage costs $12.50 per ES and $1.25 per MES, so a 2 tick slip on 2 ES adds $50 of unplanned loss beyond the stop distance. Round turn cost includes commission, exchange and clearing fees plus spread and slippage, and micros pay more total fees per unit of exposure than minis. A setup targeting only a few ticks must clear those costs before it earns anything, which is why very small targets are fragile.
+
+## ES MES Overnight and Weekend Gap Risk | overnight gap weekend risk hold position globex
+For ES MES, overnight Globex ranges are usually narrower than the cash session, yet earnings, Asia and Europe headlines can gap ES several points through a resting stop. Stops do not guarantee a fill price when the market gaps, and the loss can exceed planned risk by the size of the gap times point value. Holding overnight also requires overnight margin and may violate prop firm flat by close rules.
+
+## ES MES Opening Range and First Hour Behavior | opening range first hour open drive session start
+For ES MES, regular trading hours are 9:30 AM to 4:00 PM ET (8:30 AM to 3:00 PM CT) and the daily settlement window sits near the 4:00 PM ET cash close, with a 4:15 PM ET (3:15 PM CT) Globex halt for equity index futures. The first 30 to 60 minutes of the regular session usually print the widest ranges and heaviest volume, so opening breakouts travel farther and fail faster than midday moves. An engine should measure opening behavior separately instead of applying all day averages to the open.
+
+## ES MES Midday Liquidity and Range Behavior | midday lunch lull afternoon session liquidity
+For ES MES, ES is among the deepest futures markets in the world with a usual 1 tick spread in active hours, and MES tracks the same price with thinner but still usable depth. Midday hours typically compress ranges and thin the book, which raises the share of movement consumed by spread and slippage. Signals that work in the morning often degrade at midday, so time of day filters belong in both backtest and live logic.
+
+## ES MES Close Settlement and End of Day Flows | close settlement end of day moc flows flatten
+For ES MES, regular trading hours are 9:30 AM to 4:00 PM ET (8:30 AM to 3:00 PM CT) and the daily settlement window sits near the 4:00 PM ET cash close, with a 4:15 PM ET (3:15 PM CT) Globex halt for equity index futures. Closing flows, settlement pricing and position flattening can push price in ways unrelated to the intraday signal, especially in the final 15 minutes. Prop traders who must be flat by the close should schedule exits before the closing auction window rather than at the last print.
+
+## ES MES Signal Engine Data Checks for This Market | data quality feed checks symbol mapping bars ticks
+For ES MES, ES and MES list quarterly months March (H), June (M), September (U) and December (Z), so symbols read like ESH6, ESM6, ESU6 and ESZ6 with the digit marking the year. An engine should verify symbol, contract month, tick size, session calendar and timezone before trusting any bar, because a wrong month or timezone silently corrupts every signal. Stale quotes, missing bars and duplicated timestamps should halt signal generation rather than produce trades from bad data.
+
+## NQ MNQ Contract Specs Tick Size and Point Value | tick size tick value point value contract specs multiplier
+For E-mini Nasdaq-100 (NQ) and Micro E-mini Nasdaq-100 (MNQ), NQ ticks 0.25 points worth $5 per contract and $20 per full point, while MNQ ticks 0.25 points worth $0.50 per contract and $2 per full point. Tick value times ticks traveled equals dollar profit or loss before fees, so an engine should store tick size and tick value separately and never infer one from the other. A common bug is treating 1 point as 1 tick, which understates risk by the ticks per point factor.
+
+## NQ MNQ Multiplier and Notional Exposure | multiplier notional exposure contract size leverage
+For NQ MNQ, the NQ multiplier is $20 times the index level and the MNQ multiplier is $2 times the index level, so at an index level of 21000 the notional exposure is about $420,000 for 1 NQ and about $42,000 for 1 MNQ. Notional exposure explains why small percentage moves create large dollar swings, but risk is set by stop distance times point value rather than by notional alone. Margin is a performance bond against that exposure, not a purchase price or a maximum loss.
+
+## NQ MNQ Size Comparison Mini Versus Micro | micro mini contract size comparison equivalence scaling
+For NQ MNQ, 10 MNQ equal 1 NQ in dollar exposure before fees, so 3 MNQ carry $6 per point versus $20 per point for 1 NQ. Scaling down preserves the same price signal while cutting dollar risk per tick, which usually matters more than squeezing into the largest contract margin allows. Fees per contract rise as size is split into more micros, so equivalence in exposure is not equivalence in cost.
+
+## NQ MNQ Globex Session Hours ET and CT | globex hours session times eastern central overnight
+For NQ MNQ, Globex runs Sunday 6:00 PM ET (5:00 PM CT) through Friday 5:00 PM ET (4:00 PM CT) with a daily break from 5:00 to 6:00 PM ET (4:00 to 5:00 PM CT). All timestamps in a signal engine should be stored in one timezone and converted for display, because ET and CT differ by 1 hour and daylight saving shifts both against UTC. Session filters built on local clock time break twice a year if the timezone is not explicit.
+
+## NQ MNQ Regular Session and Settlement Window | rth regular trading hours settlement cash close pit session
+For NQ MNQ, regular trading hours are 9:30 AM to 4:00 PM ET (8:30 AM to 3:00 PM CT) and the daily settlement window sits near the 4:00 PM ET cash close, with a 4:15 PM ET (3:15 PM CT) Globex halt for equity index futures. Volume, spread quality and follow through usually peak inside the regular session, while settlement windows can print prices driven by closing flows rather than new information. An engine should tag bars by session phase so backtests do not mix overnight and regular session behavior.
+
+## NQ MNQ Daily Break and Reopen Risk | daily break halt reopen gap globex pause
+For NQ MNQ, Globex runs Sunday 6:00 PM ET (5:00 PM CT) through Friday 5:00 PM ET (4:00 PM CT) with a daily break from 5:00 to 6:00 PM ET (4:00 to 5:00 PM CT). Stops resting through a break cannot execute until trading resumes, so the fill can gap beyond the stop price when news lands during the pause. Position size should assume break gap risk whenever a trade is held across the halt.
+
+## NQ MNQ Typical Daily Range Behavior | daily range typical range atr volatility regime
+For NQ MNQ, a typical daily range is often roughly 120 to 300 points in calm to normal volatility and can exceed 400 points on major news or earnings days, so range filters must scale with recent ATR. A target that is a large fraction of the typical daily range needs either a strong trend day or several sessions, and a stop far smaller than routine noise will be hit by ordinary fluctuation. Range expectations are planning inputs, not predictions, and they must be refreshed as volatility changes.
+
+## NQ MNQ ATR Interpretation for Stops and Targets | atr average true range stop distance target distance
+For NQ MNQ, a typical daily range is often roughly 120 to 300 points in calm to normal volatility and can exceed 400 points on major news or earnings days, so range filters must scale with recent ATR. ATR measures recent travel, so expressing stops and targets as fractions of ATR keeps distances comparable across volatility regimes instead of freezing them in points. ATR says nothing about direction, and a high ATR reading after a news spike can overstate the next hour of movement.
+
+## NQ MNQ Volatility Regime Expansion and Contraction | volatility regime expansion contraction range compression
+For NQ MNQ, CPI, FOMC, Treasury yields and mega cap tech earnings drive NQ hardest, and a single large constituent can move the index outside macro release windows. Quiet compression often precedes expansion around scheduled catalysts, and stops sized for the quiet regime are routinely overrun in the expansion. An engine should widen invalidation or cut size when realized range expands, rather than keeping point distances fixed.
+
+## NQ MNQ Liquidity Depth and Spread Quality | liquidity depth spread bid ask book quality
+For NQ MNQ, NQ is very liquid with a usual 1 tick spread in active hours, but its book thins faster than ES during fast moves and MNQ depth is materially smaller. Spread cost is paid on entry and exit, so a 1 tick spread on a contract with a large tick value can exceed commissions by a wide margin. Liquidity also varies by contract month, and the front month is normally the only month a retail signal should trade.
+
+## NQ MNQ Slippage Planning and Fill Assumptions | slippage fill quality market order stop execution
+For NQ MNQ, 1 tick of slippage costs $5 per NQ and $0.50 per MNQ, so a 4 tick slip (1 full point) on 2 NQ adds $40 beyond the planned stop. Backtests that assume fills exactly at stop and target prices overstate results, so a slippage allowance of at least 1 tick per side is a minimum honesty check. Slippage grows around news releases and in thin hours, which is when stops are most likely to trigger.
+
+## NQ MNQ News Sensitivity and Release Windows | news sensitivity economic calendar releases catalysts
+For NQ MNQ, CPI, FOMC, Treasury yields and mega cap tech earnings drive NQ hardest, and a single large constituent can move the index outside macro release windows. The seconds around a release combine the widest spreads with the fastest repricing, so many prop firms restrict trading through red folder events. An engine should carry a news calendar with blackout windows rather than discovering releases from price action alone.
+
+## NQ MNQ Correlation Map and Related Markets | correlation related markets intermarket relationships
+For NQ MNQ, NQ and ES usually share direction with NQ showing larger percentage swings, and NQ tends to fall when long Treasury yields rise because growth stock valuations discount future earnings more heavily. Correlation is regime dependent and can flip sign during crises, so hedges and confirmation filters built on a fixed correlation need periodic rechecking. Trading two highly correlated contracts at full size is closer to one doubled position than to two independent trades.
+
+## NQ MNQ Contract Months and Month Codes | contract months month codes expiry cycle symbols
+For NQ MNQ, NQ and MNQ list quarterly months March (H), June (M), September (U) and December (Z), so symbols read like NQH6, NQM6, NQU6 and NQZ6. Month codes run F, G, H, J, K, M, N, Q, U, V, X and Z for January through December, skipping letters that could be confused with other symbols. A symbol parser must separate root, month code and year digit correctly or it will load the wrong contract.
+
+## NQ MNQ Roll Expiry and Front Month Selection | roll expiry front month delivery last trade date
+For NQ MNQ, volume migrates to the next quarterly contract roughly 1 to 2 weeks before the third Friday expiry, and backtests should use a consistent roll rule to avoid artificial gaps. Continuous charts splice contracts together, and the splice method changes historical prices, so backtests should state whether they use back adjusted or unadjusted series. Live trading must always reference a real tradable month, never a continuous symbol.
+
+## NQ MNQ Initial and Maintenance Margin Concepts | initial margin maintenance margin performance bond span
+For NQ MNQ, initial margin is the deposit required to open a position and maintenance margin is the lower level that triggers a margin call if account equity falls below it. Exchange margins are set by SPAN style risk arrays and change with volatility, while brokers and prop firms may require more than the exchange minimum. Margin controls how many contracts can be held, not how much a trade can lose.
+
+## NQ MNQ Day Margin and Prop Firm Margin | day margin intraday margin prop firm buying power
+For NQ MNQ, day margin is a reduced intraday requirement some brokers offer when positions close before the session end, and it can be several times smaller than overnight initial margin. Prop firm accounts usually replace margin logic with a maximum contract count and a trailing or daily drawdown limit. Sizing to day margin maximums routinely produces risk far beyond a $100 to $300 per trade budget.
+
+## NQ MNQ Position Sizing Formula | position sizing formula contracts risk stop distance
+For NQ MNQ, contracts equal dollar risk divided by stop distance in points times point value, rounded down to a whole contract. Rounding down keeps planned risk at or below budget, and if the result is 0 the correct action is a smaller contract or no trade. The formula must use the actual contract being traded, since 10 MNQ equal 1 NQ in dollar exposure before fees, so 3 MNQ carry $6 per point versus $20 per point for 1 NQ.
+
+## NQ MNQ Sizing Example at 100 Dollar Risk | 100 dollar risk sizing example stop distance contracts
+For NQ MNQ, at $100 risk a 5 point stop (20 ticks) on 1 NQ risks exactly $100, and the same 5 point stop risks $10 per MNQ so 10 MNQ also risk $100. A $100 risk budget is 0.2 percent of a $50,000 account, so 10 consecutive full losses cost about 2 percent before fees and slippage. If the realistic stop distance forces risk above $100 on the smallest contract, the setup does not fit the budget.
+
+## NQ MNQ Sizing Example at 300 Dollar Risk | 300 dollar risk sizing example stop distance contracts
+For NQ MNQ, at $300 risk a 15 point stop (60 ticks) on 1 NQ risks $300, or a 5 point stop allows 3 NQ at $100 each, while MNQ needs 30 contracts at a 5 point stop to reach $300. A $300 risk budget is 0.6 percent of a $50,000 account, so 3 consecutive full losses approach 2 percent of the account before costs. Risk per trade should also shrink after losses if a daily loss guard is close, rather than staying fixed at $300.
+
+## NQ MNQ Minimum Target Math at 300 Dollars | 300 dollar target distance minimum target points ticks
+For NQ MNQ, a $300 target needs a 15 point move (60 ticks) on 1 NQ, a 150 point move on 1 MNQ, or the same 15 point move spread across 10 MNQ. Comparing target distance with the typical daily range shows whether $300 is a routine move or requires an exceptional session at the chosen size. A target smaller than the stop distance demands a high win rate to break even after costs, and no win rate should be assumed without tested evidence.
+
+## NQ MNQ Stop Distance in Ticks Versus Points | stop distance ticks points conversion invalidation
+For NQ MNQ, NQ ticks 0.25 points worth $5 per contract and $20 per full point, while MNQ ticks 0.25 points worth $0.50 per contract and $2 per full point. Converting every stop into ticks first prevents the classic error of multiplying points by tick value or ticks by point value. An engine should log entry, stop and target in both price and ticks so risk audits can be reproduced exactly.
+
+## NQ MNQ Daily Loss Guard Math | daily loss limit guard drawdown halt risk budget
+For NQ MNQ, a $600 daily loss guard allows 2 full $300 losses or 6 full $100 losses before trading must stop, and slippage plus fees consume part of that budget on every trade. A $1,000 firm daily limit with $300 risk leaves room for about 3 full losses, so the third trade of a losing day already threatens the account. Guards should halt new entries when remaining budget is smaller than the next planned risk.
+
+## NQ MNQ Prop Firm Suitability and Rule Fit | prop firm evaluation suitability rules drawdown consistency
+For NQ MNQ, MNQ suits prop evaluations because $2 per point permits precise sizing, while 1 NQ loses $1,000 on a 50 point adverse move that can occur inside one volatile hour. Suitability depends on the firm rule set, including permitted products, news restrictions, maximum contracts, consistency rules and whether drawdown trails intraday or end of day balances. The same strategy can pass under one rule set and breach under another without any change in trades.
+
+## NQ MNQ Fees Commissions and Tick Cost Drag | fees commissions exchange fees cost drag breakeven
+For NQ MNQ, 1 tick of slippage costs $5 per NQ and $0.50 per MNQ, so a 4 tick slip (1 full point) on 2 NQ adds $40 beyond the planned stop. Round turn cost includes commission, exchange and clearing fees plus spread and slippage, and micros pay more total fees per unit of exposure than minis. A setup targeting only a few ticks must clear those costs before it earns anything, which is why very small targets are fragile.
+
+## NQ MNQ Overnight and Weekend Gap Risk | overnight gap weekend risk hold position globex
+For NQ MNQ, overnight NQ can trend hard on Asia tech headlines and earnings released after the cash close, so overnight stops need wider distance or smaller size than daytime stops. Stops do not guarantee a fill price when the market gaps, and the loss can exceed planned risk by the size of the gap times point value. Holding overnight also requires overnight margin and may violate prop firm flat by close rules.
+
+## NQ MNQ Opening Range and First Hour Behavior | opening range first hour open drive session start
+For NQ MNQ, regular trading hours are 9:30 AM to 4:00 PM ET (8:30 AM to 3:00 PM CT) and the daily settlement window sits near the 4:00 PM ET cash close, with a 4:15 PM ET (3:15 PM CT) Globex halt for equity index futures. The first 30 to 60 minutes of the regular session usually print the widest ranges and heaviest volume, so opening breakouts travel farther and fail faster than midday moves. An engine should measure opening behavior separately instead of applying all day averages to the open.
+
+## NQ MNQ Midday Liquidity and Range Behavior | midday lunch lull afternoon session liquidity
+For NQ MNQ, NQ is very liquid with a usual 1 tick spread in active hours, but its book thins faster than ES during fast moves and MNQ depth is materially smaller. Midday hours typically compress ranges and thin the book, which raises the share of movement consumed by spread and slippage. Signals that work in the morning often degrade at midday, so time of day filters belong in both backtest and live logic.
+
+## NQ MNQ Close Settlement and End of Day Flows | close settlement end of day moc flows flatten
+For NQ MNQ, regular trading hours are 9:30 AM to 4:00 PM ET (8:30 AM to 3:00 PM CT) and the daily settlement window sits near the 4:00 PM ET cash close, with a 4:15 PM ET (3:15 PM CT) Globex halt for equity index futures. Closing flows, settlement pricing and position flattening can push price in ways unrelated to the intraday signal, especially in the final 15 minutes. Prop traders who must be flat by the close should schedule exits before the closing auction window rather than at the last print.
+
+## NQ MNQ Signal Engine Data Checks for This Market | data quality feed checks symbol mapping bars ticks
+For NQ MNQ, NQ and MNQ list quarterly months March (H), June (M), September (U) and December (Z), so symbols read like NQH6, NQM6, NQU6 and NQZ6. An engine should verify symbol, contract month, tick size, session calendar and timezone before trusting any bar, because a wrong month or timezone silently corrupts every signal. Stale quotes, missing bars and duplicated timestamps should halt signal generation rather than produce trades from bad data.
+
+## GC MGC Contract Specs Tick Size and Point Value | tick size tick value point value contract specs multiplier
+For Gold futures (GC) and Micro Gold futures (MGC), GC ticks 0.10 dollars per troy ounce worth $10 per contract and $100 per 1 dollar move on a 100 ounce contract, while MGC ticks 0.10 dollars worth $1 per contract and $10 per 1 dollar move on a 10 ounce contract. Tick value times ticks traveled equals dollar profit or loss before fees, so an engine should store tick size and tick value separately and never infer one from the other. A common bug is treating 1 point as 1 tick, which understates risk by the ticks per point factor.
+
+## GC MGC Multiplier and Notional Exposure | multiplier notional exposure contract size leverage
+For GC MGC, the GC multiplier is 100 troy ounces and the MGC multiplier is 10 troy ounces, so at $2,600 per ounce the notional exposure is about $260,000 for 1 GC and about $26,000 for 1 MGC. Notional exposure explains why small percentage moves create large dollar swings, but risk is set by stop distance times point value rather than by notional alone. Margin is a performance bond against that exposure, not a purchase price or a maximum loss.
+
+## GC MGC Size Comparison Mini Versus Micro | micro mini contract size comparison equivalence scaling
+For GC MGC, 10 MGC equal 1 GC in dollar exposure before fees, so 2 MGC carry $20 per 1 dollar move versus $100 per 1 dollar move for 1 GC. Scaling down preserves the same price signal while cutting dollar risk per tick, which usually matters more than squeezing into the largest contract margin allows. Fees per contract rise as size is split into more micros, so equivalence in exposure is not equivalence in cost.
+
+## GC MGC Globex Session Hours ET and CT | globex hours session times eastern central overnight
+For GC MGC, Globex runs Sunday 6:00 PM ET (5:00 PM CT) through Friday 5:00 PM ET (4:00 PM CT) with a daily break from 5:00 to 6:00 PM ET (4:00 to 5:00 PM CT). All timestamps in a signal engine should be stored in one timezone and converted for display, because ET and CT differ by 1 hour and daylight saving shifts both against UTC. Session filters built on local clock time break twice a year if the timezone is not explicit.
+
+## GC MGC Regular Session and Settlement Window | rth regular trading hours settlement cash close pit session
+For GC MGC, the COMEX pit session historically ran 8:20 AM to 1:30 PM ET (7:20 AM to 12:30 PM CT) and the daily settlement is set near 1:30 PM ET (12:30 PM CT), after which liquidity gradually thins. Volume, spread quality and follow through usually peak inside the regular session, while settlement windows can print prices driven by closing flows rather than new information. An engine should tag bars by session phase so backtests do not mix overnight and regular session behavior.
+
+## GC MGC Daily Break and Reopen Risk | daily break halt reopen gap globex pause
+For GC MGC, Globex runs Sunday 6:00 PM ET (5:00 PM CT) through Friday 5:00 PM ET (4:00 PM CT) with a daily break from 5:00 to 6:00 PM ET (4:00 to 5:00 PM CT). Stops resting through a break cannot execute until trading resumes, so the fill can gap beyond the stop price when news lands during the pause. Position size should assume break gap risk whenever a trade is held across the halt.
+
+## GC MGC Typical Daily Range Behavior | daily range typical range atr volatility regime
+For GC MGC, a typical daily range is often roughly $25 to $75 per ounce depending on the gold price level and volatility regime, and headline days can exceed $100, so dollar ranges must be rechecked against recent ATR. A target that is a large fraction of the typical daily range needs either a strong trend day or several sessions, and a stop far smaller than routine noise will be hit by ordinary fluctuation. Range expectations are planning inputs, not predictions, and they must be refreshed as volatility changes.
+
+## GC MGC ATR Interpretation for Stops and Targets | atr average true range stop distance target distance
+For GC MGC, a typical daily range is often roughly $25 to $75 per ounce depending on the gold price level and volatility regime, and headline days can exceed $100, so dollar ranges must be rechecked against recent ATR. ATR measures recent travel, so expressing stops and targets as fractions of ATR keeps distances comparable across volatility regimes instead of freezing them in points. ATR says nothing about direction, and a high ATR reading after a news spike can overstate the next hour of movement.
+
+## GC MGC Volatility Regime Expansion and Contraction | volatility regime expansion contraction range compression
+For GC MGC, real yields, the US dollar, CPI, FOMC language, central bank buying headlines and geopolitical shocks move gold, with the sharpest moves clustered at 8:30 AM ET data and 2:00 PM ET FOMC releases. Quiet compression often precedes expansion around scheduled catalysts, and stops sized for the quiet regime are routinely overrun in the expansion. An engine should widen invalidation or cut size when realized range expands, rather than keeping point distances fixed.
+
+## GC MGC Liquidity Depth and Spread Quality | liquidity depth spread bid ask book quality
+For GC MGC, GC is deep with a usual 1 tick spread in US hours, while MGC is thinner and can show wider spreads and less size at the touch outside active windows. Spread cost is paid on entry and exit, so a 1 tick spread on a contract with a large tick value can exceed commissions by a wide margin. Liquidity also varies by contract month, and the front month is normally the only month a retail signal should trade.
+
+## GC MGC Slippage Planning and Fill Assumptions | slippage fill quality market order stop execution
+For GC MGC, 1 tick of slippage costs $10 per GC and $1 per MGC, so a 3 tick slip on 2 GC adds $60 beyond the planned stop. Backtests that assume fills exactly at stop and target prices overstate results, so a slippage allowance of at least 1 tick per side is a minimum honesty check. Slippage grows around news releases and in thin hours, which is when stops are most likely to trigger.
+
+## GC MGC News Sensitivity and Release Windows | news sensitivity economic calendar releases catalysts
+For GC MGC, real yields, the US dollar, CPI, FOMC language, central bank buying headlines and geopolitical shocks move gold, with the sharpest moves clustered at 8:30 AM ET data and 2:00 PM ET FOMC releases. The seconds around a release combine the widest spreads with the fastest repricing, so many prop firms restrict trading through red folder events. An engine should carry a news calendar with blackout windows rather than discovering releases from price action alone.
+
+## GC MGC Correlation Map and Related Markets | correlation related markets intermarket relationships
+For GC MGC, gold often moves opposite the US dollar index and real Treasury yields, and it can rise with equities during liquidity driven rallies or fall with them during forced deleveraging. Correlation is regime dependent and can flip sign during crises, so hedges and confirmation filters built on a fixed correlation need periodic rechecking. Trading two highly correlated contracts at full size is closer to one doubled position than to two independent trades.
+
+## GC MGC Contract Months and Month Codes | contract months month codes expiry cycle symbols
+For GC MGC, GC lists February (G), April (J), June (M), August (Q), October (V) and December (Z) as active months, and MGC lists all 12 calendar months though volume concentrates in the GC cycle. Month codes run F, G, H, J, K, M, N, Q, U, V, X and Z for January through December, skipping letters that could be confused with other symbols. A symbol parser must separate root, month code and year digit correctly or it will load the wrong contract.
+
+## GC MGC Roll Expiry and Front Month Selection | roll expiry front month delivery last trade date
+For GC MGC, GC volume rolls to the next active month as the front month approaches first notice and delivery, typically in the final days of the month before the delivery month, and engines should never hold a signal into the delivery period by accident. Continuous charts splice contracts together, and the splice method changes historical prices, so backtests should state whether they use back adjusted or unadjusted series. Live trading must always reference a real tradable month, never a continuous symbol.
+
+## GC MGC Initial and Maintenance Margin Concepts | initial margin maintenance margin performance bond span
+For GC MGC, initial margin is the deposit required to open a position and maintenance margin is the lower level that triggers a margin call if account equity falls below it. Exchange margins are set by SPAN style risk arrays and change with volatility, while brokers and prop firms may require more than the exchange minimum. Margin controls how many contracts can be held, not how much a trade can lose.
+
+## GC MGC Day Margin and Prop Firm Margin | day margin intraday margin prop firm buying power
+For GC MGC, day margin is a reduced intraday requirement some brokers offer when positions close before the session end, and it can be several times smaller than overnight initial margin. Prop firm accounts usually replace margin logic with a maximum contract count and a trailing or daily drawdown limit. Sizing to day margin maximums routinely produces risk far beyond a $100 to $300 per trade budget.
+
+## GC MGC Position Sizing Formula | position sizing formula contracts risk stop distance
+For GC MGC, contracts equal dollar risk divided by stop distance in points times point value, rounded down to a whole contract. Rounding down keeps planned risk at or below budget, and if the result is 0 the correct action is a smaller contract or no trade. The formula must use the actual contract being traded, since 10 MGC equal 1 GC in dollar exposure before fees, so 2 MGC carry $20 per 1 dollar move versus $100 per 1 dollar move for 1 GC.
+
+## GC MGC Sizing Example at 100 Dollar Risk | 100 dollar risk sizing example stop distance contracts
+For GC MGC, at $100 risk a 1 dollar stop (10 ticks) on 1 GC risks $100 but is usually inside normal noise, while a 5 dollar stop risks $50 per MGC so 2 MGC risk $100 with a more realistic distance. A $100 risk budget is 0.2 percent of a $50,000 account, so 10 consecutive full losses cost about 2 percent before fees and slippage. If the realistic stop distance forces risk above $100 on the smallest contract, the setup does not fit the budget.
+
+## GC MGC Sizing Example at 300 Dollar Risk | 300 dollar risk sizing example stop distance contracts
+For GC MGC, at $300 risk a 3 dollar stop (30 ticks) on 1 GC risks $300, or a 5 dollar stop allows 6 MGC at $50 risk each for the same $300 total. A $300 risk budget is 0.6 percent of a $50,000 account, so 3 consecutive full losses approach 2 percent of the account before costs. Risk per trade should also shrink after losses if a daily loss guard is close, rather than staying fixed at $300.
+
+## GC MGC Minimum Target Math at 300 Dollars | 300 dollar target distance minimum target points ticks
+For GC MGC, a $300 target needs a 3 dollar move (30 ticks) on 1 GC, a 30 dollar move on 1 MGC, or the same 3 dollar move spread across 10 MGC. Comparing target distance with the typical daily range shows whether $300 is a routine move or requires an exceptional session at the chosen size. A target smaller than the stop distance demands a high win rate to break even after costs, and no win rate should be assumed without tested evidence.
+
+## GC MGC Stop Distance in Ticks Versus Points | stop distance ticks points conversion invalidation
+For GC MGC, GC ticks 0.10 dollars per troy ounce worth $10 per contract and $100 per 1 dollar move on a 100 ounce contract, while MGC ticks 0.10 dollars worth $1 per contract and $10 per 1 dollar move on a 10 ounce contract. Converting every stop into ticks first prevents the classic error of multiplying points by tick value or ticks by point value. An engine should log entry, stop and target in both price and ticks so risk audits can be reproduced exactly.
+
+## GC MGC Daily Loss Guard Math | daily loss limit guard drawdown halt risk budget
+For GC MGC, a $600 daily loss guard allows 2 full $300 losses or 6 full $100 losses before trading must stop, and slippage plus fees consume part of that budget on every trade. A $1,000 firm daily limit with $300 risk leaves room for about 3 full losses, so the third trade of a losing day already threatens the account. Guards should halt new entries when remaining budget is smaller than the next planned risk.
+
+## GC MGC Prop Firm Suitability and Rule Fit | prop firm evaluation suitability rules drawdown consistency
+For GC MGC, MGC suits prop evaluations far better than GC because $10 per dollar allows survivable stops, while 1 GC loses $1,000 on a 10 dollar adverse move that is common inside a single session. Suitability depends on the firm rule set, including permitted products, news restrictions, maximum contracts, consistency rules and whether drawdown trails intraday or end of day balances. The same strategy can pass under one rule set and breach under another without any change in trades.
+
+## GC MGC Fees Commissions and Tick Cost Drag | fees commissions exchange fees cost drag breakeven
+For GC MGC, 1 tick of slippage costs $10 per GC and $1 per MGC, so a 3 tick slip on 2 GC adds $60 beyond the planned stop. Round turn cost includes commission, exchange and clearing fees plus spread and slippage, and micros pay more total fees per unit of exposure than minis. A setup targeting only a few ticks must clear those costs before it earns anything, which is why very small targets are fragile.
+
+## GC MGC Overnight and Weekend Gap Risk | overnight gap weekend risk hold position globex
+For GC MGC, gold trades actively through London hours from about 3:00 AM ET, so the US open often inherits a move already in progress rather than starting from a quiet base. Stops do not guarantee a fill price when the market gaps, and the loss can exceed planned risk by the size of the gap times point value. Holding overnight also requires overnight margin and may violate prop firm flat by close rules.
+
+## GC MGC Opening Range and First Hour Behavior | opening range first hour open drive session start
+For GC MGC, the COMEX pit session historically ran 8:20 AM to 1:30 PM ET (7:20 AM to 12:30 PM CT) and the daily settlement is set near 1:30 PM ET (12:30 PM CT), after which liquidity gradually thins. The first 30 to 60 minutes of the regular session usually print the widest ranges and heaviest volume, so opening breakouts travel farther and fail faster than midday moves. An engine should measure opening behavior separately instead of applying all day averages to the open.
+
+## GC MGC Midday Liquidity and Range Behavior | midday lunch lull afternoon session liquidity
+For GC MGC, GC is deep with a usual 1 tick spread in US hours, while MGC is thinner and can show wider spreads and less size at the touch outside active windows. Midday hours typically compress ranges and thin the book, which raises the share of movement consumed by spread and slippage. Signals that work in the morning often degrade at midday, so time of day filters belong in both backtest and live logic.
+
+## GC MGC Close Settlement and End of Day Flows | close settlement end of day moc flows flatten
+For GC MGC, the COMEX pit session historically ran 8:20 AM to 1:30 PM ET (7:20 AM to 12:30 PM CT) and the daily settlement is set near 1:30 PM ET (12:30 PM CT), after which liquidity gradually thins. Closing flows, settlement pricing and position flattening can push price in ways unrelated to the intraday signal, especially in the final 15 minutes. Prop traders who must be flat by the close should schedule exits before the closing auction window rather than at the last print.
+
+## GC MGC Signal Engine Data Checks for This Market | data quality feed checks symbol mapping bars ticks
+For GC MGC, GC lists February (G), April (J), June (M), August (Q), October (V) and December (Z) as active months, and MGC lists all 12 calendar months though volume concentrates in the GC cycle. An engine should verify symbol, contract month, tick size, session calendar and timezone before trusting any bar, because a wrong month or timezone silently corrupts every signal. Stale quotes, missing bars and duplicated timestamps should halt signal generation rather than produce trades from bad data.
+
+## CL MCL Contract Specs Tick Size and Point Value | tick size tick value point value contract specs multiplier
+For WTI Crude Oil futures (CL) and Micro WTI Crude Oil futures (MCL), CL ticks 0.01 dollars per barrel worth $10 per contract and $1,000 per 1 dollar move on a 1,000 barrel contract, while MCL ticks 0.01 dollars worth $1 per contract and $100 per 1 dollar move on a 100 barrel contract. Tick value times ticks traveled equals dollar profit or loss before fees, so an engine should store tick size and tick value separately and never infer one from the other. A common bug is treating 1 point as 1 tick, which understates risk by the ticks per point factor.
+
+## CL MCL Multiplier and Notional Exposure | multiplier notional exposure contract size leverage
+For CL MCL, the CL multiplier is 1,000 barrels and the MCL multiplier is 100 barrels, so at $70 per barrel the notional exposure is about $70,000 for 1 CL and about $7,000 for 1 MCL. Notional exposure explains why small percentage moves create large dollar swings, but risk is set by stop distance times point value rather than by notional alone. Margin is a performance bond against that exposure, not a purchase price or a maximum loss.
+
+## CL MCL Size Comparison Mini Versus Micro | micro mini contract size comparison equivalence scaling
+For CL MCL, 10 MCL equal 1 CL in dollar exposure before fees, so 3 MCL carry $300 per 1 dollar move versus $1,000 per 1 dollar move for 1 CL. Scaling down preserves the same price signal while cutting dollar risk per tick, which usually matters more than squeezing into the largest contract margin allows. Fees per contract rise as size is split into more micros, so equivalence in exposure is not equivalence in cost.
+
+## CL MCL Globex Session Hours ET and CT | globex hours session times eastern central overnight
+For CL MCL, Globex runs Sunday 6:00 PM ET (5:00 PM CT) through Friday 5:00 PM ET (4:00 PM CT) with a daily break from 5:00 to 6:00 PM ET (4:00 to 5:00 PM CT). All timestamps in a signal engine should be stored in one timezone and converted for display, because ET and CT differ by 1 hour and daylight saving shifts both against UTC. Session filters built on local clock time break twice a year if the timezone is not explicit.
+
+## CL MCL Regular Session and Settlement Window | rth regular trading hours settlement cash close pit session
+For CL MCL, the NYMEX pit session historically ran 9:00 AM to 2:30 PM ET (8:00 AM to 1:30 PM CT) and the daily settlement is set near 2:30 PM ET (1:30 PM CT). Volume, spread quality and follow through usually peak inside the regular session, while settlement windows can print prices driven by closing flows rather than new information. An engine should tag bars by session phase so backtests do not mix overnight and regular session behavior.
+
+## CL MCL Daily Break and Reopen Risk | daily break halt reopen gap globex pause
+For CL MCL, Globex runs Sunday 6:00 PM ET (5:00 PM CT) through Friday 5:00 PM ET (4:00 PM CT) with a daily break from 5:00 to 6:00 PM ET (4:00 to 5:00 PM CT). Stops resting through a break cannot execute until trading resumes, so the fill can gap beyond the stop price when news lands during the pause. Position size should assume break gap risk whenever a trade is held across the halt.
+
+## CL MCL Typical Daily Range Behavior | daily range typical range atr volatility regime
+For CL MCL, a typical daily range is often roughly $1.50 to $3.50 per barrel in normal conditions and can exceed $5 on supply shocks, so fixed cent based stops fail when the regime changes. A target that is a large fraction of the typical daily range needs either a strong trend day or several sessions, and a stop far smaller than routine noise will be hit by ordinary fluctuation. Range expectations are planning inputs, not predictions, and they must be refreshed as volatility changes.
+
+## CL MCL ATR Interpretation for Stops and Targets | atr average true range stop distance target distance
+For CL MCL, a typical daily range is often roughly $1.50 to $3.50 per barrel in normal conditions and can exceed $5 on supply shocks, so fixed cent based stops fail when the regime changes. ATR measures recent travel, so expressing stops and targets as fractions of ATR keeps distances comparable across volatility regimes instead of freezing them in points. ATR says nothing about direction, and a high ATR reading after a news spike can overstate the next hour of movement.
+
+## CL MCL Volatility Regime Expansion and Contraction | volatility regime expansion contraction range compression
+For CL MCL, the Wednesday 10:30 AM ET EIA inventory report, OPEC decisions, API data on Tuesday afternoon, refinery outages and Middle East headlines are the dominant scheduled and unscheduled catalysts. Quiet compression often precedes expansion around scheduled catalysts, and stops sized for the quiet regime are routinely overrun in the expansion. An engine should widen invalidation or cut size when realized range expands, rather than keeping point distances fixed.
+
+## CL MCL Liquidity Depth and Spread Quality | liquidity depth spread bid ask book quality
+For CL MCL, CL front month liquidity is deep with a usual 1 tick spread in US hours, while MCL is thinner and back months of both contracts widen quickly. Spread cost is paid on entry and exit, so a 1 tick spread on a contract with a large tick value can exceed commissions by a wide margin. Liquidity also varies by contract month, and the front month is normally the only month a retail signal should trade.
+
+## CL MCL Slippage Planning and Fill Assumptions | slippage fill quality market order stop execution
+For CL MCL, 1 tick of slippage costs $10 per CL and $1 per MCL, so a 5 tick slip around the EIA report on 2 CL adds $100 beyond the planned stop. Backtests that assume fills exactly at stop and target prices overstate results, so a slippage allowance of at least 1 tick per side is a minimum honesty check. Slippage grows around news releases and in thin hours, which is when stops are most likely to trigger.
+
+## CL MCL News Sensitivity and Release Windows | news sensitivity economic calendar releases catalysts
+For CL MCL, the Wednesday 10:30 AM ET EIA inventory report, OPEC decisions, API data on Tuesday afternoon, refinery outages and Middle East headlines are the dominant scheduled and unscheduled catalysts. The seconds around a release combine the widest spreads with the fastest repricing, so many prop firms restrict trading through red folder events. An engine should carry a news calendar with blackout windows rather than discovering releases from price action alone.
+
+## CL MCL Correlation Map and Related Markets | correlation related markets intermarket relationships
+For CL MCL, crude often rises with growth expectations and equities in demand driven regimes, falls when the dollar strengthens sharply, and can decouple entirely on supply news. Correlation is regime dependent and can flip sign during crises, so hedges and confirmation filters built on a fixed correlation need periodic rechecking. Trading two highly correlated contracts at full size is closer to one doubled position than to two independent trades.
+
+## CL MCL Contract Months and Month Codes | contract months month codes expiry cycle symbols
+For CL MCL, CL and MCL list all 12 calendar months with codes F, G, H, J, K, M, N, Q, U, V, X and Z for January through December, and the front month expires about 3 business days before the 25th of the month before delivery. Month codes run F, G, H, J, K, M, N, Q, U, V, X and Z for January through December, skipping letters that could be confused with other symbols. A symbol parser must separate root, month code and year digit correctly or it will load the wrong contract.
+
+## CL MCL Roll Expiry and Front Month Selection | roll expiry front month delivery last trade date
+For CL MCL, CL rolls monthly and volume shifts to the next month several days before front month expiry, so a signal engine must roll early enough to avoid the illiquid final sessions and delivery mechanics. Continuous charts splice contracts together, and the splice method changes historical prices, so backtests should state whether they use back adjusted or unadjusted series. Live trading must always reference a real tradable month, never a continuous symbol.
+
+## CL MCL Initial and Maintenance Margin Concepts | initial margin maintenance margin performance bond span
+For CL MCL, initial margin is the deposit required to open a position and maintenance margin is the lower level that triggers a margin call if account equity falls below it. Exchange margins are set by SPAN style risk arrays and change with volatility, while brokers and prop firms may require more than the exchange minimum. Margin controls how many contracts can be held, not how much a trade can lose.
+
+## CL MCL Day Margin and Prop Firm Margin | day margin intraday margin prop firm buying power
+For CL MCL, day margin is a reduced intraday requirement some brokers offer when positions close before the session end, and it can be several times smaller than overnight initial margin. Prop firm accounts usually replace margin logic with a maximum contract count and a trailing or daily drawdown limit. Sizing to day margin maximums routinely produces risk far beyond a $100 to $300 per trade budget.
+
+## CL MCL Position Sizing Formula | position sizing formula contracts risk stop distance
+For CL MCL, contracts equal dollar risk divided by stop distance in points times point value, rounded down to a whole contract. Rounding down keeps planned risk at or below budget, and if the result is 0 the correct action is a smaller contract or no trade. The formula must use the actual contract being traded, since 10 MCL equal 1 CL in dollar exposure before fees, so 3 MCL carry $300 per 1 dollar move versus $1,000 per 1 dollar move for 1 CL.
+
+## CL MCL Sizing Example at 100 Dollar Risk | 100 dollar risk sizing example stop distance contracts
+For CL MCL, at $100 risk a 0.10 dollar stop (10 ticks) on 1 CL risks $100 but sits inside routine noise, while a 0.50 dollar stop risks $50 per MCL so 2 MCL risk $100. A $100 risk budget is 0.2 percent of a $50,000 account, so 10 consecutive full losses cost about 2 percent before fees and slippage. If the realistic stop distance forces risk above $100 on the smallest contract, the setup does not fit the budget.
+
+## CL MCL Sizing Example at 300 Dollar Risk | 300 dollar risk sizing example stop distance contracts
+For CL MCL, at $300 risk a 0.30 dollar stop (30 ticks) on 1 CL risks $300, or a 0.50 dollar stop allows 6 MCL at $50 risk each for the same $300 total. A $300 risk budget is 0.6 percent of a $50,000 account, so 3 consecutive full losses approach 2 percent of the account before costs. Risk per trade should also shrink after losses if a daily loss guard is close, rather than staying fixed at $300.
+
+## CL MCL Minimum Target Math at 300 Dollars | 300 dollar target distance minimum target points ticks
+For CL MCL, a $300 target needs a 0.30 dollar move (30 ticks) on 1 CL, a 3 dollar move on 1 MCL, or the same 0.30 dollar move spread across 10 MCL. Comparing target distance with the typical daily range shows whether $300 is a routine move or requires an exceptional session at the chosen size. A target smaller than the stop distance demands a high win rate to break even after costs, and no win rate should be assumed without tested evidence.
+
+## CL MCL Stop Distance in Ticks Versus Points | stop distance ticks points conversion invalidation
+For CL MCL, CL ticks 0.01 dollars per barrel worth $10 per contract and $1,000 per 1 dollar move on a 1,000 barrel contract, while MCL ticks 0.01 dollars worth $1 per contract and $100 per 1 dollar move on a 100 barrel contract. Converting every stop into ticks first prevents the classic error of multiplying points by tick value or ticks by point value. An engine should log entry, stop and target in both price and ticks so risk audits can be reproduced exactly.
+
+## CL MCL Daily Loss Guard Math | daily loss limit guard drawdown halt risk budget
+For CL MCL, a $600 daily loss guard allows 2 full $300 losses or 6 full $100 losses before trading must stop, and slippage plus fees consume part of that budget on every trade. A $1,000 firm daily limit with $300 risk leaves room for about 3 full losses, so the third trade of a losing day already threatens the account. Guards should halt new entries when remaining budget is smaller than the next planned risk.
+
+## CL MCL Prop Firm Suitability and Rule Fit | prop firm evaluation suitability rules drawdown consistency
+For CL MCL, MCL is the prop friendly crude contract because $100 per dollar permits realistic stops, while 1 CL loses $1,000 on a 1 dollar adverse move that crude can print in minutes. Suitability depends on the firm rule set, including permitted products, news restrictions, maximum contracts, consistency rules and whether drawdown trails intraday or end of day balances. The same strategy can pass under one rule set and breach under another without any change in trades.
+
+## CL MCL Fees Commissions and Tick Cost Drag | fees commissions exchange fees cost drag breakeven
+For CL MCL, 1 tick of slippage costs $10 per CL and $1 per MCL, so a 5 tick slip around the EIA report on 2 CL adds $100 beyond the planned stop. Round turn cost includes commission, exchange and clearing fees plus spread and slippage, and micros pay more total fees per unit of exposure than minis. A setup targeting only a few ticks must clear those costs before it earns anything, which is why very small targets are fragile.
+
+## CL MCL Overnight and Weekend Gap Risk | overnight gap weekend risk hold position globex
+For CL MCL, crude reacts to Asia demand headlines and overnight geopolitical news, and weekend gaps after supply headlines can jump well past a Friday closing stop level. Stops do not guarantee a fill price when the market gaps, and the loss can exceed planned risk by the size of the gap times point value. Holding overnight also requires overnight margin and may violate prop firm flat by close rules.
+
+## CL MCL Opening Range and First Hour Behavior | opening range first hour open drive session start
+For CL MCL, the NYMEX pit session historically ran 9:00 AM to 2:30 PM ET (8:00 AM to 1:30 PM CT) and the daily settlement is set near 2:30 PM ET (1:30 PM CT). The first 30 to 60 minutes of the regular session usually print the widest ranges and heaviest volume, so opening breakouts travel farther and fail faster than midday moves. An engine should measure opening behavior separately instead of applying all day averages to the open.
+
+## CL MCL Midday Liquidity and Range Behavior | midday lunch lull afternoon session liquidity
+For CL MCL, CL front month liquidity is deep with a usual 1 tick spread in US hours, while MCL is thinner and back months of both contracts widen quickly. Midday hours typically compress ranges and thin the book, which raises the share of movement consumed by spread and slippage. Signals that work in the morning often degrade at midday, so time of day filters belong in both backtest and live logic.
+
+## CL MCL Close Settlement and End of Day Flows | close settlement end of day moc flows flatten
+For CL MCL, the NYMEX pit session historically ran 9:00 AM to 2:30 PM ET (8:00 AM to 1:30 PM CT) and the daily settlement is set near 2:30 PM ET (1:30 PM CT). Closing flows, settlement pricing and position flattening can push price in ways unrelated to the intraday signal, especially in the final 15 minutes. Prop traders who must be flat by the close should schedule exits before the closing auction window rather than at the last print.
+
+## CL MCL Signal Engine Data Checks for This Market | data quality feed checks symbol mapping bars ticks
+For CL MCL, CL and MCL list all 12 calendar months with codes F, G, H, J, K, M, N, Q, U, V, X and Z for January through December, and the front month expires about 3 business days before the 25th of the month before delivery. An engine should verify symbol, contract month, tick size, session calendar and timezone before trusting any bar, because a wrong month or timezone silently corrupts every signal. Stale quotes, missing bars and duplicated timestamps should halt signal generation rather than produce trades from bad data.
+
+## RTY M2K Contract Specs Tick Size and Point Value | tick size tick value point value contract specs multiplier
+For E-mini Russell 2000 futures (RTY) and Micro E-mini Russell 2000 futures (M2K), RTY ticks 0.10 points worth $5 per contract and $50 per full point, while M2K ticks 0.10 points worth $0.50 per contract and $5 per full point. Tick value times ticks traveled equals dollar profit or loss before fees, so an engine should store tick size and tick value separately and never infer one from the other. A common bug is treating 1 point as 1 tick, which understates risk by the ticks per point factor.
+
+## RTY M2K Multiplier and Notional Exposure | multiplier notional exposure contract size leverage
+For RTY M2K, the RTY multiplier is $50 times the index level and the M2K multiplier is $5 times the index level, so at an index level of 2200 the notional exposure is about $110,000 for 1 RTY and about $11,000 for 1 M2K. Notional exposure explains why small percentage moves create large dollar swings, but risk is set by stop distance times point value rather than by notional alone. Margin is a performance bond against that exposure, not a purchase price or a maximum loss.
+
+## RTY M2K Size Comparison Mini Versus Micro | micro mini contract size comparison equivalence scaling
+For RTY M2K, 10 M2K equal 1 RTY in dollar exposure before fees, so 4 M2K carry $20 per point versus $50 per point for 1 RTY. Scaling down preserves the same price signal while cutting dollar risk per tick, which usually matters more than squeezing into the largest contract margin allows. Fees per contract rise as size is split into more micros, so equivalence in exposure is not equivalence in cost.
+
+## RTY M2K Globex Session Hours ET and CT | globex hours session times eastern central overnight
+For RTY M2K, Globex runs Sunday 6:00 PM ET (5:00 PM CT) through Friday 5:00 PM ET (4:00 PM CT) with a daily break from 5:00 to 6:00 PM ET (4:00 to 5:00 PM CT). All timestamps in a signal engine should be stored in one timezone and converted for display, because ET and CT differ by 1 hour and daylight saving shifts both against UTC. Session filters built on local clock time break twice a year if the timezone is not explicit.
+
+## RTY M2K Regular Session and Settlement Window | rth regular trading hours settlement cash close pit session
+For RTY M2K, regular trading hours are 9:30 AM to 4:00 PM ET (8:30 AM to 3:00 PM CT) and the daily settlement window sits near the 4:00 PM ET cash close, with a 4:15 PM ET (3:15 PM CT) Globex halt for equity index futures. Volume, spread quality and follow through usually peak inside the regular session, while settlement windows can print prices driven by closing flows rather than new information. An engine should tag bars by session phase so backtests do not mix overnight and regular session behavior.
+
+## RTY M2K Daily Break and Reopen Risk | daily break halt reopen gap globex pause
+For RTY M2K, Globex runs Sunday 6:00 PM ET (5:00 PM CT) through Friday 5:00 PM ET (4:00 PM CT) with a daily break from 5:00 to 6:00 PM ET (4:00 to 5:00 PM CT). Stops resting through a break cannot execute until trading resumes, so the fill can gap beyond the stop price when news lands during the pause. Position size should assume break gap risk whenever a trade is held across the halt.
+
+## RTY M2K Typical Daily Range Behavior | daily range typical range atr volatility regime
+For RTY M2K, a typical daily range is often roughly 15 to 35 points in calm to normal volatility and can exceed 50 points on rate shock days, reflecting small cap sensitivity to credit conditions. A target that is a large fraction of the typical daily range needs either a strong trend day or several sessions, and a stop far smaller than routine noise will be hit by ordinary fluctuation. Range expectations are planning inputs, not predictions, and they must be refreshed as volatility changes.
+
+## RTY M2K ATR Interpretation for Stops and Targets | atr average true range stop distance target distance
+For RTY M2K, a typical daily range is often roughly 15 to 35 points in calm to normal volatility and can exceed 50 points on rate shock days, reflecting small cap sensitivity to credit conditions. ATR measures recent travel, so expressing stops and targets as fractions of ATR keeps distances comparable across volatility regimes instead of freezing them in points. ATR says nothing about direction, and a high ATR reading after a news spike can overstate the next hour of movement.
+
+## RTY M2K Volatility Regime Expansion and Contraction | volatility regime expansion contraction range compression
+For RTY M2K, CPI, FOMC, regional bank stress, credit spreads and domestic growth data move RTY disproportionately because small caps carry more floating rate debt and domestic revenue exposure. Quiet compression often precedes expansion around scheduled catalysts, and stops sized for the quiet regime are routinely overrun in the expansion. An engine should widen invalidation or cut size when realized range expands, rather than keeping point distances fixed.
+
+## RTY M2K Liquidity Depth and Spread Quality | liquidity depth spread bid ask book quality
+For RTY M2K, RTY liquidity is thinner than ES and NQ with spreads that widen beyond 1 tick in fast markets, and M2K depth is smaller still. Spread cost is paid on entry and exit, so a 1 tick spread on a contract with a large tick value can exceed commissions by a wide margin. Liquidity also varies by contract month, and the front month is normally the only month a retail signal should trade.
+
+## RTY M2K Slippage Planning and Fill Assumptions | slippage fill quality market order stop execution
+For RTY M2K, 1 tick of slippage costs $5 per RTY and $0.50 per M2K, so a 3 tick slip on 2 RTY adds $30 beyond the planned stop. Backtests that assume fills exactly at stop and target prices overstate results, so a slippage allowance of at least 1 tick per side is a minimum honesty check. Slippage grows around news releases and in thin hours, which is when stops are most likely to trigger.
+
+## RTY M2K News Sensitivity and Release Windows | news sensitivity economic calendar releases catalysts
+For RTY M2K, CPI, FOMC, regional bank stress, credit spreads and domestic growth data move RTY disproportionately because small caps carry more floating rate debt and domestic revenue exposure. The seconds around a release combine the widest spreads with the fastest repricing, so many prop firms restrict trading through red folder events. An engine should carry a news calendar with blackout windows rather than discovering releases from price action alone.
+
+## RTY M2K Correlation Map and Related Markets | correlation related markets intermarket relationships
+For RTY M2K, RTY usually shares direction with ES but lags in mega cap led rallies and falls harder when yields rise or credit tightens, making the RTY to ES ratio a risk appetite gauge. Correlation is regime dependent and can flip sign during crises, so hedges and confirmation filters built on a fixed correlation need periodic rechecking. Trading two highly correlated contracts at full size is closer to one doubled position than to two independent trades.
+
+## RTY M2K Contract Months and Month Codes | contract months month codes expiry cycle symbols
+For RTY M2K, RTY and M2K list quarterly months March (H), June (M), September (U) and December (Z), so symbols read like RTYH6, RTYM6, RTYU6 and RTYZ6. Month codes run F, G, H, J, K, M, N, Q, U, V, X and Z for January through December, skipping letters that could be confused with other symbols. A symbol parser must separate root, month code and year digit correctly or it will load the wrong contract.
+
+## RTY M2K Roll Expiry and Front Month Selection | roll expiry front month delivery last trade date
+For RTY M2K, volume migrates to the next quarterly contract roughly 1 to 2 weeks before the third Friday expiry, and thin back months should never feed a live signal. Continuous charts splice contracts together, and the splice method changes historical prices, so backtests should state whether they use back adjusted or unadjusted series. Live trading must always reference a real tradable month, never a continuous symbol.
+
+## RTY M2K Initial and Maintenance Margin Concepts | initial margin maintenance margin performance bond span
+For RTY M2K, initial margin is the deposit required to open a position and maintenance margin is the lower level that triggers a margin call if account equity falls below it. Exchange margins are set by SPAN style risk arrays and change with volatility, while brokers and prop firms may require more than the exchange minimum. Margin controls how many contracts can be held, not how much a trade can lose.
+
+## RTY M2K Day Margin and Prop Firm Margin | day margin intraday margin prop firm buying power
+For RTY M2K, day margin is a reduced intraday requirement some brokers offer when positions close before the session end, and it can be several times smaller than overnight initial margin. Prop firm accounts usually replace margin logic with a maximum contract count and a trailing or daily drawdown limit. Sizing to day margin maximums routinely produces risk far beyond a $100 to $300 per trade budget.
+
+## RTY M2K Position Sizing Formula | position sizing formula contracts risk stop distance
+For RTY M2K, contracts equal dollar risk divided by stop distance in points times point value, rounded down to a whole contract. Rounding down keeps planned risk at or below budget, and if the result is 0 the correct action is a smaller contract or no trade. The formula must use the actual contract being traded, since 10 M2K equal 1 RTY in dollar exposure before fees, so 4 M2K carry $20 per point versus $50 per point for 1 RTY.
+
+## RTY M2K Sizing Example at 100 Dollar Risk | 100 dollar risk sizing example stop distance contracts
+For RTY M2K, at $100 risk a 2 point stop (20 ticks) on 1 RTY risks exactly $100, and the same 2 point stop risks $10 per M2K so 10 M2K also risk $100. A $100 risk budget is 0.2 percent of a $50,000 account, so 10 consecutive full losses cost about 2 percent before fees and slippage. If the realistic stop distance forces risk above $100 on the smallest contract, the setup does not fit the budget.
+
+## RTY M2K Sizing Example at 300 Dollar Risk | 300 dollar risk sizing example stop distance contracts
+For RTY M2K, at $300 risk a 6 point stop (60 ticks) on 1 RTY risks $300, or a 2 point stop allows 3 RTY at $100 each, while M2K needs 30 contracts at a 2 point stop to reach $300. A $300 risk budget is 0.6 percent of a $50,000 account, so 3 consecutive full losses approach 2 percent of the account before costs. Risk per trade should also shrink after losses if a daily loss guard is close, rather than staying fixed at $300.
+
+## RTY M2K Minimum Target Math at 300 Dollars | 300 dollar target distance minimum target points ticks
+For RTY M2K, a $300 target needs a 6 point move (60 ticks) on 1 RTY, a 60 point move on 1 M2K, or the same 6 point move spread across 10 M2K. Comparing target distance with the typical daily range shows whether $300 is a routine move or requires an exceptional session at the chosen size. A target smaller than the stop distance demands a high win rate to break even after costs, and no win rate should be assumed without tested evidence.
+
+## RTY M2K Stop Distance in Ticks Versus Points | stop distance ticks points conversion invalidation
+For RTY M2K, RTY ticks 0.10 points worth $5 per contract and $50 per full point, while M2K ticks 0.10 points worth $0.50 per contract and $5 per full point. Converting every stop into ticks first prevents the classic error of multiplying points by tick value or ticks by point value. An engine should log entry, stop and target in both price and ticks so risk audits can be reproduced exactly.
+
+## RTY M2K Daily Loss Guard Math | daily loss limit guard drawdown halt risk budget
+For RTY M2K, a $600 daily loss guard allows 2 full $300 losses or 6 full $100 losses before trading must stop, and slippage plus fees consume part of that budget on every trade. A $1,000 firm daily limit with $300 risk leaves room for about 3 full losses, so the third trade of a losing day already threatens the account. Guards should halt new entries when remaining budget is smaller than the next planned risk.
+
+## RTY M2K Prop Firm Suitability and Rule Fit | prop firm evaluation suitability rules drawdown consistency
+For RTY M2K, M2K suits prop evaluations with $5 per point sizing steps, while RTY slippage in fast markets makes it a secondary choice behind ES and NQ for tight daily loss limits. Suitability depends on the firm rule set, including permitted products, news restrictions, maximum contracts, consistency rules and whether drawdown trails intraday or end of day balances. The same strategy can pass under one rule set and breach under another without any change in trades.
+
+## RTY M2K Fees Commissions and Tick Cost Drag | fees commissions exchange fees cost drag breakeven
+For RTY M2K, 1 tick of slippage costs $5 per RTY and $0.50 per M2K, so a 3 tick slip on 2 RTY adds $30 beyond the planned stop. Round turn cost includes commission, exchange and clearing fees plus spread and slippage, and micros pay more total fees per unit of exposure than minis. A setup targeting only a few ticks must clear those costs before it earns anything, which is why very small targets are fragile.
+
+## YM MYM Contract Specs Tick Size and Point Value | tick size tick value point value contract specs multiplier
+For E-mini Dow Jones futures (YM) and Micro E-mini Dow Jones futures (MYM), YM ticks 1 point worth $5 per contract and $5 per full point, while MYM ticks 1 point worth $0.50 per contract and $0.50 per full point. Tick value times ticks traveled equals dollar profit or loss before fees, so an engine should store tick size and tick value separately and never infer one from the other. A common bug is treating 1 point as 1 tick, which understates risk by the ticks per point factor.
+
+## YM MYM Multiplier and Notional Exposure | multiplier notional exposure contract size leverage
+For YM MYM, the YM multiplier is $5 times the index level and the MYM multiplier is $0.50 times the index level, so at an index level of 44000 the notional exposure is about $220,000 for 1 YM and about $22,000 for 1 MYM. Notional exposure explains why small percentage moves create large dollar swings, but risk is set by stop distance times point value rather than by notional alone. Margin is a performance bond against that exposure, not a purchase price or a maximum loss.
+
+## YM MYM Size Comparison Mini Versus Micro | micro mini contract size comparison equivalence scaling
+For YM MYM, 10 MYM equal 1 YM in dollar exposure before fees, so 6 MYM carry $3 per point versus $5 per point for 1 YM. Scaling down preserves the same price signal while cutting dollar risk per tick, which usually matters more than squeezing into the largest contract margin allows. Fees per contract rise as size is split into more micros, so equivalence in exposure is not equivalence in cost.
+
+## YM MYM Globex Session Hours ET and CT | globex hours session times eastern central overnight
+For YM MYM, Globex runs Sunday 6:00 PM ET (5:00 PM CT) through Friday 5:00 PM ET (4:00 PM CT) with a daily break from 5:00 to 6:00 PM ET (4:00 to 5:00 PM CT). All timestamps in a signal engine should be stored in one timezone and converted for display, because ET and CT differ by 1 hour and daylight saving shifts both against UTC. Session filters built on local clock time break twice a year if the timezone is not explicit.
+
+## YM MYM Regular Session and Settlement Window | rth regular trading hours settlement cash close pit session
+For YM MYM, regular trading hours are 9:30 AM to 4:00 PM ET (8:30 AM to 3:00 PM CT) and the daily settlement window sits near the 4:00 PM ET cash close, with a 4:15 PM ET (3:15 PM CT) Globex halt for equity index futures. Volume, spread quality and follow through usually peak inside the regular session, while settlement windows can print prices driven by closing flows rather than new information. An engine should tag bars by session phase so backtests do not mix overnight and regular session behavior.
+
+## YM MYM Daily Break and Reopen Risk | daily break halt reopen gap globex pause
+For YM MYM, Globex runs Sunday 6:00 PM ET (5:00 PM CT) through Friday 5:00 PM ET (4:00 PM CT) with a daily break from 5:00 to 6:00 PM ET (4:00 to 5:00 PM CT). Stops resting through a break cannot execute until trading resumes, so the fill can gap beyond the stop price when news lands during the pause. Position size should assume break gap risk whenever a trade is held across the halt.
+
+## YM MYM Typical Daily Range Behavior | daily range typical range atr volatility regime
+For YM MYM, a typical daily range is often roughly 250 to 600 points in calm to normal volatility and can exceed 900 points on major news days, because the Dow level makes point ranges look larger than ES ranges. A target that is a large fraction of the typical daily range needs either a strong trend day or several sessions, and a stop far smaller than routine noise will be hit by ordinary fluctuation. Range expectations are planning inputs, not predictions, and they must be refreshed as volatility changes.
+
+## YM MYM ATR Interpretation for Stops and Targets | atr average true range stop distance target distance
+For YM MYM, a typical daily range is often roughly 250 to 600 points in calm to normal volatility and can exceed 900 points on major news days, because the Dow level makes point ranges look larger than ES ranges. ATR measures recent travel, so expressing stops and targets as fractions of ATR keeps distances comparable across volatility regimes instead of freezing them in points. ATR says nothing about direction, and a high ATR reading after a news spike can overstate the next hour of movement.
+
+## YM MYM Volatility Regime Expansion and Contraction | volatility regime expansion contraction range compression
+For YM MYM, CPI, FOMC, large Dow constituent earnings and industrial or financial sector headlines move YM, and one high priced constituent can swing the price weighted index by itself. Quiet compression often precedes expansion around scheduled catalysts, and stops sized for the quiet regime are routinely overrun in the expansion. An engine should widen invalidation or cut size when realized range expands, rather than keeping point distances fixed.
+
+## YM MYM Liquidity Depth and Spread Quality | liquidity depth spread bid ask book quality
+For YM MYM, YM liquidity is solid but below ES, with a usual 1 tick spread in active hours and thinner MYM depth that still tracks the same price. Spread cost is paid on entry and exit, so a 1 tick spread on a contract with a large tick value can exceed commissions by a wide margin. Liquidity also varies by contract month, and the front month is normally the only month a retail signal should trade.
+
+## YM MYM Slippage Planning and Fill Assumptions | slippage fill quality market order stop execution
+For YM MYM, 1 tick of slippage costs $5 per YM and $0.50 per MYM, so a 5 tick slip on 2 YM adds $50 beyond the planned stop. Backtests that assume fills exactly at stop and target prices overstate results, so a slippage allowance of at least 1 tick per side is a minimum honesty check. Slippage grows around news releases and in thin hours, which is when stops are most likely to trigger.
+
+## YM MYM News Sensitivity and Release Windows | news sensitivity economic calendar releases catalysts
+For YM MYM, CPI, FOMC, large Dow constituent earnings and industrial or financial sector headlines move YM, and one high priced constituent can swing the price weighted index by itself. The seconds around a release combine the widest spreads with the fastest repricing, so many prop firms restrict trading through red folder events. An engine should carry a news calendar with blackout windows rather than discovering releases from price action alone.
+
+## YM MYM Correlation Map and Related Markets | correlation related markets intermarket relationships
+For YM MYM, YM usually shares direction with ES with a value and industrial tilt, and it tends to outperform in rate falling reflation regimes and lag in mega cap tech led rallies. Correlation is regime dependent and can flip sign during crises, so hedges and confirmation filters built on a fixed correlation need periodic rechecking. Trading two highly correlated contracts at full size is closer to one doubled position than to two independent trades.
+
+## YM MYM Contract Months and Month Codes | contract months month codes expiry cycle symbols
+For YM MYM, YM and MYM list quarterly months March (H), June (M), September (U) and December (Z), so symbols read like YMH6, YMM6, YMU6 and YMZ6. Month codes run F, G, H, J, K, M, N, Q, U, V, X and Z for January through December, skipping letters that could be confused with other symbols. A symbol parser must separate root, month code and year digit correctly or it will load the wrong contract.
+
+## YM MYM Roll Expiry and Front Month Selection | roll expiry front month delivery last trade date
+For YM MYM, volume migrates to the next quarterly contract roughly 1 to 2 weeks before the third Friday expiry, and engines should roll on volume crossover to keep bars continuous. Continuous charts splice contracts together, and the splice method changes historical prices, so backtests should state whether they use back adjusted or unadjusted series. Live trading must always reference a real tradable month, never a continuous symbol.
+
+## YM MYM Initial and Maintenance Margin Concepts | initial margin maintenance margin performance bond span
+For YM MYM, initial margin is the deposit required to open a position and maintenance margin is the lower level that triggers a margin call if account equity falls below it. Exchange margins are set by SPAN style risk arrays and change with volatility, while brokers and prop firms may require more than the exchange minimum. Margin controls how many contracts can be held, not how much a trade can lose.
+
+## YM MYM Day Margin and Prop Firm Margin | day margin intraday margin prop firm buying power
+For YM MYM, day margin is a reduced intraday requirement some brokers offer when positions close before the session end, and it can be several times smaller than overnight initial margin. Prop firm accounts usually replace margin logic with a maximum contract count and a trailing or daily drawdown limit. Sizing to day margin maximums routinely produces risk far beyond a $100 to $300 per trade budget.
+
+## YM MYM Position Sizing Formula | position sizing formula contracts risk stop distance
+For YM MYM, contracts equal dollar risk divided by stop distance in points times point value, rounded down to a whole contract. Rounding down keeps planned risk at or below budget, and if the result is 0 the correct action is a smaller contract or no trade. The formula must use the actual contract being traded, since 10 MYM equal 1 YM in dollar exposure before fees, so 6 MYM carry $3 per point versus $5 per point for 1 YM.
+
+## YM MYM Sizing Example at 100 Dollar Risk | 100 dollar risk sizing example stop distance contracts
+For YM MYM, at $100 risk a 20 point stop (20 ticks) on 1 YM risks exactly $100, and the same 20 point stop risks $10 per MYM so 10 MYM also risk $100. A $100 risk budget is 0.2 percent of a $50,000 account, so 10 consecutive full losses cost about 2 percent before fees and slippage. If the realistic stop distance forces risk above $100 on the smallest contract, the setup does not fit the budget.
+
+## YM MYM Sizing Example at 300 Dollar Risk | 300 dollar risk sizing example stop distance contracts
+For YM MYM, at $300 risk a 60 point stop (60 ticks) on 1 YM risks $300, or a 20 point stop allows 3 YM at $100 each, while MYM needs 30 contracts at a 20 point stop to reach $300. A $300 risk budget is 0.6 percent of a $50,000 account, so 3 consecutive full losses approach 2 percent of the account before costs. Risk per trade should also shrink after losses if a daily loss guard is close, rather than staying fixed at $300.
+
+## YM MYM Minimum Target Math at 300 Dollars | 300 dollar target distance minimum target points ticks
+For YM MYM, a $300 target needs a 60 point move (60 ticks) on 1 YM, a 600 point move on 1 MYM, or the same 60 point move spread across 10 MYM. Comparing target distance with the typical daily range shows whether $300 is a routine move or requires an exceptional session at the chosen size. A target smaller than the stop distance demands a high win rate to break even after costs, and no win rate should be assumed without tested evidence.
+
+## YM MYM Stop Distance in Ticks Versus Points | stop distance ticks points conversion invalidation
+For YM MYM, YM ticks 1 point worth $5 per contract and $5 per full point, while MYM ticks 1 point worth $0.50 per contract and $0.50 per full point. Converting every stop into ticks first prevents the classic error of multiplying points by tick value or ticks by point value. An engine should log entry, stop and target in both price and ticks so risk audits can be reproduced exactly.
+
+## YM MYM Daily Loss Guard Math | daily loss limit guard drawdown halt risk budget
+For YM MYM, a $600 daily loss guard allows 2 full $300 losses or 6 full $100 losses before trading must stop, and slippage plus fees consume part of that budget on every trade. A $1,000 firm daily limit with $300 risk leaves room for about 3 full losses, so the third trade of a losing day already threatens the account. Guards should halt new entries when remaining budget is smaller than the next planned risk.
+
+## YM MYM Prop Firm Suitability and Rule Fit | prop firm evaluation suitability rules drawdown consistency
+For YM MYM, MYM and even 1 YM suit prop evaluations because $5 per point on YM is gentler than ES at $50 per point, though YM point ranges are roughly 10 times ES point ranges. Suitability depends on the firm rule set, including permitted products, news restrictions, maximum contracts, consistency rules and whether drawdown trails intraday or end of day balances. The same strategy can pass under one rule set and breach under another without any change in trades.
+
+## YM MYM Fees Commissions and Tick Cost Drag | fees commissions exchange fees cost drag breakeven
+For YM MYM, 1 tick of slippage costs $5 per YM and $0.50 per MYM, so a 5 tick slip on 2 YM adds $50 beyond the planned stop. Round turn cost includes commission, exchange and clearing fees plus spread and slippage, and micros pay more total fees per unit of exposure than minis. A setup targeting only a few ticks must clear those costs before it earns anything, which is why very small targets are fragile.
+
+## ZB ZN ZF ZT Contract Specs Tick Size and Point Value | tick size tick value point value contract specs multiplier
+For Treasury futures ZB (30 year bond), ZN (10 year note), ZF (5 year note) and ZT (2 year note), ZB ticks 1/32 of a point worth $31.25, ZN ticks 1/2 of 1/32 worth $15.625, ZF ticks 1/4 of 1/32 worth $7.8125 and ZT ticks 1/8 of 1/32 worth $7.8125, with 1 full point worth $1,000 on ZB, ZN and ZF and $2,000 on ZT. Tick value times ticks traveled equals dollar profit or loss before fees, so an engine should store tick size and tick value separately and never infer one from the other. A common bug is treating 1 point as 1 tick, which understates risk by the ticks per point factor.
+
+## ZB ZN ZF ZT Multiplier and Notional Exposure | multiplier notional exposure contract size leverage
+For ZB ZN ZF ZT, ZB, ZN and ZF each represent $100,000 face value while ZT represents $200,000 face value, and prices quote as a percentage of par so a price of 110 means about $110,000 of face value exposure on a $100,000 contract. Notional exposure explains why small percentage moves create large dollar swings, but risk is set by stop distance times point value rather than by notional alone. Margin is a performance bond against that exposure, not a purchase price or a maximum loss.
+
+## ZB ZN ZF ZT Size Comparison Mini Versus Micro | micro mini contract size comparison equivalence scaling
+For ZB ZN ZF ZT, there is no 1/10 micro in this set, so size steps come from contract choice, where ZT and ZF move $7.8125 per tick, ZN moves $15.625 per tick and ZB moves $31.25 per tick. Scaling down preserves the same price signal while cutting dollar risk per tick, which usually matters more than squeezing into the largest contract margin allows. Fees per contract rise as size is split into more micros, so equivalence in exposure is not equivalence in cost.
+
+## ZB ZN ZF ZT Globex Session Hours ET and CT | globex hours session times eastern central overnight
+For ZB ZN ZF ZT, Globex runs Sunday 6:00 PM ET (5:00 PM CT) through Friday 5:00 PM ET (4:00 PM CT) with a daily break from 5:00 to 6:00 PM ET (4:00 to 5:00 PM CT). All timestamps in a signal engine should be stored in one timezone and converted for display, because ET and CT differ by 1 hour and daylight saving shifts both against UTC. Session filters built on local clock time break twice a year if the timezone is not explicit.
+
+## ZB ZN ZF ZT Regular Session and Settlement Window | rth regular trading hours settlement cash close pit session
+For ZB ZN ZF ZT, the CBOT pit session historically ran 8:20 AM to 3:00 PM ET (7:20 AM to 2:00 PM CT) and the daily settlement is set near 3:00 PM ET (2:00 PM CT), with cash Treasury trading driving the active window. Volume, spread quality and follow through usually peak inside the regular session, while settlement windows can print prices driven by closing flows rather than new information. An engine should tag bars by session phase so backtests do not mix overnight and regular session behavior.
+
+## ZB ZN ZF ZT Daily Break and Reopen Risk | daily break halt reopen gap globex pause
+For ZB ZN ZF ZT, Globex runs Sunday 6:00 PM ET (5:00 PM CT) through Friday 5:00 PM ET (4:00 PM CT) with a daily break from 5:00 to 6:00 PM ET (4:00 to 5:00 PM CT). Stops resting through a break cannot execute until trading resumes, so the fill can gap beyond the stop price when news lands during the pause. Position size should assume break gap risk whenever a trade is held across the halt.
+
+## ZB ZN ZF ZT Typical Daily Range Behavior | daily range typical range atr volatility regime
+For ZB ZN ZF ZT, a typical daily range is often roughly 8/32 to 20/32 on ZN and larger in 32nds on ZB because longer duration amplifies yield moves, while ZT ranges are usually the smallest in price terms. A target that is a large fraction of the typical daily range needs either a strong trend day or several sessions, and a stop far smaller than routine noise will be hit by ordinary fluctuation. Range expectations are planning inputs, not predictions, and they must be refreshed as volatility changes.
+
+## ZB ZN ZF ZT ATR Interpretation for Stops and Targets | atr average true range stop distance target distance
+For ZB ZN ZF ZT, a typical daily range is often roughly 8/32 to 20/32 on ZN and larger in 32nds on ZB because longer duration amplifies yield moves, while ZT ranges are usually the smallest in price terms. ATR measures recent travel, so expressing stops and targets as fractions of ATR keeps distances comparable across volatility regimes instead of freezing them in points. ATR says nothing about direction, and a high ATR reading after a news spike can overstate the next hour of movement.
+
+## ZB ZN ZF ZT Volatility Regime Expansion and Contraction | volatility regime expansion contraction range compression
+For ZB ZN ZF ZT, CPI, PCE, payrolls, FOMC decisions, Treasury auction results at 1:00 PM ET and Fed speaker headlines move Treasury futures, with the front end ZT most sensitive to policy path repricing. Quiet compression often precedes expansion around scheduled catalysts, and stops sized for the quiet regime are routinely overrun in the expansion. An engine should widen invalidation or cut size when realized range expands, rather than keeping point distances fixed.
+
+## ZB ZN ZF ZT Liquidity Depth and Spread Quality | liquidity depth spread bid ask book quality
+For ZB ZN ZF ZT, ZN is one of the deepest futures markets in the world, ZB and ZF are also deep, and ZT is liquid but with smaller price moves per basis point of yield change. Spread cost is paid on entry and exit, so a 1 tick spread on a contract with a large tick value can exceed commissions by a wide margin. Liquidity also varies by contract month, and the front month is normally the only month a retail signal should trade.
+
+## ZB ZN ZF ZT Slippage Planning and Fill Assumptions | slippage fill quality market order stop execution
+For ZB ZN ZF ZT, 1 tick of slippage costs $31.25 per ZB, $15.625 per ZN and $7.8125 per ZF or ZT, so 2 ticks of ZB slippage adds $62.50 beyond the planned stop. Backtests that assume fills exactly at stop and target prices overstate results, so a slippage allowance of at least 1 tick per side is a minimum honesty check. Slippage grows around news releases and in thin hours, which is when stops are most likely to trigger.
+
+## ZB ZN ZF ZT News Sensitivity and Release Windows | news sensitivity economic calendar releases catalysts
+For ZB ZN ZF ZT, CPI, PCE, payrolls, FOMC decisions, Treasury auction results at 1:00 PM ET and Fed speaker headlines move Treasury futures, with the front end ZT most sensitive to policy path repricing. The seconds around a release combine the widest spreads with the fastest repricing, so many prop firms restrict trading through red folder events. An engine should carry a news calendar with blackout windows rather than discovering releases from price action alone.
+
+## ZB ZN ZF ZT Correlation Map and Related Markets | correlation related markets intermarket relationships
+For ZB ZN ZF ZT, Treasury futures prices move opposite yields by construction, ZN and ZB often rise when equities fall in risk off regimes, and gold often rises when real yields fall. Correlation is regime dependent and can flip sign during crises, so hedges and confirmation filters built on a fixed correlation need periodic rechecking. Trading two highly correlated contracts at full size is closer to one doubled position than to two independent trades.
+
+## ZB ZN ZF ZT Contract Months and Month Codes | contract months month codes expiry cycle symbols
+For ZB ZN ZF ZT, ZB, ZN, ZF and ZT list quarterly months March (H), June (M), September (U) and December (Z), so symbols read like ZNH6, ZNM6, ZNU6 and ZNZ6. Month codes run F, G, H, J, K, M, N, Q, U, V, X and Z for January through December, skipping letters that could be confused with other symbols. A symbol parser must separate root, month code and year digit correctly or it will load the wrong contract.
+
+## ZB ZN ZF ZT Roll Expiry and Front Month Selection | roll expiry front month delivery last trade date
+For ZB ZN ZF ZT, Treasury futures roll before the delivery month as first notice approaches, typically late in the month before the quarterly delivery month, and holding into delivery risks physical delivery obligations. Continuous charts splice contracts together, and the splice method changes historical prices, so backtests should state whether they use back adjusted or unadjusted series. Live trading must always reference a real tradable month, never a continuous symbol.
+
+## ZB ZN ZF ZT Initial and Maintenance Margin Concepts | initial margin maintenance margin performance bond span
+For ZB ZN ZF ZT, initial margin is the deposit required to open a position and maintenance margin is the lower level that triggers a margin call if account equity falls below it. Exchange margins are set by SPAN style risk arrays and change with volatility, while brokers and prop firms may require more than the exchange minimum. Margin controls how many contracts can be held, not how much a trade can lose.
+
+## ZB ZN ZF ZT Day Margin and Prop Firm Margin | day margin intraday margin prop firm buying power
+For ZB ZN ZF ZT, day margin is a reduced intraday requirement some brokers offer when positions close before the session end, and it can be several times smaller than overnight initial margin. Prop firm accounts usually replace margin logic with a maximum contract count and a trailing or daily drawdown limit. Sizing to day margin maximums routinely produces risk far beyond a $100 to $300 per trade budget.
+
+## ZB ZN ZF ZT Position Sizing Formula | position sizing formula contracts risk stop distance
+For ZB ZN ZF ZT, contracts equal dollar risk divided by stop distance in points times point value, rounded down to a whole contract. Rounding down keeps planned risk at or below budget, and if the result is 0 the correct action is a smaller contract or no trade. The formula must use the actual contract being traded, since there is no 1/10 micro in this set, so size steps come from contract choice, where ZT and ZF move $7.8125 per tick, ZN moves $15.625 per tick and ZB moves $31.25 per tick.
+
+## ZB ZN ZF ZT Sizing Example at 100 Dollar Risk | 100 dollar risk sizing example stop distance contracts
+For ZB ZN ZF ZT, at $100 risk a 6 tick stop on ZN risks $93.75, a 3 tick stop on ZB risks $93.75, and a 12 tick stop on ZF or ZT risks $93.75, so all four can be sized near $100 with tick level precision. A $100 risk budget is 0.2 percent of a $50,000 account, so 10 consecutive full losses cost about 2 percent before fees and slippage. If the realistic stop distance forces risk above $100 on the smallest contract, the setup does not fit the budget.
+
+## ZB ZN ZF ZT Sizing Example at 300 Dollar Risk | 300 dollar risk sizing example stop distance contracts
+For ZB ZN ZF ZT, at $300 risk a 19 tick stop on ZN risks $296.88, a 9 tick stop on ZB risks $281.25 while 10 ticks risks $312.50, and a 38 tick stop on ZF or ZT risks $296.88. A $300 risk budget is 0.6 percent of a $50,000 account, so 3 consecutive full losses approach 2 percent of the account before costs. Risk per trade should also shrink after losses if a daily loss guard is close, rather than staying fixed at $300.
+
+## ZB ZN ZF ZT Minimum Target Math at 300 Dollars | 300 dollar target distance minimum target points ticks
+For ZB ZN ZF ZT, a $300 target needs about 19.2 ticks on ZN (0.30 points or 9.6/32), about 9.6 ticks on ZB (0.30 points), about 38.4 ticks on ZF (0.30 points) and about 38.4 ticks on ZT (0.15 points because its point value is $2,000). Comparing target distance with the typical daily range shows whether $300 is a routine move or requires an exceptional session at the chosen size. A target smaller than the stop distance demands a high win rate to break even after costs, and no win rate should be assumed without tested evidence.
+
+## ZB ZN ZF ZT Stop Distance in Ticks Versus Points | stop distance ticks points conversion invalidation
+For ZB ZN ZF ZT, ZB ticks 1/32 of a point worth $31.25, ZN ticks 1/2 of 1/32 worth $15.625, ZF ticks 1/4 of 1/32 worth $7.8125 and ZT ticks 1/8 of 1/32 worth $7.8125, with 1 full point worth $1,000 on ZB, ZN and ZF and $2,000 on ZT. Converting every stop into ticks first prevents the classic error of multiplying points by tick value or ticks by point value. An engine should log entry, stop and target in both price and ticks so risk audits can be reproduced exactly.
+
+## ZB ZN ZF ZT Daily Loss Guard Math | daily loss limit guard drawdown halt risk budget
+For ZB ZN ZF ZT, a $600 daily loss guard allows 2 full $300 losses or 6 full $100 losses before trading must stop, and slippage plus fees consume part of that budget on every trade. A $1,000 firm daily limit with $300 risk leaves room for about 3 full losses, so the third trade of a losing day already threatens the account. Guards should halt new entries when remaining budget is smaller than the next planned risk.
+
+## ZB ZN ZF ZT Prop Firm Suitability and Rule Fit | prop firm evaluation suitability rules drawdown consistency
+For ZB ZN ZF ZT, ZN and ZF suit prop evaluations when the firm allows Treasury futures because moves are orderly outside data releases, but ZB at $31.25 per tick can lose $1,000 in 32 ticks during a CPI surprise. Suitability depends on the firm rule set, including permitted products, news restrictions, maximum contracts, consistency rules and whether drawdown trails intraday or end of day balances. The same strategy can pass under one rule set and breach under another without any change in trades.
+
+## ZB ZN ZF ZT Fees Commissions and Tick Cost Drag | fees commissions exchange fees cost drag breakeven
+For ZB ZN ZF ZT, 1 tick of slippage costs $31.25 per ZB, $15.625 per ZN and $7.8125 per ZF or ZT, so 2 ticks of ZB slippage adds $62.50 beyond the planned stop. Round turn cost includes commission, exchange and clearing fees plus spread and slippage, and micros pay more total fees per unit of exposure than minis. A setup targeting only a few ticks must clear those costs before it earns anything, which is why very small targets are fragile.
+
+## ZB ZN ZF ZT Overnight and Weekend Gap Risk | overnight gap weekend risk hold position globex
+For ZB ZN ZF ZT, Treasury futures trade actively in London hours and react to European data and gilt or bund moves, so the US morning often opens mid trend. Stops do not guarantee a fill price when the market gaps, and the loss can exceed planned risk by the size of the gap times point value. Holding overnight also requires overnight margin and may violate prop firm flat by close rules.
+
+## ZB ZN ZF ZT Opening Range and First Hour Behavior | opening range first hour open drive session start
+For ZB ZN ZF ZT, the CBOT pit session historically ran 8:20 AM to 3:00 PM ET (7:20 AM to 2:00 PM CT) and the daily settlement is set near 3:00 PM ET (2:00 PM CT), with cash Treasury trading driving the active window. The first 30 to 60 minutes of the regular session usually print the widest ranges and heaviest volume, so opening breakouts travel farther and fail faster than midday moves. An engine should measure opening behavior separately instead of applying all day averages to the open.
+
+## ZB ZN ZF ZT Midday Liquidity and Range Behavior | midday lunch lull afternoon session liquidity
+For ZB ZN ZF ZT, ZN is one of the deepest futures markets in the world, ZB and ZF are also deep, and ZT is liquid but with smaller price moves per basis point of yield change. Midday hours typically compress ranges and thin the book, which raises the share of movement consumed by spread and slippage. Signals that work in the morning often degrade at midday, so time of day filters belong in both backtest and live logic.
+
+## ZB ZN ZF ZT Close Settlement and End of Day Flows | close settlement end of day moc flows flatten
+For ZB ZN ZF ZT, the CBOT pit session historically ran 8:20 AM to 3:00 PM ET (7:20 AM to 2:00 PM CT) and the daily settlement is set near 3:00 PM ET (2:00 PM CT), with cash Treasury trading driving the active window. Closing flows, settlement pricing and position flattening can push price in ways unrelated to the intraday signal, especially in the final 15 minutes. Prop traders who must be flat by the close should schedule exits before the closing auction window rather than at the last print.
+
+## ZB ZN ZF ZT Signal Engine Data Checks for This Market | data quality feed checks symbol mapping bars ticks
+For ZB ZN ZF ZT, ZB, ZN, ZF and ZT list quarterly months March (H), June (M), September (U) and December (Z), so symbols read like ZNH6, ZNM6, ZNU6 and ZNZ6. An engine should verify symbol, contract month, tick size, session calendar and timezone before trusting any bar, because a wrong month or timezone silently corrupts every signal. Stale quotes, missing bars and duplicated timestamps should halt signal generation rather than produce trades from bad data.
+
+## 6E 6B 6J Contract Specs Tick Size and Point Value | tick size tick value point value contract specs multiplier
+For Currency futures 6E (euro), 6B (British pound) and 6J (Japanese yen), 6E ticks 0.00005 worth $6.25 on 125,000 euros so 1 pip (0.0001) is worth $12.50, 6B ticks 0.0001 worth $6.25 on 62,500 pounds, and 6J ticks 0.0000005 worth $6.25 on 12,500,000 yen quoted in US dollars per yen. Tick value times ticks traveled equals dollar profit or loss before fees, so an engine should store tick size and tick value separately and never infer one from the other. A common bug is treating 1 point as 1 tick, which understates risk by the ticks per point factor.
+
+## 6E 6B 6J Multiplier and Notional Exposure | multiplier notional exposure contract size leverage
+For 6E 6B 6J, 6E represents 125,000 euros, 6B represents 62,500 British pounds and 6J represents 12,500,000 Japanese yen, so at 1.08 the 6E notional is about $135,000 and dollar risk comes from tick count times $6.25 in all three. Notional exposure explains why small percentage moves create large dollar swings, but risk is set by stop distance times point value rather than by notional alone. Margin is a performance bond against that exposure, not a purchase price or a maximum loss.
+
+## 6E 6B 6J Size Comparison Mini Versus Micro | micro mini contract size comparison equivalence scaling
+For 6E 6B 6J, all three contracts share a $6.25 tick value, so size steps come from contract count rather than a micro in this set, and 2 contracts double tick risk to $12.50 per tick. Scaling down preserves the same price signal while cutting dollar risk per tick, which usually matters more than squeezing into the largest contract margin allows. Fees per contract rise as size is split into more micros, so equivalence in exposure is not equivalence in cost.
+
+## 6E 6B 6J Globex Session Hours ET and CT | globex hours session times eastern central overnight
+For 6E 6B 6J, Globex runs Sunday 6:00 PM ET (5:00 PM CT) through Friday 5:00 PM ET (4:00 PM CT) with a daily break from 5:00 to 6:00 PM ET (4:00 to 5:00 PM CT). All timestamps in a signal engine should be stored in one timezone and converted for display, because ET and CT differ by 1 hour and daylight saving shifts both against UTC. Session filters built on local clock time break twice a year if the timezone is not explicit.
+
+## 6E 6B 6J Regular Session and Settlement Window | rth regular trading hours settlement cash close pit session
+For 6E 6B 6J, the CME FX pit session historically ran 8:20 AM to 3:00 PM ET (7:20 AM to 2:00 PM CT), but the deepest liquidity follows London hours from about 3:00 AM to 12:00 PM ET and the London fix near 11:00 AM ET. Volume, spread quality and follow through usually peak inside the regular session, while settlement windows can print prices driven by closing flows rather than new information. An engine should tag bars by session phase so backtests do not mix overnight and regular session behavior.
+
+## 6E 6B 6J Daily Break and Reopen Risk | daily break halt reopen gap globex pause
+For 6E 6B 6J, Globex runs Sunday 6:00 PM ET (5:00 PM CT) through Friday 5:00 PM ET (4:00 PM CT) with a daily break from 5:00 to 6:00 PM ET (4:00 to 5:00 PM CT). Stops resting through a break cannot execute until trading resumes, so the fill can gap beyond the stop price when news lands during the pause. Position size should assume break gap risk whenever a trade is held across the halt.
+
+## 6E 6B 6J Typical Daily Range Behavior | daily range typical range atr volatility regime
+For 6E 6B 6J, a typical daily range is often roughly 50 to 100 pips on 6E and 6B and a similar pip equivalent on 6J, expanding well beyond that on central bank decision days. A target that is a large fraction of the typical daily range needs either a strong trend day or several sessions, and a stop far smaller than routine noise will be hit by ordinary fluctuation. Range expectations are planning inputs, not predictions, and they must be refreshed as volatility changes.
+
+## 6E 6B 6J ATR Interpretation for Stops and Targets | atr average true range stop distance target distance
+For 6E 6B 6J, a typical daily range is often roughly 50 to 100 pips on 6E and 6B and a similar pip equivalent on 6J, expanding well beyond that on central bank decision days. ATR measures recent travel, so expressing stops and targets as fractions of ATR keeps distances comparable across volatility regimes instead of freezing them in points. ATR says nothing about direction, and a high ATR reading after a news spike can overstate the next hour of movement.
+
+## 6E 6B 6J Volatility Regime Expansion and Contraction | volatility regime expansion contraction range compression
+For 6E 6B 6J, ECB, Bank of England and Bank of Japan decisions, US CPI and FOMC, intervention headlines on the yen and UK fiscal headlines move these contracts in discrete jumps. Quiet compression often precedes expansion around scheduled catalysts, and stops sized for the quiet regime are routinely overrun in the expansion. An engine should widen invalidation or cut size when realized range expands, rather than keeping point distances fixed.
+
+## 6E 6B 6J Liquidity Depth and Spread Quality | liquidity depth spread bid ask book quality
+For 6E 6B 6J, 6E is the deepest currency future, 6B is liquid but jumpier, and 6J liquidity is strong in Asia and London hours and thinner late in the US afternoon. Spread cost is paid on entry and exit, so a 1 tick spread on a contract with a large tick value can exceed commissions by a wide margin. Liquidity also varies by contract month, and the front month is normally the only month a retail signal should trade.
+
+## 6E 6B 6J Slippage Planning and Fill Assumptions | slippage fill quality market order stop execution
+For 6E 6B 6J, 1 tick of slippage costs $6.25 per contract in 6E, 6B and 6J, so a 4 tick slip on 2 contracts adds $50 beyond the planned stop. Backtests that assume fills exactly at stop and target prices overstate results, so a slippage allowance of at least 1 tick per side is a minimum honesty check. Slippage grows around news releases and in thin hours, which is when stops are most likely to trigger.
+
+## 6E 6B 6J News Sensitivity and Release Windows | news sensitivity economic calendar releases catalysts
+For 6E 6B 6J, ECB, Bank of England and Bank of Japan decisions, US CPI and FOMC, intervention headlines on the yen and UK fiscal headlines move these contracts in discrete jumps. The seconds around a release combine the widest spreads with the fastest repricing, so many prop firms restrict trading through red folder events. An engine should carry a news calendar with blackout windows rather than discovering releases from price action alone.
+
+## 6E 6B 6J Correlation Map and Related Markets | correlation related markets intermarket relationships
+For 6E 6B 6J, 6E and 6B often move opposite the US dollar index together, 6J falls when USDJPY rises because of its inverted quote, and yen strength often coincides with equity risk off episodes. Correlation is regime dependent and can flip sign during crises, so hedges and confirmation filters built on a fixed correlation need periodic rechecking. Trading two highly correlated contracts at full size is closer to one doubled position than to two independent trades.
+
+## 6E 6B 6J Contract Months and Month Codes | contract months month codes expiry cycle symbols
+For 6E 6B 6J, 6E, 6B and 6J list quarterly months March (H), June (M), September (U) and December (Z) as the liquid cycle, so symbols read like 6EH6, 6EM6, 6EU6 and 6EZ6. Month codes run F, G, H, J, K, M, N, Q, U, V, X and Z for January through December, skipping letters that could be confused with other symbols. A symbol parser must separate root, month code and year digit correctly or it will load the wrong contract.
+
+## 6E 6B 6J Roll Expiry and Front Month Selection | roll expiry front month delivery last trade date
+For 6E 6B 6J, currency futures roll before the third Wednesday expiry of the quarterly month, with volume shifting in the days before expiry and physical delivery avoided by retail and prop traders alike. Continuous charts splice contracts together, and the splice method changes historical prices, so backtests should state whether they use back adjusted or unadjusted series. Live trading must always reference a real tradable month, never a continuous symbol.
+
+## 6E 6B 6J Initial and Maintenance Margin Concepts | initial margin maintenance margin performance bond span
+For 6E 6B 6J, initial margin is the deposit required to open a position and maintenance margin is the lower level that triggers a margin call if account equity falls below it. Exchange margins are set by SPAN style risk arrays and change with volatility, while brokers and prop firms may require more than the exchange minimum. Margin controls how many contracts can be held, not how much a trade can lose.
+
+## 6E 6B 6J Day Margin and Prop Firm Margin | day margin intraday margin prop firm buying power
+For 6E 6B 6J, day margin is a reduced intraday requirement some brokers offer when positions close before the session end, and it can be several times smaller than overnight initial margin. Prop firm accounts usually replace margin logic with a maximum contract count and a trailing or daily drawdown limit. Sizing to day margin maximums routinely produces risk far beyond a $100 to $300 per trade budget.
+
+## 6E 6B 6J Position Sizing Formula | position sizing formula contracts risk stop distance
+For 6E 6B 6J, contracts equal dollar risk divided by stop distance in points times point value, rounded down to a whole contract. Rounding down keeps planned risk at or below budget, and if the result is 0 the correct action is a smaller contract or no trade. The formula must use the actual contract being traded, since all three contracts share a $6.25 tick value, so size steps come from contract count rather than a micro in this set, and 2 contracts double tick risk to $12.50 per tick.
+
+## 6E 6B 6J Sizing Example at 100 Dollar Risk | 100 dollar risk sizing example stop distance contracts
+For 6E 6B 6J, at $100 risk a 16 tick stop on any of 6E, 6B or 6J risks exactly $100, which equals 8 pips on 6E and 16 pips on 6B because their tick sizes differ. A $100 risk budget is 0.2 percent of a $50,000 account, so 10 consecutive full losses cost about 2 percent before fees and slippage. If the realistic stop distance forces risk above $100 on the smallest contract, the setup does not fit the budget.
+
+## 6E 6B 6J Sizing Example at 300 Dollar Risk | 300 dollar risk sizing example stop distance contracts
+For 6E 6B 6J, at $300 risk a 48 tick stop on 1 contract of 6E, 6B or 6J risks $300, or a 16 tick stop allows 3 contracts at $100 risk each. A $300 risk budget is 0.6 percent of a $50,000 account, so 3 consecutive full losses approach 2 percent of the account before costs. Risk per trade should also shrink after losses if a daily loss guard is close, rather than staying fixed at $300.
+
+## 6E 6B 6J Minimum Target Math at 300 Dollars | 300 dollar target distance minimum target points ticks
+For 6E 6B 6J, a $300 target needs 48 ticks on 1 contract, which equals 24 pips on 6E (0.0024) and 48 pips on 6B (0.0048), or 16 ticks spread across 3 contracts. Comparing target distance with the typical daily range shows whether $300 is a routine move or requires an exceptional session at the chosen size. A target smaller than the stop distance demands a high win rate to break even after costs, and no win rate should be assumed without tested evidence.
+
+## 6E 6B 6J Stop Distance in Ticks Versus Points | stop distance ticks points conversion invalidation
+For 6E 6B 6J, 6E ticks 0.00005 worth $6.25 on 125,000 euros so 1 pip (0.0001) is worth $12.50, 6B ticks 0.0001 worth $6.25 on 62,500 pounds, and 6J ticks 0.0000005 worth $6.25 on 12,500,000 yen quoted in US dollars per yen. Converting every stop into ticks first prevents the classic error of multiplying points by tick value or ticks by point value. An engine should log entry, stop and target in both price and ticks so risk audits can be reproduced exactly.
+
+## 6E 6B 6J Daily Loss Guard Math | daily loss limit guard drawdown halt risk budget
+For 6E 6B 6J, a $600 daily loss guard allows 2 full $300 losses or 6 full $100 losses before trading must stop, and slippage plus fees consume part of that budget on every trade. A $1,000 firm daily limit with $300 risk leaves room for about 3 full losses, so the third trade of a losing day already threatens the account. Guards should halt new entries when remaining budget is smaller than the next planned risk.
+
+## 6E 6B 6J Prop Firm Suitability and Rule Fit | prop firm evaluation suitability rules drawdown consistency
+For 6E 6B 6J, currency futures suit prop evaluations only when the firm permits them and the trader respects London hours, because US afternoon ranges are often too thin to reach a $300 target cleanly. Suitability depends on the firm rule set, including permitted products, news restrictions, maximum contracts, consistency rules and whether drawdown trails intraday or end of day balances. The same strategy can pass under one rule set and breach under another without any change in trades.
+
+## 6E 6B 6J Fees Commissions and Tick Cost Drag | fees commissions exchange fees cost drag breakeven
+For 6E 6B 6J, 1 tick of slippage costs $6.25 per contract in 6E, 6B and 6J, so a 4 tick slip on 2 contracts adds $50 beyond the planned stop. Round turn cost includes commission, exchange and clearing fees plus spread and slippage, and micros pay more total fees per unit of exposure than minis. A setup targeting only a few ticks must clear those costs before it earns anything, which is why very small targets are fragile.
+
+## BTC ETH Contract Specs Tick Size and Point Value | tick size tick value point value contract specs multiplier
+For CME Bitcoin futures (BTC), Micro Bitcoin (MBT), Ether futures (ETH) and Micro Ether (MET), BTC ticks $5 per bitcoin worth $25 per contract on 5 bitcoin so a $1 move is worth $5, MBT ticks $5 worth $0.50 on 0.10 bitcoin, ETH ticks $0.50 per ether worth $25 per contract on 50 ether so a $1 move is worth $50, and MET ticks $0.50 worth $0.05 on 0.10 ether. Tick value times ticks traveled equals dollar profit or loss before fees, so an engine should store tick size and tick value separately and never infer one from the other. A common bug is treating 1 point as 1 tick, which understates risk by the ticks per point factor.
+
+## BTC ETH Multiplier and Notional Exposure | multiplier notional exposure contract size leverage
+For BTC ETH, BTC represents 5 bitcoin, MBT represents 0.10 bitcoin, ETH represents 50 ether and MET represents 0.10 ether, so 1 BTC equals 50 MBT and 1 ETH equals 500 MET rather than the 10 to 1 ratio of equity micros. Notional exposure explains why small percentage moves create large dollar swings, but risk is set by stop distance times point value rather than by notional alone. Margin is a performance bond against that exposure, not a purchase price or a maximum loss.
+
+## BTC ETH Size Comparison Mini Versus Micro | micro mini contract size comparison equivalence scaling
+For BTC ETH, the crypto micros are far smaller than the standard contracts, with MBT at 1/50 of BTC and MET at 1/500 of ETH, which makes them the only realistic sizing tool for small risk budgets. Scaling down preserves the same price signal while cutting dollar risk per tick, which usually matters more than squeezing into the largest contract margin allows. Fees per contract rise as size is split into more micros, so equivalence in exposure is not equivalence in cost.
+
+## BTC ETH Globex Session Hours ET and CT | globex hours session times eastern central overnight
+For BTC ETH, CME crypto futures trade nearly around the clock on Globex including weekends under the current schedule, with short daily maintenance windows, so an engine must read the live exchange calendar instead of assuming the equity index break. All timestamps in a signal engine should be stored in one timezone and converted for display, because ET and CT differ by 1 hour and daylight saving shifts both against UTC. Session filters built on local clock time break twice a year if the timezone is not explicit.
+
+## BTC ETH Regular Session and Settlement Window | rth regular trading hours settlement cash close pit session
+For BTC ETH, there is no cash regular session for BTC and ETH futures, but liquidity and volatility concentrate in US hours from about 9:30 AM to 4:00 PM ET (8:30 AM to 3:00 PM CT) alongside equity risk trading. Volume, spread quality and follow through usually peak inside the regular session, while settlement windows can print prices driven by closing flows rather than new information. An engine should tag bars by session phase so backtests do not mix overnight and regular session behavior.
+
+## BTC ETH Daily Break and Reopen Risk | daily break halt reopen gap globex pause
+For BTC ETH, CME crypto futures trade nearly around the clock on Globex including weekends under the current schedule, with short daily maintenance windows, so an engine must read the live exchange calendar instead of assuming the equity index break. Stops resting through a break cannot execute until trading resumes, so the fill can gap beyond the stop price when news lands during the pause. Position size should assume break gap risk whenever a trade is held across the halt.
+
+## BTC ETH Typical Daily Range Behavior | daily range typical range atr volatility regime
+For BTC ETH, a typical daily range is often roughly $1,500 to $4,000 on BTC and roughly $80 to $250 on ETH depending on price level and regime, and both can double on liquidation cascade days. A target that is a large fraction of the typical daily range needs either a strong trend day or several sessions, and a stop far smaller than routine noise will be hit by ordinary fluctuation. Range expectations are planning inputs, not predictions, and they must be refreshed as volatility changes.
+
+## BTC ETH ATR Interpretation for Stops and Targets | atr average true range stop distance target distance
+For BTC ETH, a typical daily range is often roughly $1,500 to $4,000 on BTC and roughly $80 to $250 on ETH depending on price level and regime, and both can double on liquidation cascade days. ATR measures recent travel, so expressing stops and targets as fractions of ATR keeps distances comparable across volatility regimes instead of freezing them in points. ATR says nothing about direction, and a high ATR reading after a news spike can overstate the next hour of movement.
+
+## BTC ETH Volatility Regime Expansion and Contraction | volatility regime expansion contraction range compression
+For BTC ETH, ETF flow headlines, CPI and FOMC through the risk channel, exchange or stablecoin stress, regulatory headlines and large liquidation levels drive abrupt moves at any hour. Quiet compression often precedes expansion around scheduled catalysts, and stops sized for the quiet regime are routinely overrun in the expansion. An engine should widen invalidation or cut size when realized range expands, rather than keeping point distances fixed.
+
+## BTC ETH Liquidity Depth and Spread Quality | liquidity depth spread bid ask book quality
+For BTC ETH, BTC and ETH standard contracts carry wide dollar ticks at $25 each and thinner books than ES, while MBT and MET spreads in dollar terms are small but depth is limited. Spread cost is paid on entry and exit, so a 1 tick spread on a contract with a large tick value can exceed commissions by a wide margin. Liquidity also varies by contract month, and the front month is normally the only month a retail signal should trade.
+
+## BTC ETH Slippage Planning and Fill Assumptions | slippage fill quality market order stop execution
+For BTC ETH, 1 tick of slippage costs $25 per BTC or ETH contract, $0.50 per MBT and $0.05 per MET, so 2 ticks of BTC slippage adds $50 beyond the planned stop. Backtests that assume fills exactly at stop and target prices overstate results, so a slippage allowance of at least 1 tick per side is a minimum honesty check. Slippage grows around news releases and in thin hours, which is when stops are most likely to trigger.
+
+## BTC ETH News Sensitivity and Release Windows | news sensitivity economic calendar releases catalysts
+For BTC ETH, ETF flow headlines, CPI and FOMC through the risk channel, exchange or stablecoin stress, regulatory headlines and large liquidation levels drive abrupt moves at any hour. The seconds around a release combine the widest spreads with the fastest repricing, so many prop firms restrict trading through red folder events. An engine should carry a news calendar with blackout windows rather than discovering releases from price action alone.
+
+## BTC ETH Correlation Map and Related Markets | correlation related markets intermarket relationships
+For BTC ETH, BTC and ETH usually move together with ETH showing larger percentage swings, and both often correlate with NQ and liquidity conditions in risk on and risk off regimes. Correlation is regime dependent and can flip sign during crises, so hedges and confirmation filters built on a fixed correlation need periodic rechecking. Trading two highly correlated contracts at full size is closer to one doubled position than to two independent trades.
+
+## BTC ETH Contract Months and Month Codes | contract months month codes expiry cycle symbols
+For BTC ETH, BTC, MBT, ETH and MET list 6 consecutive months plus additional quarterly months March (H), June (M), September (U) and December (Z), and they cash settle to CME reference rates on the last Friday of the contract month. Month codes run F, G, H, J, K, M, N, Q, U, V, X and Z for January through December, skipping letters that could be confused with other symbols. A symbol parser must separate root, month code and year digit correctly or it will load the wrong contract.
+
+## BTC ETH Roll Expiry and Front Month Selection | roll expiry front month delivery last trade date
+For BTC ETH, crypto futures roll monthly toward the next listed month as expiry approaches, and an engine should track which month carries volume because back months can be nearly empty. Continuous charts splice contracts together, and the splice method changes historical prices, so backtests should state whether they use back adjusted or unadjusted series. Live trading must always reference a real tradable month, never a continuous symbol.
+
+## BTC ETH Initial and Maintenance Margin Concepts | initial margin maintenance margin performance bond span
+For BTC ETH, initial margin is the deposit required to open a position and maintenance margin is the lower level that triggers a margin call if account equity falls below it. Exchange margins are set by SPAN style risk arrays and change with volatility, while brokers and prop firms may require more than the exchange minimum. Margin controls how many contracts can be held, not how much a trade can lose.
+
+## BTC ETH Day Margin and Prop Firm Margin | day margin intraday margin prop firm buying power
+For BTC ETH, day margin is a reduced intraday requirement some brokers offer when positions close before the session end, and it can be several times smaller than overnight initial margin. Prop firm accounts usually replace margin logic with a maximum contract count and a trailing or daily drawdown limit. Sizing to day margin maximums routinely produces risk far beyond a $100 to $300 per trade budget.
+
+## BTC ETH Position Sizing Formula | position sizing formula contracts risk stop distance
+For BTC ETH, contracts equal dollar risk divided by stop distance in points times point value, rounded down to a whole contract. Rounding down keeps planned risk at or below budget, and if the result is 0 the correct action is a smaller contract or no trade. The formula must use the actual contract being traded, since the crypto micros are far smaller than the standard contracts, with MBT at 1/50 of BTC and MET at 1/500 of ETH, which makes them the only realistic sizing tool for small risk budgets.
+
+## BTC ETH Sizing Example at 100 Dollar Risk | 100 dollar risk sizing example stop distance contracts
+For BTC ETH, at $100 risk a $20 stop on 1 BTC (4 ticks) risks $100 but is far inside normal noise, while a $500 stop risks $50 per MBT so 2 MBT risk $100, and a $2 stop on 1 ETH risks $100 versus a $50 stop on 20 MET also risking $100. A $100 risk budget is 0.2 percent of a $50,000 account, so 10 consecutive full losses cost about 2 percent before fees and slippage. If the realistic stop distance forces risk above $100 on the smallest contract, the setup does not fit the budget.
+
+## BTC ETH Sizing Example at 300 Dollar Risk | 300 dollar risk sizing example stop distance contracts
+For BTC ETH, at $300 risk a $60 stop on 1 BTC (12 ticks) risks $300, a $500 stop allows 6 MBT at $50 each, a $6 stop on 1 ETH risks $300, and a $50 stop allows 60 MET at $5 each. A $300 risk budget is 0.6 percent of a $50,000 account, so 3 consecutive full losses approach 2 percent of the account before costs. Risk per trade should also shrink after losses if a daily loss guard is close, rather than staying fixed at $300.
+
+## BTC ETH Minimum Target Math at 300 Dollars | 300 dollar target distance minimum target points ticks
+For BTC ETH, a $300 target needs a $60 move on 1 BTC, a $3,000 move on 1 MBT or $500 across 6 MBT, a $6 move on 1 ETH, or a $50 move across 60 MET. Comparing target distance with the typical daily range shows whether $300 is a routine move or requires an exceptional session at the chosen size. A target smaller than the stop distance demands a high win rate to break even after costs, and no win rate should be assumed without tested evidence.
+
+## BTC ETH Stop Distance in Ticks Versus Points | stop distance ticks points conversion invalidation
+For BTC ETH, BTC ticks $5 per bitcoin worth $25 per contract on 5 bitcoin so a $1 move is worth $5, MBT ticks $5 worth $0.50 on 0.10 bitcoin, ETH ticks $0.50 per ether worth $25 per contract on 50 ether so a $1 move is worth $50, and MET ticks $0.50 worth $0.05 on 0.10 ether. Converting every stop into ticks first prevents the classic error of multiplying points by tick value or ticks by point value. An engine should log entry, stop and target in both price and ticks so risk audits can be reproduced exactly.
+
+## BTC ETH Daily Loss Guard Math | daily loss limit guard drawdown halt risk budget
+For BTC ETH, a $600 daily loss guard allows 2 full $300 losses or 6 full $100 losses before trading must stop, and slippage plus fees consume part of that budget on every trade. A $1,000 firm daily limit with $300 risk leaves room for about 3 full losses, so the third trade of a losing day already threatens the account. Guards should halt new entries when remaining budget is smaller than the next planned risk.
+
+## BTC ETH Prop Firm Suitability and Rule Fit | prop firm evaluation suitability rules drawdown consistency
+For BTC ETH, many prop firms restrict or exclude crypto futures and standard BTC or ETH ticks are too coarse for tight daily loss limits, so MBT is the only broadly usable size and firm rules must be checked first. Suitability depends on the firm rule set, including permitted products, news restrictions, maximum contracts, consistency rules and whether drawdown trails intraday or end of day balances. The same strategy can pass under one rule set and breach under another without any change in trades.
+
+## BTC ETH Fees Commissions and Tick Cost Drag | fees commissions exchange fees cost drag breakeven
+For BTC ETH, 1 tick of slippage costs $25 per BTC or ETH contract, $0.50 per MBT and $0.05 per MET, so 2 ticks of BTC slippage adds $50 beyond the planned stop. Round turn cost includes commission, exchange and clearing fees plus spread and slippage, and micros pay more total fees per unit of exposure than minis. A setup targeting only a few ticks must clear those costs before it earns anything, which is why very small targets are fragile.
+
+## Futures Month Codes F Through Z | month codes futures symbols calendar letters
+Futures month codes are F January, G February, H March, J April, K May, M June, N July, Q August, U September, V October, X November and Z December. Letters I, L, O, P, R, S, T, W and Y are skipped to avoid confusion with numbers and other symbols. A symbol like ESZ6 therefore means the December contract of a year ending in 6, and the decade must be resolved from context.
+
+## Tick Size Versus Tick Value | tick size tick value minimum increment
+Tick size is the smallest quoted price increment and tick value is the dollar worth of that increment per contract. ES ticks 0.25 points worth $12.50, GC ticks 0.10 dollars worth $10 and ZN ticks 1/64 of a point worth $15.625. Multiplying tick size by the contract multiplier gives tick value, and confusing the two corrupts every risk calculation downstream.
+
+## Point Value and Multiplier Identity | point value multiplier contract size dollars per point
+Point value equals the contract multiplier in dollars per 1 point of price movement, such as $50 per point on ES, $20 on NQ, $5 on YM and $1,000 per point on ZN. Dollar profit or loss equals points traveled times point value times contracts. Engines should store point value per symbol and validate it against tick value divided by tick size.
+
+## Position Sizing Formula General Form | position sizing formula risk budget stop contracts
+Contracts equal dollar risk budget divided by the product of stop distance in points and point value, rounded down. At $300 risk with a 6 point stop on ES at $50 per point, the result is exactly 1 contract, while a 2 point stop allows 3 contracts. If the formula returns 0 on the smallest available contract, the trade is too large for the budget and should be skipped.
+
+## Risk as Percent of Account | risk percent account size drawdown budget
+A $300 risk on a $50,000 account is 0.6 percent, a $100 risk is 0.2 percent and a $1,000 daily loss limit is 2 percent. Percentages keep risk comparable as the account grows or shrinks, while fixed dollar risk quietly becomes aggressive after drawdowns. Prop evaluations invert this logic because the drawdown limit, not the account balance, is the binding constraint.
+
+## SPAN Margin System Basics | span margin portfolio margin risk array offsets
+SPAN margin calculates worst case portfolio loss across price and volatility scenarios rather than charging a fixed amount per contract. Offsetting positions such as long ES and short NQ receive partial margin credit, while concentrated same direction positions do not. Margin requirements rise with volatility, so an account that is comfortable in quiet markets can face calls during a spike.
+
+## Initial Margin Versus Maintenance Margin | initial maintenance margin margin call equity
+Initial margin is required to open a position and maintenance margin is the minimum equity to keep it, typically about 90 percent of initial at CME. Falling below maintenance triggers a margin call to restore equity to the initial level. Neither figure caps loss, and a fast market can lose more than the margin posted.
+
+## Day Margin Intraday Leverage Trap | day margin intraday margin leverage liquidation
+Day margin lets some brokers open positions with a fraction of overnight margin provided the position closes before the session ends. The leverage is real even though the deposit is small, so 1 ES controlled for a few hundred dollars still loses $50 per point. Brokers liquidate positions that remain open past the day margin deadline, sometimes at poor prices.
+
+## Prop Firm Trailing Drawdown Mechanics | trailing drawdown prop firm evaluation threshold
+A trailing drawdown limit follows the account high water mark upward and never moves down, so profits raise the floor that must not be breached. Intraday trailing versions update on unrealized profit, which means giving back an open gain can breach the account without a losing trade. End of day trailing versions only update on closing balance and are materially more forgiving.
+
+## Prop Firm Daily Loss Limit Mechanics | daily loss limit prop firm halt breach
+A daily loss limit caps losses within one session, commonly $500 to $1,100 on a $50,000 evaluation depending on the firm. Breaching it may end the day or fail the account outright, so the exact rule must be read before trading. With $300 risk per trade, 2 losses can consume most of a $600 self imposed guard before fees.
+
+## Consistency Rule in Prop Evaluations | consistency rule best day percentage payout
+Consistency rules cap the share of total profit that can come from a single day, often near 30 to 50 percent for payout eligibility. A $1,500 best day inside $3,000 of total profit is 50 percent and may require additional trading days before withdrawal. The rule rewards repeatable daily results over one outsized session and should shape target sizing.
+
+## News Blackout Windows Around Releases | news blackout red folder releases prop rules
+Many prop firms prohibit opening or closing trades within 1 to 5 minutes of red folder releases such as CPI, FOMC and nonfarm payrolls. Violations can void profits from the affected trades even when the trade wins. An engine should encode the firm specific window and release list rather than using a generic calendar filter.
+
+## Cash Settlement Versus Physical Delivery | cash settlement physical delivery expiry obligations
+Equity index and crypto futures cash settle to a reference price, so holding to expiry creates a cash adjustment rather than an asset delivery. Treasury, currency, gold and crude futures can involve physical delivery, and retail traders must exit or roll before delivery periods begin. First notice day and last trade day differ by product and must be tracked per contract.
+
+## Continuous Contract Back Adjustment | continuous contract back adjusted roll splice history
+Continuous futures series splice successive front months into one history, and back adjustment shifts older prices by the roll gap to remove artificial jumps. Unadjusted series preserve real traded prices but show gaps at every roll that can trigger false signals. Backtests should disclose the method, because strategy results can differ materially between the two.
+
+## Front Month Selection by Volume and Open Interest | front month volume open interest roll selection
+The front month is normally the contract with the highest volume and open interest, and leadership shifts to the next month days or weeks before expiry. Trading a back month by mistake means wide spreads and poor fills at prices that may not reflect the liquid market. Engines should select the active month from volume data and log every roll decision.
+
+## Globex Electronic Session Structure | globex electronic trading session hours cme
+CME Globex trades most futures from Sunday 6:00 PM ET to Friday 5:00 PM ET with a daily 1 hour break from 5:00 to 6:00 PM ET. Equity index futures also halt briefly at 4:15 PM ET after the cash close. Session boundaries define daily bars, so a wrong boundary changes every daily indicator value.
+
+## Eastern and Central Time Conversion for Sessions | eastern central time conversion et ct sessions
+Central Time is 1 hour behind Eastern Time, so 9:30 AM ET equals 8:30 AM CT and 4:00 PM ET equals 3:00 PM CT. CME sits in Chicago and quotes many schedules in CT, while economic releases are usually announced in ET. Storing all events in UTC and converting for display prevents the classic 1 hour signal offset.
+
+## Daylight Saving Time Session Shifts | daylight saving dst session shift clock change
+US daylight saving shifts session times against UTC and against European and Asian markets twice a year, typically in March and November. London and New York change clocks on different weekends, creating a few weeks where the usual overlap moves by 1 hour. Calendar logic must use timezone aware datetimes rather than fixed UTC offsets.
+
+## ATR as a Volatility Normalizer | atr average true range volatility normalization
+Average true range averages the true range of recent bars, capturing gaps as well as high to low travel. Expressing stops as ATR fractions keeps risk distances proportional to current movement across ES, NQ, GC and CL. ATR is backward looking, so it lags regime changes and should be paired with event awareness.
+
+## Realized Volatility Versus Implied Volatility | realized volatility implied volatility vix options
+Realized volatility measures how much price actually moved, while implied volatility is the options market forecast embedded in premiums, summarized for equities by the VIX. Futures ranges respond to realized movement, but implied spikes warn that options traders expect larger moves. A signal engine can use implied levels as a regime filter without trading options.
+
+## ES NQ Correlation and Beta Relationship | es nq correlation beta relative strength tech
+ES and NQ usually trend together, with NQ traveling more points and a higher percentage range because of its technology concentration. The NQ to ES ratio rising signals growth leadership, while ES outperforming often marks defensive rotation. Hedging 1 NQ with ES requires beta adjustment, since equal contract counts are not equal dollar exposure.
+
+## Gold Dollar and Real Yield Relationship | gold dollar real yields dxy inverse correlation
+Gold often falls when the US dollar and real Treasury yields rise, because both raise the opportunity cost of holding a non yielding asset. The relationship weakens during central bank buying waves and geopolitical stress, when gold can rise alongside the dollar. Engines should treat the dollar and yields as context filters, not as mechanical gold signals.
+
+## Crude Oil Inventory and Supply Drivers | crude inventory eia opec supply demand
+Crude responds to weekly EIA inventory data on Wednesday at 10:30 AM ET, OPEC production decisions, refinery utilization and geopolitical supply risk. Inventory surprises move price through the gap between actual and expected stock changes, not the raw level alone. Seasonal demand patterns such as summer driving and winter heating add a slower background cycle.
+
+## Bond Price Yield Inverse Relationship | bond price yield inverse duration treasury
+Treasury futures prices rise when yields fall and fall when yields rise, with longer maturities moving more per basis point. ZB has far more duration than ZT, so the same yield change produces a much larger price move in ZB. Yield curve trades express views on the spread between maturities rather than outright direction.
+
+## Currency Futures Dollar Index Relationship | currency futures dollar index dxy euro pound yen
+The US dollar index is heavily weighted to the euro, so 6E strength usually coincides with dollar index weakness. 6J quotes dollars per yen, meaning a rising 6J price is yen strength and a falling USDJPY rate. Sign errors on 6J are a common engine bug and should be covered by explicit tests.
+
+## Crypto Weekend Trading and Monday Gaps | crypto weekend trading monday gap bitcoin ether
+CME crypto futures trade through weekends under the current schedule while equity futures are closed from Friday evening to Sunday evening ET. Weekend crypto moves often foreshadow Monday equity risk tone but do not determine it. Engines that merge crypto and equity data must align calendars carefully to avoid lookahead from weekend bars.
+
+## Spread Cost as a Hidden Commission | spread cost bid ask hidden cost round turn
+Crossing a 1 tick spread costs 1 tick value per contract on entry relative to mid price, and exiting crosses it again. On ES that is $12.50 per side per contract, which can exceed the commission itself. Limit orders can earn the spread but risk non fills, so backtests must model the tradeoff honestly.
+
+## Market Limit and Stop Order Types | market order limit order stop order execution
+Market orders prioritize execution over price and are exposed to slippage in fast markets. Limit orders cap price but may not fill, while stop market orders become market orders once triggered and can fill far from the stop in a gap. Stop limit orders cap the fill price but may never execute, leaving a losing position open.
+
+## Bracket Orders OCO and Attached Exits | bracket order oco one cancels other stop target
+A bracket pairs an entry with a stop loss and profit target linked as one cancels other, so filling one exit cancels the sibling. Attached exits protect against platform disconnects when they rest at the exchange rather than on a local machine. Engines should verify both legs are working after entry instead of assuming the bracket transmitted.
+
+## Commissions Exchange Fees and Clearing Fees | commissions exchange fees clearing fees round turn cost
+Round turn cost combines broker commission, exchange fees, clearing fees and regulatory fees, and micros carry lower absolute fees but higher fees per unit of exposure. Ten MES round turns cost more in total fees than 1 ES round turn at equal exposure. Fee assumptions belong in every backtest, scaled by the actual contract count traded.
+
+## Data Feed Quality and Timestamp Integrity | data feed timestamps bars ticks quality checks
+A signal is only as good as its feed, so engines should detect stale quotes, missing bars, out of order timestamps and symbol mapping errors before generating trades. Exchange timestamps and local receipt timestamps differ by network latency and should not be mixed. Logging raw feed health alongside signals makes post trade audits possible.
+
+## Circuit Breakers and Price Limits | circuit breakers price limits halt limit up down
+Equity index futures have price limit bands tied to the cash market circuit breakers, with trading halts at severe decline thresholds. Commodity futures such as crude and gold have dynamic price limits that pause trading briefly after large moves. Stops cannot execute during a halt, so gap risk through the limit must be part of size planning.
+
+## Margin Call and Forced Liquidation | margin call forced liquidation broker risk desk
+When account equity falls below maintenance margin, the broker issues a margin call and may liquidate positions if it is not met promptly. Liquidation order and timing are at the broker discretion, often closing the largest or riskiest position first. Prop firm drawdown breaches act similarly, flattening the account without trader input.
+
+## Portfolio Margin Offsets Across Products | portfolio margin offsets span intercommodity spreads
+SPAN grants margin offsets between correlated products, such as reduced requirements for long ES against short NQ or long ZN against short ZB curve positions. Offsets shrink when correlations break down in stress, and exchanges can raise requirements intraday. Margin efficiency should never be the reason a position is larger than its risk budget allows.
+
+## First Notice Day and Delivery Avoidance | first notice day delivery roll deadline physical
+First notice day begins the delivery period for physically delivered futures, after which long holders can be assigned delivery obligations. Brokers typically force liquidation or roll before this date for retail accounts. GC, CL, Treasury and currency positions need calendar alerts well ahead of first notice and last trade dates.
+
+## Settlement Price Versus Last Trade Price | settlement price last trade mark to market daily
+The daily settlement price is calculated by exchange procedures near the close and is used for mark to market accounting, and it can differ from the last traded price. Variation margin debits or credits the account by the settlement change times point value. Backtests using settlement prices and live signals using last trade prices are measuring slightly different series.
+
+## Variation Margin and Daily Mark to Market | variation margin mark to market daily settlement cash
+Futures accounts settle profit and loss in cash every day through variation margin based on the settlement price. A winning open position adds cash to the account and a losing one removes it, affecting buying power immediately. This daily settlement is why futures losses cannot be deferred the way unrealized stock losses can.
+
+## Expectancy Formula Without Assumed Win Rates | expectancy win rate average win loss formula
+Expectancy per trade equals win probability times average win minus loss probability times average loss minus costs. A 1 to 1 reward to risk setup needs a win rate above 50 percent after costs to break even, while 2 to 1 needs above about 33 percent. No win rate should be inserted into this formula without out of sample tested evidence.
+
+## R Multiple Accounting for Trade Results | r multiple risk unit trade accounting results
+An R multiple expresses a trade result as a multiple of initial planned risk, so a $600 win on $300 risk is plus 2R and a $300 loss is minus 1R. R accounting makes results comparable across ES, MNQ, MGC and other contracts with different tick values. Slippage beyond the stop makes losses worse than minus 1R and should be recorded as such.
+
+## Scaling In and Scaling Out Risk Math | scaling in scaling out partial exits average price
+Scaling out at a first target banks partial profit and reduces remaining exposure, while scaling in increases size and must keep total risk within the original budget. Adding to a loser without a preplanned budget converts a defined risk trade into an undefined one. Engines should track blended entry, total contracts and remaining risk after every partial fill.
+
+## Correlated Position Stacking Risk | correlated positions stacking concentration risk doubling
+Long ES, long NQ and long YM at full size is effectively one large equity bet, because all three fall together in a risk off move. Total portfolio risk should sum correlated positions with a correlation haircut rather than treating each trade budget independently. A $300 risk limit per trade does not protect an account holding 4 correlated $300 risks.
+
+## Economic Calendar Tiering CPI FOMC Payrolls | economic calendar cpi fomc payrolls tiers releases
+Tier 1 releases such as CPI, FOMC decisions and nonfarm payrolls move nearly every futures market, while tier 2 data such as retail sales and ISM move mainly equities, rates and the dollar. Release times cluster at 8:30 AM ET for US data, 10:00 AM ET for secondary reports and 2:00 PM ET for FOMC. Engines should store release tier, time and affected products for blackout and volatility logic.
+
+## Treasury Auction Schedule Market Impact | treasury auction schedule 1pm notes bonds demand
+Treasury auctions of notes and bonds typically occur at 1:00 PM ET on scheduled days and can move ZN and ZB when demand is unexpectedly weak or strong. Auction tails, where the high yield exceeds expectations, often pressure bond prices and lift yields. Equity markets sometimes react through the rate channel, especially on 10 year and 30 year auction days.
+
+## EIA Inventory Report Timing for Crude | eia inventory wednesday 1030 crude oil report
+The EIA petroleum status report releases Wednesday at 10:30 AM ET, or Thursday after a Monday holiday, and routinely moves CL by 0.30 dollars or more within minutes. API industry data the prior afternoon gives a preview but frequently disagrees with the official figure. Trading through the release with a tight stop invites slippage several ticks beyond the stop price.
+
+## London Session Overlap Liquidity Window | london session overlap european hours liquidity fx gold
+London hours from about 3:00 AM to 12:00 PM ET drive currency and gold liquidity, and the overlap with New York from 8:00 AM to 12:00 PM ET is the deepest window of the day. Ranges often expand at the London open and again at the US data release. Engines trading 6E, 6B or GC on US hours alone miss the session where much of the daily range forms.
+
+## Asian Session Range and Breakout Context | asian session tokyo range overnight breakout context
+The Asian session from about 7:00 PM to 3:00 AM ET usually ranges in equity futures while 6J and regional markets stay active. Overnight highs and lows become reference levels for the London and US sessions, but breakouts of thin overnight ranges fail often. Volume confirmation at the regular session open separates genuine breaks from overnight noise.
+
+## Holiday Schedules and Early Closes | holiday schedule early close thin trading calendar
+CME holidays close or shorten sessions, and the day after Thanksgiving and around Christmas and New Year trade thin with wide spreads. Economic releases still occur on some partial holidays, creating outsized moves on low volume. Engines need an exchange holiday calendar so session filters and daily bars stay correct.
+
+## Contract Specification Change Monitoring | contract specs changes exchange notices tick margin updates
+Exchanges occasionally change tick sizes, position limits, trading hours and margin methodology through official notices. A hardcoded spec table silently becomes wrong when such a change takes effect. Engines should version their instrument table and recheck specs against exchange publications on a schedule.
+
+## Backtest Cost Model Minimum Standards | backtest cost model slippage fees spread assumptions
+A credible futures backtest charges commissions and exchange fees per contract, crosses at least part of the spread and applies slippage on stop fills. Assuming mid price fills with zero slippage can turn a losing intraday system into a fictional winner. Results should be stress tested at double the assumed costs before any live or prop deployment.
+
+## Out of Sample Validation for Instrument Filters | out of sample validation overfitting instrument selection
+Choosing which instruments to trade based on the same history used to build the strategy overfits the selection to past regimes. Walk forward testing, where parameters and instrument choices are frozen before each test window, gives a more honest estimate. A market that only works in one historical year is a warning sign, not a discovery.

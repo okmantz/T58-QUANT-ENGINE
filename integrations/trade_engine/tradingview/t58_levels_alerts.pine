@@ -1,0 +1,58 @@
+//@version=6
+// T58 Trade Levels: push alerts at YOUR entry, stop and target, with your phone locked.
+// TradingView watches the price on its servers, so the alert reaches you even when T58 is closed.
+// Setup (once per trade):
+//  1. Paste into the Pine Editor and click "Add to chart".
+//  2. Open the indicator's settings and type the Entry, Stop and Target from your T58 ticket.
+//  3. Alerts -> Create -> Condition: "T58 Levels" -> "Any alert() function call".
+//     Notifications: tick "Notify in app" (push to the TradingView app) and/or "Send email".
+//     Optional: tick "Webhook URL" and paste your T58 phone channel (https://ntfy.sh/t58-...) to get it in ntfy too.
+indicator("T58 Trade Levels Alerts", "T58 Levels", overlay = true)
+
+side   = input.string("Long", "Direction", options = ["Long", "Short"])
+entry  = input.float(0.0, "Entry", step = 0.25)
+stop   = input.float(0.0, "Stop loss", step = 0.25)
+target = input.float(0.0, "Take profit", step = 0.25)
+near   = input.float(0.0, "Heads-up distance before entry (0 = off)", minval = 0.0, step = 0.25)
+
+isLong = side == "Long"
+ready = entry > 0 and stop > 0 and target > 0 and (isLong ? stop < entry and target > entry : stop > entry and target < entry)
+
+// 0 waiting for entry, 1 in the trade, 2 finished
+var int stage = 0
+var bool warned = false
+var string done = ""
+
+fmt(float v) => str.tostring(v, format.mintick)
+note(string what) => syminfo.ticker + " " + (isLong ? "LONG" : "SHORT") + ": " + what + " | Entry " + fmt(entry) + " | SL " + fmt(stop) + " | TP " + fmt(target)
+
+if ready and barstate.isrealtime
+    if stage == 0
+        if near > 0 and not warned and (isLong ? low <= entry + near : high >= entry - near)
+            warned := true
+            alert(note("price is near the entry"), alert.freq_once_per_bar)
+        if isLong ? low <= entry : high >= entry
+            stage := 1
+            alert(note("ENTRY reached"), alert.freq_once_per_bar)
+        else if isLong ? high >= target : low <= target
+            stage := 2
+            done := "missed"
+            alert(note("target reached without the entry, cancel the order"), alert.freq_once_per_bar)
+    if stage == 1
+        if isLong ? low <= stop : high >= stop
+            stage := 2
+            done := "stop"
+            alert(note("STOP hit"), alert.freq_once_per_bar)
+        else if isLong ? high >= target : low <= target
+            stage := 2
+            done := "target"
+            alert(note("TARGET hit"), alert.freq_once_per_bar)
+
+plot(ready ? entry : na, "Entry", color.white, 2, plot.style_linebr)
+plot(ready ? stop : na, "Stop loss", color.new(#ff5d73, 0), 2, plot.style_linebr)
+plot(ready ? target : na, "Take profit", color.new(#34d399, 0), 2, plot.style_linebr)
+
+var table box = table.new(position.top_right, 1, 1)
+if barstate.islast
+    msg = not ready ? "T58: type entry, stop and target in the settings" : stage == 0 ? "T58: waiting for entry " + fmt(entry) : stage == 1 ? "T58: in trade" : "T58: finished (" + done + ")"
+    table.cell(box, 0, 0, msg, text_color = color.white, bgcolor = color.new(#0b1129, 10), text_size = size.small)
