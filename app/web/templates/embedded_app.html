@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>{{ title }} — T58 Quant Engine</title>
+{% include '_head_common.html' %}
+<style>
+  .t58-embed-bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .t58-embed-bar .grow { flex:1 1 220px; color:var(--text-muted); font-size:13px; }
+  .t58-embed-frame { width:100%; height:calc(100vh - 150px); min-height:520px; border:1px solid var(--border); border-radius:10px; background:#05070a; }
+  .t58-embed-note { display:none; border:1px solid var(--coral); border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:13px; }
+  .t58-embed-android { border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:10px; font-size:13px; }
+  .t58-embed-android b { color:var(--teal); }
+</style>
+</head>
+<body>
+<div class="t58-shell">
+{% include '_sidebar.html' %}
+<div class="t58-main">
+
+<div class="t58-page-header">
+  <h1>{{ title }}</h1>
+  <p>{{ blurb }}</p>
+</div>
+
+{% if app_key == 'kalshi' %}
+<div class="t58-embed-note" id="t58-secure-note">
+  Live trading and account sign-in need a secure address. Open this app on this computer at <b>localhost</b>, or on your phone through your Tailscale <b>https</b> address
+  (Account settings &rarr; Mobile &rarr; Enable HTTPS). Over plain http on your Wi-Fi the browser blocks the encryption the app depends on.
+  <a href="/kalshi-bot/app/phone" target="_blank" rel="noopener">Phone connect page</a>
+</div>
+{% endif %}
+
+{% if app_key == 'trade' %}
+<div class="t58-embed-android" id="t58-android-card">
+  <b>Android: install the Trade Engine as an app, with the floating overlay scanner.</b>
+  {% if apk and apk.available %}
+    <a class="t58-btn primary" href="{{ apk.url }}" download style="margin-left:8px;">Download for Android (APK)</a>
+    <div style="margin-top:6px;color:var(--text-muted);">Open this page on your Android phone (through your Tailscale or Wi-Fi address), tap Download, then open the file and allow "install from this source". Start the overlay from the Scan tab.</div>
+  {% else %}
+    <a class="t58-btn" href="{{ apk.url }}" style="margin-left:8px;">How to get the Android app</a>
+    <div style="margin-top:6px;color:var(--text-muted);">This copy of the Quant Engine does not include the Android file yet. The page explains how to get it; the web app below works on every phone and computer in the meantime (browser menu &rarr; Install app).</div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="t58-embed-bar">
+  <span class="grow">Everything below is the full app. It keeps its own data on this device.</span>
+  <a class="t58-btn" href="{{ src }}" target="_blank" rel="noopener">Open full screen / install</a>
+</div>
+<iframe class="t58-embed-frame" id="t58-embedded-app" src="{{ src }}" title="{{ title }}" allow="clipboard-read; clipboard-write; display-capture; fullscreen; camera"></iframe>
+
+</div>
+</div>
+<script>
+(function () {
+  var f = document.getElementById('t58-embedded-app');
+  function fit() { try { var r = f.getBoundingClientRect(); f.style.height = Math.max(520, window.innerHeight - r.top - 16) + 'px'; } catch (e) {} }
+  window.addEventListener('resize', fit); window.addEventListener('load', fit); fit();
+  var n = document.getElementById('t58-secure-note');
+  if (n && !window.isSecureContext) n.style.display = 'block';
+})();
+</script>
+</body>
+</html>

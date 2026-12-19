@@ -709,11 +709,16 @@ def _asset_version() -> str:
     return _asset_version_cache
 
 
+# The Kalshi bot and the T58 Trade Engine are complete apps of their own (integrations/): their pages are served exactly as shipped,
+# without the quant engine's poll governor, prefs bootstrap or ?v= asset stamps.
+_EMBEDDED_APP_PREFIXES = ("/kalshi-bot/app", "/trade-engine/app", "/trade-engine/download")
+
+
 @app.after_request
 def _inject_poll_governor(resp):
     try:
         if (resp.mimetype == "text/html" and resp.status_code == 200 and not resp.direct_passthrough
-                and not resp.is_streamed):
+                and not resp.is_streamed and not (request.path or "").startswith(_EMBEDDED_APP_PREFIXES)):
             body = resp.get_data(as_text=True)
             tag = ""
             if "t58-poll.js" not in body:
@@ -1193,6 +1198,9 @@ app.register_blueprint(trade_bp)
 # Trade-log CSV exports (Trading Journal, T58 demo account) -- see app/web/trade_log_routes.py.
 from app.web.trade_log_routes import trade_log_bp  # noqa: E402
 app.register_blueprint(trade_log_bp)
+# Kalshi Trading Bot + T58 Trade Engine (vendored under integrations/, served by one Blueprint -- see app/web/embedded_apps.py)
+from app.web.embedded_apps import embedded_apps_bp  # noqa: E402
+app.register_blueprint(embedded_apps_bp)
 # TradingView webhook relay (Pine strategy alert -> T58 paper forward test,
 # optionally mirrored to a demo broker) -- see app/web/webhook_relay_routes.py.
 app.register_blueprint(webhook_relay_bp)

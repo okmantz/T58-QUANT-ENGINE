@@ -47,6 +47,11 @@ PAGES = [
     # 2026-10-21 release: Global Events (store-only endpoints; must answer instantly even with no internet)
     # 2026-11 release: Agent Desk, Research Ledger, lifecycle heartbeat, design layer
     "/desk", "/research-ledger", "/api/desk/board", "/api/heartbeat", "/static/t58-design.css", "/static/t58-design.js",
+    # 2026-12 release: Kalshi Trading Bot + T58 Trade Engine (integrations/, app/web/embedded_apps.py)
+    "/kalshi-bot", "/trade-engine", "/kalshi-bot/app/", "/kalshi-bot/app/js/app.js", "/kalshi-bot/app/css/style.css", "/kalshi-bot/app/sw.js",
+    "/kalshi-bot/app/manifest.webmanifest", "/kalshi-bot/app/kalshi/health", "/kalshi-bot/app/desktop/api/info", "/kalshi-bot/app/phone",
+    "/trade-engine/app/", "/trade-engine/app/js/app.js", "/trade-engine/app/styles.css", "/trade-engine/app/sw.js",
+    "/trade-engine/app/manifest.webmanifest", "/trade-engine/app/knowledge/knowledge.js", "/trade-engine/api/android",
     "/events/", "/events/api/bootstrap", "/events/api/health", "/static/global-events/global-events.js", "/static/global-events/land.json",
 ]
 

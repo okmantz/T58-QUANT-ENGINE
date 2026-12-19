@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-19 - Trading Apps: the Kalshi Trading Bot and the T58 Trade Engine inside the Quant Engine
+
+- **Sidebar > Trading Apps** has two new sections. **Kalshi Trading Bot** (`/kalshi-bot`) and **T58 Trade Engine** (`/trade-engine`) each open the complete app,
+  every page and tab, inside the Quant Engine. "Open full screen / install" opens each app on its own address (`/kalshi-bot/app/`, `/trade-engine/app/`)
+  so it can be installed as a web app.
+- **Kalshi bot: unchanged.** It is copied as shipped to `integrations/kalshi_bot/`. The Quant Engine now does the job of the bot's Node desktop program:
+  the signed-request relay to Kalshi (live trading), encrypted account sync across devices, the "one device trades live" lease, the phone watch
+  mirror, connection info and QR codes. Use `localhost` on the computer, or the Tailscale https address on a phone (browsers only allow the bot's
+  encryption there).
+- **Trade Engine on Android**: the app's Install card links to the Android download from inside the app (Trading Apps > T58 Trade Engine > Download for
+  Android), and the floating overlay scanner comes with the APK. CI builds the APK (`android` job in web-cross-platform.yml), bundles it into the packaged
+  app and attaches it to the release as `T58-Trade-Engine.apk`. Phones can also install the web app from the browser menu.
+- Packaging bundles only the runtime files of both apps (`EMBEDDED_APP_*` in `build_tools/spec_common.py`). The quant service worker no longer deletes other
+  apps' caches. New tests: `tests/web/test_embedded_apps.py`, `tests/web/test_embedded_apps_suites.py` (runs both apps' own Node suites and drives the bot's real
+  browser clients against this server). See `integrations/README.md`.
+
 ## 2026-12-08 - Start Trading: prices that arrive, on-time signals, email signals, clearer setup, CI
 
 - **"Waiting for the first price" now says why**: every TradingView delivery is recorded and explained on the page (delayed exchange data, wrong message,

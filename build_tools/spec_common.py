@@ -50,6 +50,33 @@ WEB_DATA = [
     ("app/web/templates", "app/web/templates"),
     ("app/web/static", "app/web/static"),
 ]
+# The Kalshi Trading Bot and the T58 Trade Engine (integrations/, served by app/web/embedded_apps.py). Only what the apps need at runtime is
+# bundled -- their tests, CI files, Node host and Android project stay in the repo. Keep in step with KALSHI_ALLOW / TRADE_ALLOW there
+# (tests/web/test_embedded_apps.py checks that). Web build only.
+EMBEDDED_APP_DIRS = [
+    ("integrations/kalshi_bot/css", "integrations/kalshi_bot/css"),
+    ("integrations/kalshi_bot/js", "integrations/kalshi_bot/js"),
+    ("integrations/kalshi_bot/icons", "integrations/kalshi_bot/icons"),
+    ("integrations/trade_engine/js", "integrations/trade_engine/js"),
+    ("integrations/trade_engine/icons", "integrations/trade_engine/icons"),
+    ("integrations/trade_engine/knowledge", "integrations/trade_engine/knowledge"),
+    ("integrations/trade_engine/tradingview", "integrations/trade_engine/tradingview"),
+    ("integrations/trade_engine/resources", "integrations/trade_engine/resources"),
+]
+EMBEDDED_APP_FILES = [
+    ("integrations/kalshi_bot/index.html", "integrations/kalshi_bot"),
+    ("integrations/kalshi_bot/manifest.webmanifest", "integrations/kalshi_bot"),
+    ("integrations/kalshi_bot/sw.js", "integrations/kalshi_bot"),
+    ("integrations/trade_engine/index.html", "integrations/trade_engine"),
+    ("integrations/trade_engine/styles.css", "integrations/trade_engine"),
+    ("integrations/trade_engine/manifest.webmanifest", "integrations/trade_engine"),
+    ("integrations/trade_engine/sw.js", "integrations/trade_engine"),
+]
+EMBEDDED_APP_DATA = EMBEDDED_APP_DIRS + EMBEDDED_APP_FILES
+# The Trade Engine's Android app. Optional: a source checkout has no APK until the "Build Trade Engine Android APK" workflow produces one
+# (release builds download it into this folder first). Bundled only when the file is really there.
+APK_SRC = "integrations/android_apk/T58-Trade-Engine.apk"
+APK_DEST = "integrations/android_apk"
 
 # Third-party packages that are imported lazily (inside functions, by strategy
 # files that are exec'd at runtime, or by entry points), so PyInstaller's static
@@ -123,7 +150,29 @@ def data_entries(root: Path, *, web: bool) -> list[tuple[str, str]]:
         entries.append((str(path), dest))
     for _src, dest in STARTER_DATA_DIRS:
         _check_not_lfs_stub(root / _src)
+    if web:
+        entries.extend(_embedded_app_entries(root))
     return entries
+
+
+def _embedded_app_entries(root: Path) -> list[tuple[str, str]]:
+    out: list[tuple[str, str]] = []
+    for src, dest in EMBEDDED_APP_DIRS:
+        if not (root / src).is_dir():
+            raise FileNotFoundError(
+                f"build_tools/spec_common.py: required folder '{src}' not found under {root} "
+                f"-- the Kalshi Trading Bot / T58 Trade Engine pages would be missing from the app.")
+        out.append((str(root / src), dest))
+    for src, dest in EMBEDDED_APP_FILES:
+        if not (root / src).is_file():
+            raise FileNotFoundError(
+                f"build_tools/spec_common.py: required file '{src}' not found under {root} "
+                f"-- the Kalshi Trading Bot / T58 Trade Engine pages would be missing from the app.")
+        out.append((str(root / src), dest))
+    apk = root / APK_SRC
+    if apk.is_file() and apk.stat().st_size > 100_000:
+        out.append((str(apk), APK_DEST))
+    return out
 
 
 def _check_not_lfs_stub(folder: Path) -> None:

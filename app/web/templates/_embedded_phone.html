@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalshi Trading Bot — connect your phone</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:32px auto;padding:0 18px;background:#0f1115;color:#e8e8ea}
+h1{font-size:22px}code{background:#22252c;padding:2px 6px;border-radius:4px;word-break:break-all}.tile{background:#171a20;border:1px solid #2a2e36;border-radius:10px;padding:14px;margin:12px 0}
+img{background:#fff;padding:6px;border-radius:8px}a{color:#5eead4}</style></head><body>
+<h1>Connect your phone</h1>
+<p>The Kalshi bot needs a secure (https) address on a phone, because browsers only allow its encryption there.</p>
+{% if urls %}
+  {% for u in urls %}
+  <div class="tile"><img alt="QR code" width="200" height="200" src="/kalshi-bot/app/desktop/api/qr.svg?s=200&u={{ u|urlencode }}"><p>Scan, or open <code>{{ u }}</code></p></div>
+  {% endfor %}
+{% else %}
+  <div class="tile"><p><b>Secure phone address is not switched on yet.</b></p>
+  <p>On this computer open the T58 Quant Engine &rarr; Account settings &rarr; Mobile, and use <b>Enable HTTPS</b> (needs Tailscale installed and signed in on the computer and the phone). Then reload this page.</p></div>
+{% endif %}
+<p>Computer: <code>{{ info.computer }}</code></p>
+</body></html>

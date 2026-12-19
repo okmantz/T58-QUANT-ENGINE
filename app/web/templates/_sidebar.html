@@ -103,6 +103,7 @@
   {% set deploy_pages   = ['forward_test', 'deploy_live', 'live_market', 'replay', 'webhook_relay', 'demo_account', 'start_here_deployment'] %}
   {% set lab_pages      = create_pages + test_pages + optimize_pages + validate_pages + champion_pages + deploy_pages + ['library_research', 'graveyard', 'start_here_graveyard', 'strategy_library'] %}
   {% set tool_pages     = ['quant_lab', 'research_labs', 'options_outlook', 'hedge_fund', 'investing', 'journal', 'runs', 'ai_assistant', 'global_events'] %}
+  {% set trading_app_pages = ['kalshi_bot', 'trade_engine'] %}
   {% set prop_pages     = ['mission', 'guardian', 'accounts', 'buy_challenge', 'research_integrity'] %}
   {% set acct_pages     = ['account_settings', 'data_center', 'education', 'books_library'] %}
   {% set open_ok = active_page != 'dashboard' %}
@@ -165,6 +166,19 @@
       </a>
       <a href="/events/" class="t58-nav-item {{ 'active' if active_page == 'global_events' else '' }}">
         <span class="t58-nav-icon"><svg class="lu"><use href="#lu-globe"/></svg></span><span class="label">Global Events</span>
+      </a>
+    </div>
+  </details>
+
+  <!-- Trading Apps: the Kalshi Trading Bot and the T58 Trade Engine, each complete (integrations/, served by app/web/embedded_apps.py) -->
+  <details class="t58-nav-group" data-nav="trading-apps" {{ 'open' if open_ok and active_page in trading_app_pages else '' }}>
+    <summary><span class="t58-nav-icon"><svg class="lu"><use href="#lu-smartphone"/></svg></span> Trading Apps <span class="chev"><svg class="lu"><use href="#lu-chevron-right"/></svg></span></summary>
+    <div class="t58-nav-group-items">
+      <a href="/kalshi-bot" class="t58-nav-item {{ 'active' if active_page == 'kalshi_bot' else '' }}">
+        <span class="t58-nav-icon"><svg class="lu"><use href="#lu-landmark"/></svg></span><span class="label">Kalshi Trading Bot</span>
+      </a>
+      <a href="/trade-engine" class="t58-nav-item {{ 'active' if active_page == 'trade_engine' else '' }}">
+        <span class="t58-nav-icon"><svg class="lu"><use href="#lu-chart-candlestick"/></svg></span><span class="label">T58 Trade Engine</span>
       </a>
     </div>
   </details>

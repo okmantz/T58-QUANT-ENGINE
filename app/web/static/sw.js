@@ -21,7 +21,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith("t58-quant-engine-shell-") && k !== CACHE_NAME).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -32,6 +32,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // The Kalshi bot and the Trade Engine are apps of their own with their own service workers and caches: never touch them here.
+  if (url.pathname.startsWith("/kalshi-bot/app") || url.pathname.startsWith("/trade-engine/") || url.pathname.startsWith("/data/yahoo/")) return;
   if (url.pathname.startsWith("/run") || url.pathname.startsWith("/reports/") || url.pathname.startsWith("/api/") || url.pathname.startsWith("/trading-bots/api/")) return;   // live numbers: never cached
 
   // Pages: always network first (they are live), offline page when the PC is unreachable.

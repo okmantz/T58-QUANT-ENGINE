@@ -40,7 +40,7 @@ Everything stays on your computer.
 
 [Run it](#run-it) · [Workflow](#workflow) · [Discovery Engine](#discovery-engine) · [Verdicts and scoring](#verdicts-and-scoring) ·
 [Monte Carlo](#monte-carlo) · [Champion and Deployment](#champion-and-deployment) · [Library and research](#library-and-research) ·
-[Account, ranks and themes](#account-ranks-and-themes) · [Settings and defaults](#settings-and-defaults) · [Strategy formats](#strategy-formats) · [Trading bots](#trading-bots) · [Tests](#tests)
+[Account, ranks and themes](#account-ranks-and-themes) · [Settings and defaults](#settings-and-defaults) · [Strategy formats](#strategy-formats) · [Trading bots](#trading-bots) · [Trading Apps](#trading-apps) · [Tests](#tests)
 
 ## Run it
 
@@ -365,9 +365,20 @@ the legs were found on all of the data in earlier rounds (read the data-honesty 
 
 `app/` the application (web UI, engines, bots) · `strategies/` the 13 Python strategy files the bots use + the Gate 27 EA + the Pine port · `tests/` · `data/raw/` ES / NQ / GC 1-minute history ·
 `docs/` guides and the three bot records · `research/` reading lists and papers for the AI assist, plus `t58_final_bots/` (the bot research engine, frozen picks and seals) ·
-`scripts/` command-line and CI tools (including `benchmark_optimizer_modes.py`) · `app/lifecycle.py` shutdown / idle-exit / install-folder watchdog · `launchers/`, `build_tools/`, `license_server/`, `license_sheet/` packaging and licensing · `assets/` branding.
+`scripts/` command-line and CI tools (including `benchmark_optimizer_modes.py`) · `app/lifecycle.py` shutdown / idle-exit / install-folder watchdog · `launchers/`, `build_tools/`, `license_server/`, `license_sheet/` packaging and licensing · `assets/` branding · `integrations/` the Kalshi Trading Bot and T58 Trade Engine apps (unchanged copies).
 
-## Tests
+## Trading Apps
+
+Sidebar > **Trading Apps** holds two complete apps that run inside the Quant Engine:
+
+- **Kalshi Trading Bot**: prediction-market research, paper and live trading with risk controls. Live trading and sign-in need `localhost` (on this computer) or an
+  https address (Tailscale, on a phone). The Quant Engine relays the signed requests, syncs the encrypted account between your devices and makes sure only one device trades live.
+- **T58 Trade Engine**: scans a chart screenshot and gives a verdict by your strategy. Install it from the browser on any phone or computer. **Android** gets the app with the
+  floating overlay scanner from the download button on that page.
+
+Both are copied unchanged from their own repositories into `integrations/` (see `integrations/README.md`).
+
+# Tests
 
 ```bash
 python scripts/run_tests.py --fast        # unit + parity lane (pytest -m "fast and not slow"), runs on every push
