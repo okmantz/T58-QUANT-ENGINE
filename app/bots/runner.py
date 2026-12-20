@@ -814,6 +814,12 @@ def hold_late_entry(eng, t: pd.Timestamp, now: float) -> bool:
     return True
 
 
+def _wall_now() -> pd.Timestamp:
+    """The real UTC wall clock the live loop hands to ``BotEngine.on_clock`` (session flatten, weekend/after-hours zone). One seam, so a test that
+    feeds simulated bars from a past Tuesday can pin it instead of flattening because the machine happens to run on a Sunday."""
+    return pd.Timestamp.now(tz="UTC")
+
+
 def _next_poll_delay(now: float, *, last_minute: Optional[int], offset: float = 3.0, retry: float = 4.0) -> float:
     """Seconds to wait before the next bar poll: aim a few seconds after the next minute boundary (when the bar that just closed is published), and
     retry quickly while the expected bar has not arrived."""
@@ -938,7 +944,7 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                 except Exception as e:  # noqa: BLE001
                     events.append({"t": now_iso(), "kind": "error", "text": f"booking your fill failed: {type(e).__name__}: {e}"})
             try:
-                eng.on_clock(pd.Timestamp.now(tz="UTC"))
+                eng.on_clock(_wall_now())
             except Exception as e:  # noqa: BLE001
                 events.append({"t": now_iso(), "kind": "error", "text": f"clock step failed: {type(e).__name__}: {e}"})
             if alerts is not None:

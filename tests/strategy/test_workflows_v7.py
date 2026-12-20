@@ -52,5 +52,6 @@ def test_checksum_uploaded_as_artifact():
     for rel in WORKFLOWS:
         text = _read(rel)
         assert "upload-artifact" in text, f"{rel}: no artifact-upload step"
-        artifact_block = text.split("upload-artifact")[1].split("- name:")[0]
-        assert f"{PKG}.sha256" in artifact_block, rel
+        # a workflow can upload more than one artifact (web-cross-platform also uploads the Android APK first): the PACKAGE upload must carry the checksum
+        blocks = [part.split("- name:")[0] for part in text.split("upload-artifact")[1:]]
+        assert any(PKG in b and f"{PKG}.sha256" in b for b in blocks), f"{rel}: the package upload step does not include the .sha256"

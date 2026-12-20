@@ -67,6 +67,9 @@ def _fake_strategy(monkeypatch, tmp_path):
     monkeypatch.setattr(price_push, "_path", lambda: tmp_path / "live_bars.sqlite")
     monkeypatch.setattr(signal_desk, "get_app_base_dir", lambda: tmp_path, raising=False)
     monkeypatch.setattr(runner, "_next_poll_delay", lambda *_a, **_k: 0.2)
+    # The simulated bars are a Tuesday 10:00 New York; the engine's session clock must agree with them, not with the machine the test runs on
+    # (on a weekend or after 16:45 ET the real clock is a flatten zone and the bot would flatten and re-enter on every bar).
+    monkeypatch.setattr(runner, "_wall_now", lambda: START + pd.Timedelta(minutes=30))
     yield
     runner.stop_bot("bot-pass")
 
