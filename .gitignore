@@ -34,6 +34,9 @@ data/config/current_strategy.json
 data/config/onboarding_tour.json
 *.env
 .env.*
+# ...but the committed templates must be tracked (a test reads integrations/kalshi_bot/.env.example)
+!.env.example
+!**/.env.example
 
 # --- Generated reports / run output -----------------------------------------
 # app/ui/main_window.py's OUTPUT_DIR is reports/ -- every backtest, Full
