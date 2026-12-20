@@ -68,6 +68,13 @@ jobs:
           lfs: false
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
+      - name: Kalshi bot dotfiles are tracked (a web upload silently skips dotfiles; the repo-hygiene tests read these)
+        run: |
+          missing=0
+          for p in integrations/kalshi_bot/.gitignore integrations/kalshi_bot/.env.example integrations/kalshi_bot/.nojekyll; do
+            [ -f "$p" ] || { echo "::error file=$p::MISSING (dotfile not committed). Add it with git, or show hidden files when zipping/uploading."; missing=1; }
+          done
+          [ "$missing" = 0 ]
       - name: Trade Engine tests
         working-directory: integrations/trade_engine
         run: for f in engine dtr history alerts studies vision accuracy; do node "tests/$f.test.js" || exit 1; done
