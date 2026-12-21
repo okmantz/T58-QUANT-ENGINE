@@ -14,7 +14,7 @@ import { openStore, MemStore } from './store.js';
 import { createDemoWorld, mergeDemoSettings } from './demo.js';
 import { DEFAULTS } from './config.js';
 import { h, pill, btn, icon, toast, toggle, modal } from './ui.js';
-import { fmtUsd, fmtDur } from './util.js';
+import { fmtUsd, fmtDur, singleTabEngine } from './util.js';
 import { isNativeApp, platformLabel, webAppTarget, webAppDownloadUrl } from './platform.js';
 import { homePage, marketsPage, tradesPage, openCand, startStopBtn } from './pages.js';
 import { maybeTour, startTour } from './tour.js';
@@ -61,6 +61,12 @@ async function boot() {
   const store = await openStore({ ns });
   const real = new Engine({ settings: s, store });
   await real.init();
+  // one tab of this browser runs the bot; `A` exists by the time either callback can fire
+  const oneTab = (engine, kind) => singleTabEngine(engine, `kqe-engine.${ns || 'main'}.${kind}`, {
+    onStarted: () => { if (A.engine === engine && A.ready) { renderTop(); route(); } },
+    onBlocked: () => toast('The bot is already running in another tab of this browser. Stop it there, or close that tab, then press Start.', 'warn'),
+  });
+  oneTab(real, 'real');
   if (session) {
     try { const v = await accounts.readVault(session); if (v.keyId && v.pem) { await real.setSigner(v.keyId, v.pem); s.keyId = v.keyId; } } catch (e) { console.warn('vault key rejected', e); }
   }
@@ -80,7 +86,7 @@ async function boot() {
     try { dstore = await openStore({ ns: demoNs }); } catch { dstore = new MemStore(); }
     const d = new Engine({ settings: ds, store: dstore, fetchImpl: world.fetchImpl, now: () => Date.now(), demo: true });
     await d.init();
-    return d;
+    return oneTab(d, 'demo');
   };
   const saveDemo = () => { if (demo) saveSettings(demo.s, demoNs); };
 

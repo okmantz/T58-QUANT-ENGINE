@@ -64,8 +64,9 @@ def feed_guide(symbols: list, *, now: float | None = None) -> dict:
     if refused:
         return say("bad", out["refused"])
     delayed = [r for r in rows if r["state"] == "delayed"]
-    if delayed:
-        return say("bad", f"TradingView is sending {names(delayed)} prices {_ago(max(r['lag'] for r in delayed))} late, so no signal can be trusted. "
+    too_late = [r for r in delayed if r["lag"] > price_push.MAX_DELAY_SECONDS]
+    if too_late:
+        return say("bad", f"TradingView is sending {names(too_late)} prices {_ago(max(r['lag'] for r in too_late))} late, so no signal can be trusted. "
                           "Your TradingView account has delayed exchange data. In TradingView, add the real-time CME Group market data "
                           "(it includes CME and COMEX), then restart the alerts. If you already pay for it, check this computer's clock.")
     moved = [r for r in rows if r["state"] == "stopped" and r["host"] and r["host"] != host]
@@ -88,6 +89,11 @@ def feed_guide(symbols: list, *, now: float | None = None) -> dict:
                            "If nothing shows after 2 minutes, open the alert's log in TradingView and check the Webhook URL box is ticked.")
     if missing:
         return say("todo", f"Almost there. Add the same alert for {names(missing)}.")
+    if delayed:
+        out["delayed"] = True
+        return say("ok", f"TradingView is sending {names(delayed)} prices {_ago(max(r['lag'] for r in delayed))} late. Signals are on and marked DELAYED: "
+                         "check the live price on your platform before you enter. For on-time signals, add the real-time CME Group market data "
+                         "in TradingView (it includes CME and COMEX), then restart the alerts.")
     return say("ok", "Prices are live.")
 
 

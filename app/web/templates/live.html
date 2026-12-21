@@ -88,6 +88,7 @@
     if (t.practice) check = '<div class="tr-warn">Delayed prices, for learning only. <b>Do not trade it.</b></div>';
     else if (!closing && !entered) {
       check = t.entry_check === 'ok' ? '<div class="up"><b>Still good</b> · price now ' + px(t.last_price) + '</div>'
+        : t.entry_check === 'delayed' ? '<div class="tr-warn"><b>Prices are ' + t.delay_minutes + ' min old.</b> Enter only if your live price is between <b>' + px(Math.min(t.stop, t.chase_limit)) + '</b> and <b>' + px(Math.max(t.stop, t.chase_limit)) + '</b>.</div>'
         : t.entry_check === 'late' ? '<div class="tr-warn"><b>Too late, skip it.</b> Price is ' + px(t.last_price) + '.</div>'
         : t.entry_check === 'stopped' ? '<div class="tr-warn tr-bad"><b>Do not enter.</b> Price is already past the stop.</div>'
         : '<div class="tr-warn">No current price: check your chart first.</div>';

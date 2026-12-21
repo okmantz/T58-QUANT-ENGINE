@@ -1,7 +1,70 @@
 // util.js — math, stats, and small helpers shared by every module (browser + Node).
 
 export const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
-export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// ---------- timers that keep time in a hidden tab ----------
+// Browsers slow a hidden tab's timers to about one a minute, which stalled the scans and could let the live-trading lease lapse. A Web Worker's
+// timers are not slowed, so the timing runs there. Node (the headless runner, the tests) and browsers without workers use the plain timers.
+let ticker = null, tickSeq = 0;
+const ticks = new Map(); // id -> { fn, ms, repeat }
+const WORKER_SRC = 'const t=new Map();onmessage=(e)=>{const[op,id,ms,rep]=e.data;if(op==="c"){clearTimeout(t.get(id));t.delete(id);return}const arm=()=>t.set(id,setTimeout(()=>{if(rep)arm();else t.delete(id);postMessage(id)},ms));arm()};';
+function fire(id) {
+  const j = ticks.get(id);
+  if (!j) return;
+  if (!j.repeat) ticks.delete(id);
+  j.fn();
+}
+function startTicker() {
+  if (ticker !== null) return ticker;
+  if (typeof window === 'undefined' || typeof Worker === 'undefined' || typeof Blob === 'undefined' || !globalThis.URL?.createObjectURL) return (ticker = false);
+  try {
+    ticker = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })));
+    ticker.onmessage = (e) => fire(e.data);
+    ticker.onerror = () => { // blocked by the browser: hand every waiting timer to the page's own clock
+      ticker = false;
+      for (const [id, j] of [...ticks]) { ticks.delete(id); if (j.repeat) setInterval(j.fn, j.ms); else setTimeout(j.fn, j.ms); }
+    };
+  } catch { ticker = false; }
+  return ticker;
+}
+function schedule(fn, ms, repeat) {
+  const w = startTicker();
+  if (!w) {
+    const h = repeat ? setInterval(fn, ms) : setTimeout(fn, ms);
+    return () => (repeat ? clearInterval(h) : clearTimeout(h));
+  }
+  const id = ++tickSeq;
+  ticks.set(id, { fn, ms, repeat });
+  w.postMessage(['s', id, ms, repeat]);
+  return () => { if (ticks.delete(id) && ticker) ticker.postMessage(['c', id]); };
+}
+/** like setInterval, not slowed in a hidden tab. Returns a function that stops it. */
+export const every = (fn, ms) => schedule(fn, ms, true);
+export const sleep = (ms) => new Promise((r) => { schedule(r, ms, false); });
+
+/**
+ * One browser, one running bot. Two tabs of the app share a device id, so both would hold the live-trading lease and could place the same bet
+ * twice. The engine starts only once it holds the browser-wide lock `name`; holding it also discourages the browser from freezing the tab.
+ */
+export function singleTabEngine(engine, name, { onStarted, onBlocked, locks = globalThis.navigator?.locks, waitMs = 800 } = {}) {
+  if (!locks?.request) return engine;
+  const start = engine.start.bind(engine), stop = engine.stop.bind(engine);
+  let release = null, wanted = false, asking = false;
+  engine.start = () => {
+    wanted = true;
+    if (engine.running || asking) return;
+    asking = true;
+    const ctl = new AbortController(); // a short wait, so that stop → start in one tab is not mistaken for a second tab
+    const timer = setTimeout(() => ctl.abort(), waitMs);
+    locks.request(name, { signal: ctl.signal }, () => {
+      clearTimeout(timer); asking = false;
+      if (!wanted) return undefined;
+      start(); onStarted?.();
+      return new Promise((done) => { release = done; });
+    }).catch(() => { clearTimeout(timer); asking = false; if (wanted) { wanted = false; onBlocked?.(); } });
+  };
+  engine.stop = () => { wanted = false; release?.(); release = null; stop(); };
+  return engine;
+}
 export const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
 
 export function num(v, fallback = NaN) {

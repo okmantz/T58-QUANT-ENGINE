@@ -29,6 +29,7 @@ from app.data.storage import get_app_base_dir
 
 ROOTS = ("NQ", "ES", "GC")
 STALE_SECONDS = 200                 # a 1-minute bar should arrive about every 60 s while the market is open
+MAX_DELAY_SECONDS = 20 * 60         # alerts that keep arriving with prices up to this old are delayed exchange data, not a dead feed
 KEEP_MINUTE_DAYS = 560              # the longest warm-up a shipped strategy asks for is 500 days
 MAX_BODY = 8_192
 MAX_BARS_PER_MESSAGE = 60
@@ -256,8 +257,18 @@ def symbol_health(symbol: str, *, now: Optional[float] = None) -> dict:
         return {"symbol": symbol, "state": "none", "ago": None, "lag": None, "host": ""}
     ago = max(int(now - got["at"]), 0)
     lag = max(int(got["at"] - got["bar_ts"] - 60), 0) if got["bar_ts"] is not None else 0
-    state = "delayed" if lag > STALE_SECONDS else ("stopped" if ago > STALE_SECONDS else "live")
+    state = "stopped" if ago > STALE_SECONDS else ("delayed" if lag > STALE_SECONDS else "live")
     return {"symbol": symbol, "state": state, "ago": ago, "lag": lag, "host": got["host"]}
+
+
+def feed_delay(symbol: str, *, now: Optional[float] = None) -> int:
+    """Seconds the prices run behind when alerts ARE arriving but carry old bars (TradingView without real-time exchange data: CME is 10 minutes).
+    0 when the feed is on time, has stopped, or is too far behind to use."""
+    sym = normalize_symbol(symbol)
+    if sym is None:
+        return 0
+    h = symbol_health(sym, now=now)
+    return int(h["lag"]) if h["state"] == "delayed" and h["lag"] <= MAX_DELAY_SECONDS else 0
 
 
 def import_csv_text(symbol: str, text: str) -> dict:
@@ -376,6 +387,13 @@ class PushFeed:
 
     local_bars = True
 
+    def __init__(self) -> None:
+        self._delays: dict = {}                          # symbol -> seconds behind, measured at the last poll
+
+    def delay_seconds(self) -> int:
+        """How far behind the newest prices are (0 = on time). The desk marks its tickets DELAYED with this."""
+        return max(self._delays.values(), default=0)
+
     def fetch_completed_bars(self, symbol: str, timeframe_minutes: int, count: int) -> pd.DataFrame:
         sym = normalize_symbol(symbol)
         if sym is None:
@@ -387,6 +405,8 @@ class PushFeed:
         df = _frame(sym, 1, count)
         if len(df) and market_open():
             age = time.time() - df["timestamp"].iloc[-1].timestamp() - 60
-            if age > STALE_SECONDS:
+            late = feed_delay(sym) if age > STALE_SECONDS else 0
+            self._delays[sym] = late
+            if age > STALE_SECONDS and not late:
                 raise RuntimeError(f"no new {sym} bar for {age:.0f}s: check the TradingView alert")
         return df

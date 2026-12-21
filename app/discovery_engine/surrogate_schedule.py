@@ -10,7 +10,9 @@ leaves ~92 families idle. This module makes the study a scheduled background job
     study_status()               plain-language state for the UI ("locked: study queued / running / not due").
 
 The gate itself is untouched: nothing here opens it or lowers any bar. Only a completed study that clears the thresholds does.
-Disable with T58_AUTO_SURROGATE_STUDY=0.
+OFF unless you ask for it (2026-12-20). The study is hours of work: it kept one CPU core busy and added about 800 MB of memory to every
+launch from source, which is enough to take the app down on a small machine. Turn it on with T58_AUTO_SURROGATE_STUDY=1, or run it yourself
+when the computer is free: ``python -m scripts.run_surrogate_study``.
 """
 from __future__ import annotations
 
@@ -85,15 +87,16 @@ def study_status() -> dict:
         return {"state": "running", "text": "Discovery families: locked while the surrogate study runs in the background (it re-measures the false-discovery rate and power)."}
     due = study_due()
     if due["due"]:
-        return {"state": "queued", "text": "Discovery families: locked until the surrogate study is refreshed; it starts automatically in the background. " + "; ".join(due["reasons"])}
+        return {"state": "queued", "text": "Discovery families: locked until the surrogate study is refreshed. It takes hours, so it only runs when you ask: "
+                "python -m scripts.run_surrogate_study. " + "; ".join(due["reasons"])}
     return {"state": "measured_failed", "text": "Discovery families: locked because the surrogate study measured a problem: " + "; ".join(st["reasons"])}
 
 
 def maybe_start_background_study(*, force: bool = False, now: float | None = None) -> dict:
     """Start the study if it is due. Returns {"started": bool, "why": str}. Never raises."""
     try:
-        if os.environ.get("T58_AUTO_SURROGATE_STUDY", "1") == "0" and not force:
-            return {"started": False, "why": "disabled by T58_AUTO_SURROGATE_STUDY=0"}
+        if os.environ.get("T58_AUTO_SURROGATE_STUDY", "0") != "1" and not force:
+            return {"started": False, "why": "off: set T58_AUTO_SURROGATE_STUDY=1 to run it in the background"}
         if "pytest" in sys.modules and not force:
             return {"started": False, "why": "not started under pytest"}
         due = study_due()

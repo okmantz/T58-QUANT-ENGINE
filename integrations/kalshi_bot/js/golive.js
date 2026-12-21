@@ -6,7 +6,7 @@
 import { h, btn, note, icon, toast, modal } from './ui.js';
 import { openWizard } from './connect.js';
 import { isBrowserPage, isNativeApp, appDownloadUrl, webAppTarget, webAppDownloadUrl } from './platform.js';
-import { fmtUsd } from './util.js';
+import { fmtUsd, every } from './util.js';
 import { isDesktopHost, isDesktopLocal, createLease, LeaseError } from './desktop.js';
 
 const ARM_KEY = (ns) => `kqe.armed.${ns || 'main'}`;
@@ -46,10 +46,10 @@ export function installGoLive(A) {
   const lease = isDesktopHost() ? createLease() : null;
   A.lease = lease;
   let leaseForce = false, leaseTimer = null;
-  const stopBeat = () => { clearInterval(leaseTimer); leaseTimer = null; };
+  const stopBeat = () => { leaseTimer?.(); leaseTimer = null; };
   const startBeat = () => {
     stopBeat();
-    leaseTimer = setInterval(async () => {
+    leaseTimer = every(async () => {
       if (!(A.mode === 'live' && real.s.liveArmed)) { stopBeat(); return; }
       const r = await lease.beat(real.s.env);
       if (r !== true) { // another device took over

@@ -134,7 +134,8 @@ def _with_live_price(tickets: list) -> list:
         if sym not in prices:
             prices[sym] = price_push.last_price(sym)
         got = prices[sym]
-        if got is None or got[1] > price_push.STALE_SECONDS:
+        late = bool(t.get("delay_minutes"))
+        if got is None or got[1] > price_push.STALE_SECONDS + (price_push.MAX_DELAY_SECONDS if late else 0):
             t["entry_check"] = "unknown"
             continue
         last, d = got[0], int(t["direction"])
@@ -144,7 +145,7 @@ def _with_live_price(tickets: list) -> list:
         elif d * (last - float(t["chase_limit"])) > 0:
             t["entry_check"] = "late"
         else:
-            t["entry_check"] = "ok"
+            t["entry_check"] = "delayed" if late else "ok"     # "ok" would claim the price is current
     return tickets
 
 
@@ -241,7 +242,8 @@ def api_desk_start():
             return jsonify({"ok": False, "can_practice": True,
                             "error": f"No {prim} prices have arrived yet. Set up the TradingView alert (Price feed, below), wait for one bar, then press Start."}), 409
         missing = [s for s in need if not feed.get(s, {}).get("bars")]
-        if price_push.market_open() and (feed[prim]["age_seconds"] or 0) > price_push.STALE_SECONDS:
+        late = price_push.feed_delay(prim)
+        if price_push.market_open() and (feed[prim]["age_seconds"] or 0) > price_push.STALE_SECONDS and not late:
             return _err(f"The newest {prim} bar is {feed[prim]['age_seconds']}s old. Check that the TradingView alert is still active.", 409)
     else:
         missing = []
@@ -261,6 +263,8 @@ def api_desk_start():
     note = f" No prices yet for {', '.join(missing)}: strategies on it wait." if missing else ""
     if cfg.account.feed == "delayed":
         return jsonify({"ok": True, "message": "PRACTICE mode running on delayed prices. Do not trade these signals."})
+    if (cfg.account.feed or "push") == "push" and price_push.feed_delay(cfg.legs[0].symbol):
+        note += " Your prices are arriving late, so signals are marked DELAYED: check the live price before you enter."
     return jsonify({"ok": True, "message": "Signal desk running." + note})
 
 

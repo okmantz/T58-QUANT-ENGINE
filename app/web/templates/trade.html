@@ -181,6 +181,7 @@
     if (!b) return 'Step 2: pick a bot or a strategy.';
     if (where !== 'signal') return b.running ? b.name + ' is running. Watch it on the Live page.' : why ? why.replace(/<[^>]+>/g, '') : 'Step 3: press Start.';
     if (g.level !== 'ok') return g.next;
+    if (g.delayed) return (b.running ? b.name + ' is running. ' : 'Step 3: press Start. ') + g.next;
     if (e.enabled && !(e.last && e.last.ok)) return 'Part D: press “Send me a test signal” and check your inbox.';
     if (!b.running) return 'Prices are live. Step 3: press Start.';
     return 'All set. ' + b.name + ' is watching the market. Signals appear at the top of this page' + (e.enabled ? ' and arrive by email.' : '.');
@@ -196,9 +197,9 @@
     tick('ck-a', !!S.feed.url);
     var anyLive = g.symbols.some(function (r) { return r.state === 'live' || r.state === 'delayed'; });
     tick('ck-b', g.tested || tested || anyLive);
-    tick('ck-c', g.symbols.every(function (r) { return r.state === 'live'; }));
+    tick('ck-c', g.symbols.every(function (r) { return r.state === 'live' || (g.delayed && r.state === 'delayed'); }));
     tick('ck-d', e.enabled && !!(e.last && e.last.ok));
-    var word = { none: 'nothing received yet', live: 'live', delayed: 'DELAYED data', stopped: 'stopped arriving' };
+    var word = { none: 'nothing received yet', live: 'live', delayed: 'arriving LATE (delayed data)', stopped: 'stopped arriving' };
     $('fd-rows').innerHTML = g.symbols.map(function (r) {
       return '<div class="tr-check"><span class="' + (r.state === 'live' ? 'up' : r.state === 'none' ? '' : 'down') + '">' + (r.state === 'live' ? '✓' : r.state === 'none' ? '○' : '✕') + '</span><div><b>' + esc(r.chart) + '</b>: ' + word[r.state] + (r.ago != null ? ' · last alert ' + r.ago + 's ago' : '') + '</div></div>';
     }).join('') + (g.refused ? '<div class="tr-warn tr-bad">' + esc(g.refused) + '</div>' : '');
@@ -370,7 +371,7 @@
     $('tr-signals').innerHTML = tickets.map(function (t) {
       var closing = t.status === 'closing';
       var call = (t.practice ? 'PRACTICE · ' : '') + (closing ? 'EXIT ' + esc(t.contract) + ' NOW' : (t.side === 'long' ? 'BUY ' : 'SELL ') + t.qty + ' ' + esc(t.contract));
-      var note = t.practice ? 'Delayed prices. Do not trade it.' : closing || t.your_entry != null ? '' : t.entry_check === 'late' ? 'Too late: skip it.' : t.entry_check === 'stopped' ? 'Do not enter: price is past the stop.' : t.entry_check === 'ok' ? 'Still good to enter.' : 'Check your chart first.';
+      var note = t.practice ? 'Delayed prices. Do not trade it.' : closing || t.your_entry != null ? '' : t.entry_check === 'late' ? 'Too late: skip it.' : t.entry_check === 'stopped' ? 'Do not enter: price is past the stop.' : t.entry_check === 'ok' ? 'Still good to enter.' : t.entry_check === 'delayed' ? 'Prices are ' + t.delay_minutes + ' min old. Enter only if your live price is between ' + px(Math.min(t.stop, t.chase_limit)) + ' and ' + px(Math.max(t.stop, t.chase_limit)) + '.' : 'Check your chart first.';
       var key = t.id + ':' + t.status;
       if (!sigSeen[key]) { sigSeen[key] = 1; if (navigator.vibrate) navigator.vibrate([300, 120, 300]); if (window.Notification && Notification.permission === 'granted') try { new Notification('T58: ' + call.replace(/&[^;]+;/g, ''), { tag: key }); } catch (x) {} }
       return '<div class="tr-sig ' + (closing ? 'closing' : esc(t.side)) + '"><div class="call">' + call + '</div>' +

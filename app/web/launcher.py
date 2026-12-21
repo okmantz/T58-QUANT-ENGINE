@@ -199,8 +199,8 @@ def main() -> None:
 
     print(data_dir_status(), flush=True)
 
-    # 2026-11-05 audit: keep the surrogate-study report fresh in the background (low priority, one at a time, at most weekly) so the
-    # new discovery families are not left locked just because nobody remembered to run the study. Never raises; never opens the gate.
+    # The surrogate study only starts here when T58_AUTO_SURROGATE_STUDY=1: it costs hours of CPU and ~800 MB, too much to add to every
+    # launch without asking. Never raises; never opens the gate.
     try:
         from app.discovery_engine.surrogate_schedule import maybe_start_background_study  # noqa: WPS433
         _sg = maybe_start_background_study()

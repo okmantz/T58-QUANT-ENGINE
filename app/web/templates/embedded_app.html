@@ -10,6 +10,10 @@
   .t58-embed-note { display:none; border:1px solid var(--coral); border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:13px; }
   .t58-embed-android { border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:10px; font-size:13px; }
   .t58-embed-android b { color:var(--teal); }
+  .t58-over { position:fixed; inset:0; z-index:2147483000; display:none; background:#05070a; }
+  .t58-over iframe { width:100%; height:100%; border:0; display:block; }
+  .t58-over button { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(10px + env(safe-area-inset-bottom)); border:1px solid var(--teal); background:#0b1117; color:#e8f1f5;
+    border-radius:999px; padding:8px 14px; font-size:12px; cursor:pointer; white-space:nowrap; box-shadow:0 4px 18px rgba(0,0,0,.5); }
 </style>
 </head>
 <body>
@@ -47,7 +51,14 @@
   <span class="grow">Everything below is the full app. It keeps its own data on this device.</span>
   <a class="t58-btn" href="{{ src }}" target="_blank" rel="noopener">Open full screen / install</a>
 </div>
-<iframe class="t58-embed-frame" id="t58-embedded-app" src="{{ src }}" title="{{ title }}" allow="clipboard-read; clipboard-write; display-capture; fullscreen; camera"></iframe>
+<iframe class="t58-embed-frame" id="t58-embedded-app" {% if app_key != 'kalshi' %}src="{{ src }}"{% else %}data-src="{{ src }}"{% endif %} title="{{ title }}" allow="clipboard-read; clipboard-write; display-capture; fullscreen; camera"></iframe>
+{% if app_key == 'kalshi' %}
+<div class="t58-over" id="t58-over">
+  <iframe id="t58-over-frame" title="T58" allow="clipboard-read; clipboard-write; display-capture; fullscreen; camera"></iframe>
+  <button type="button" id="t58-over-back">&#9679; Kalshi bot is still running &middot; back to it</button>
+</div>
+<script src="/static/t58-keepalive.js"></script>
+{% endif %}
 
 </div>
 </div>

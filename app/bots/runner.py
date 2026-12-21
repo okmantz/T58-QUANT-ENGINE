@@ -795,8 +795,9 @@ LATE_ENTRY_SECONDS = 100          # pushed prices: a bar that closed longer ago 
 
 def merge_pushed_bars(window: pd.DataFrame, df: pd.DataFrame, cap: int) -> pd.DataFrame:
     """Add every pushed bar the window does not have yet, including late ones that fill a hole left by a missed alert."""
-    recent = window["timestamp"] >= df["timestamp"].iloc[0]
-    missing = df[~df["timestamp"].isin(window.loc[recent, "timestamp"])]
+    # only the window's tail can overlap the poll: find it by binary search (this runs every second, and the window holds weeks of bars)
+    tail = window["timestamp"].iloc[int(window["timestamp"].searchsorted(df["timestamp"].iloc[0])):]
+    missing = df[~df["timestamp"].isin(tail)]
     if not len(missing):
         return window
     out = pd.concat([window, missing], ignore_index=True)
@@ -805,10 +806,17 @@ def merge_pushed_bars(window: pd.DataFrame, df: pd.DataFrame, cap: int) -> pd.Da
     return out.iloc[-cap:].reset_index(drop=True)
 
 
-def hold_late_entry(eng, t: pd.Timestamp, now: float) -> bool:
-    """A bar that reaches the app late must not open a trade at a price that is long gone. True when it is too old for a new entry."""
-    if now - (t.timestamp() + 60.0) <= LATE_ENTRY_SECONDS:
-        return False
+def hold_late_entry(eng, t: pd.Timestamp, now: float, delay: float = 0.0) -> bool:
+    """A bar that reaches the app late must not open a trade at a price that is long gone. True when it is too old for a new entry.
+
+    ``delay`` is the feed's steady lag (delayed exchange data): every bar is that old, so only bars older than that are catch-up. Such a
+    signal is still refused when the wall clock is already past the session flatten."""
+    if now - (t.timestamp() + 60.0) <= LATE_ENTRY_SECONDS + delay:
+        if not delay:
+            return False
+        from app.bots.engine import ET
+        if eng._entries_allowed(pd.Timestamp(now, unit="s", tz="UTC").tz_convert(ET)):
+            return False
     if eng.no_entries_before is None or t > eng.no_entries_before:
         eng.no_entries_before = t
     return True
@@ -935,6 +943,7 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
         next_fetch = 0.0
         pushed = bool(getattr(adapter, "local_bars", False))       # TradingView alerts: bars can arrive late, repeated or several at once
         missing_syms: set = set()
+        delay, was_delayed = 0, False
         while not stop.is_set() and rt.status == "running":
             now = time.time()
             if signal:
@@ -1033,10 +1042,21 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                     if down >= MAX_OUTAGE_WAIT_SECONDS:
                         eng._halt_all(f"The price feed has been down for {down / 3600:.1f} hours.")
                         break
+                if pushed:
+                    delay = int(getattr(adapter, "delay_seconds", lambda: 0)())
+                    if signal:
+                        venue.delay_seconds = delay
+                    if bool(delay) != was_delayed and outage_since is None:
+                        was_delayed = bool(delay)
+                        eng._event("warn" if delay else "info",
+                                   f"Prices are arriving about {round(delay / 60)} minutes late. Signals are still sent, marked DELAYED: check the live price "
+                                   f"before you enter." if delay else "Prices are on time again.")
+                        rt.message = "Running on DELAYED prices: check the live price before you enter." if delay else "Running."
+                        _persist(bot_id, cfg, rt, trades, events)
                 for t in sorted(merged):
                     before = (len(trades), tuple(sorted((x.symbol, x.ticket) for x in eng.open_positions())))
                     if pushed:
-                        hold_late_entry(eng, t, time.time())
+                        hold_late_entry(eng, t, time.time(), delay)
                     eng.on_bars(t, merged[t])
                     if (len(trades), tuple(sorted((x.symbol, x.ticket) for x in eng.open_positions()))) != before:
                         _persist(bot_id, cfg, rt, trades, events)      # a fill or a close hits the database at once, not at the end of the poll

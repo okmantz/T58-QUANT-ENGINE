@@ -130,6 +130,7 @@
     if(t.practice) check='<div class="sd-warn">Delayed prices. This is for learning the desk: <b>do not trade it</b>.</div>';
     else if(t.status==='live'&&!entry_(t)){
       if(t.entry_check==='ok') check='<div class="up"><b>Still good</b> · price now '+px(t.last_price)+'</div>';
+      else if(t.entry_check==='delayed') check='<div class="sd-warn"><b>Prices are '+t.delay_minutes+' min old.</b> Enter only if your live price is between <b>'+px(Math.min(t.stop,t.chase_limit))+'</b> and <b>'+px(Math.max(t.stop,t.chase_limit))+'</b>. Otherwise skip it.</div>';
       else if(t.entry_check==='late') check='<div class="sd-warn"><b>Too late, skip it.</b> Price is '+px(t.last_price)+', past the do-not-chase level.</div>';
       else if(t.entry_check==='stopped') check='<div class="sd-warn"><b>Do not enter.</b> Price is '+px(t.last_price)+', already beyond the stop.</div>';
       else check='<div class="sd-warn">No current price: check your chart before entering.</div>';
@@ -205,9 +206,13 @@
   }
   $('sd-bots').onclick=function(e){
     var a=e.target.getAttribute&&e.target.getAttribute('data-b'); if(!a) return; var id=e.target.getAttribute('data-id'), b=DATA.bots.filter(function(x){return x.id===id})[0];
-    if(a==='start') api('desk/start',{bot_id:id}).then(function(r){
-      if(!r.ok&&r.can_practice&&confirm(r.error+'\n\nStart in PRACTICE mode instead? It uses free prices about 10 minutes late, so you can see how the desk works. Do not trade those signals.')) return practice(b);
-      toast(r.ok?r.message:r.error); load()});
+    if(a==='start'){
+      var go=function(h){ api('desk/start',{bot_id:id}).then(function(r){
+        if(!r.ok&&r.can_practice&&confirm(r.error+'\n\nStart in PRACTICE mode instead? It uses free prices about 10 minutes late, so you can see how the desk works. Do not trade those signals.')) return practice(b);
+        toast(r.ok?r.message+(h&&!h.ok?' History could not be loaded, so some strategies wait.':''):r.error); load()}) };
+      /* Without warm-up history a strategy cannot signal at all, so load it before starting (as the Start Trading page does). */
+      toast('Loading price history… (up to a minute the first time)'); api('desk/auto-history',{}).then(go,function(){go({ok:false})});
+    }
     if(a==='stop'){ if(!confirm('Stop this bot? Any open ticket is called to close.')) return; api('bot/'+id+'/stop',{}).then(function(){toast('Stopped.'); load()}) }
     if(a==='sync'){ var bal=prompt('Balance shown on your firm dashboard now:'); if(!bal) return; var fl=prompt('Loss floor (MLL) shown now. Leave blank to keep it:')||''; api('desk/sync',{bot_id:id,balance:bal,floor:fl}).then(function(r){toast(r.ok?'Matched.':r.error); load()}) }
     if(a==='setup') openSetup(b);

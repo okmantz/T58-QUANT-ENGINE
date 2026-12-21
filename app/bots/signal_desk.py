@@ -109,7 +109,19 @@ def entry_message(t: dict) -> tuple:
     lines.append(f"TARGET  {t['target']:,.2f}   ({t['target_points']:g} pts)" if t.get("target") else "TARGET  none: wait for the EXIT message")
     if t.get("risk"):
         lines.append(f"RISK    ${t['risk']:,.0f}")
+    late = int(t.get("delay_minutes") or 0)
+    if late:
+        lo, hi = sorted((t["stop"], t["chase_limit"]))
+        subject = f"DELAYED {late}m, CHECK PRICE: {subject}"
+        lines[1:1] = [f"PRICES ARE ABOUT {late} MIN OLD. Look at the live price on your platform first.",
+                      f"Enter only if it is between {lo:,.2f} and {hi:,.2f}. Otherwise skip this one."]
+        lines.append(f"Set the stop and target with your entry: move-stop and exit messages also arrive about {late} min late.")
     return subject, "\n".join(lines)
+
+
+def _late_note(t: dict) -> str:
+    late = int(t.get("delay_minutes") or 0)
+    return f"\nThis message is about {late} min behind the market: check your live price." if late else ""
 
 
 def _clock() -> str:
@@ -127,6 +139,7 @@ class SignalVenue(Venue):
 
     def __init__(self, bot_id: str = "", bot_name: str = "", account_label: str = "", notify: bool = True, practice: bool = False):
         self.bot_id, self.bot_name, self.account_label, self.notify = bot_id, bot_name, account_label, notify
+        self.delay_seconds = 0                       # set by the feed loop when the exchange data runs late
         self.practice = practice                     # delayed prices: tickets are for learning the desk, never for trading
 
     def bind(self, cfg) -> "SignalVenue":
@@ -168,7 +181,8 @@ class SignalVenue(Venue):
              "target_points": round(abs(pos.tp_price - pos.entry_price), 2) if pos.tp_price else None,
              "risk": round(pos.risk_dollars, 2), "status": "live", "model_closed": False, "model_exit": None, "model_pnl": None,
              "exit_reason": "", "your_entry": None, "your_exit": None, "your_qty": None, "your_pnl": None, "skipped": False,
-             "day": "", "applied": False, "practice": self.practice}
+             "day": "", "applied": False, "practice": self.practice,
+             "delay_minutes": int(round(self.delay_seconds / 60.0))}
         with store._Tx() as cx:
             _put(cx, t)
         self._alert(*entry_message(t))
@@ -188,7 +202,7 @@ class SignalVenue(Venue):
         update_ticket(pos.ticket, fn)
         if moved and not moved.get("skipped"):
             self._alert(f"MOVE STOP on {moved['contract']} to {moved['stop']:,.2f}",
-                        f"MOVE STOP to {moved['stop']:,.2f}\n{moved['contract']} {moved['side']}: change the stop order only")
+                        f"MOVE STOP to {moved['stop']:,.2f}\n{moved['contract']} {moved['side']}: change the stop order only" + _late_note(moved))
         return True
 
     def poll(self, pos: OpenPos) -> Optional[dict]:
@@ -218,7 +232,7 @@ class SignalVenue(Venue):
         update_ticket(tid, fn)
         if not before.get("skipped") and before.get("your_pnl") is None:
             self._alert(f"EXIT {before['contract']} NOW (close the {before['side']}, about {trade.get('exit'):,.2f})",
-                        f"EXIT {before['contract']} NOW\nClose the {before['side']} at market, about {trade.get('exit'):,.2f}\nWhy: {trade.get('reason')}")
+                        f"EXIT {before['contract']} NOW\nClose the {before['side']} at market, about {trade.get('exit'):,.2f}\nWhy: {trade.get('reason')}" + _late_note(before))
 
     def flatten_all(self) -> None:
         return None
@@ -396,5 +410,6 @@ def pending_summary() -> dict:
     if t["status"] == "closing":
         call = f"EXIT {t['contract']} NOW"
     else:
-        call = f"{_side(t)} {t['qty']} {t['contract']} @ {t['model_entry']:,.2f} · stop {t['stop']:,.2f}" + (f" · target {t['target']:,.2f}" if t.get("target") else "")
+        late = int(t.get("delay_minutes") or 0)
+        call = (f"DELAYED {late}m, check price: " if late else "") + f"{_side(t)} {t['qty']} {t['contract']} @ {t['model_entry']:,.2f} · stop {t['stop']:,.2f}" + (f" · target {t['target']:,.2f}" if t.get("target") else "")
     return {"count": len(waiting), "line": f"{call} · {t.get('bot_name', '')}", "id": f"{t['id']}:{t['status']}"}

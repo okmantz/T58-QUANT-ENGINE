@@ -3,7 +3,7 @@
 //   watching device → reads the snapshot and shows it on Home: balance, today, open bets, every finished trade, with Pause / Resume /
 //                     Stop and "Take over here" (moves live trading to this device through the lease)
 import { h, card, kpi, pill, btn, note, toast, money, cls } from './ui.js';
-import { fmtUsd, isNum } from './util.js';
+import { fmtUsd, isNum, every } from './util.js';
 import { createMirror, buildSnapshot, MIRROR_STALE_MS } from './mirror.js';
 import { isDesktopHost, isDesktopLocal, desktopApi, deviceId, deviceLabel } from './desktop.js';
 import { FAM } from './pages.js';
@@ -40,7 +40,7 @@ export function installMirror(A) {
     } catch { /* the program may be restarting — try again next tick */ }
     finally { busy = false; }
   };
-  setInterval(tick, EVERY_MS);
+  every(tick, EVERY_MS); // a phone's Pause / Stop must still arrive while this tab is in the background
   setTimeout(tick, 1500);
   return m;
 }
