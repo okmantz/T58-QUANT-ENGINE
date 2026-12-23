@@ -17,5 +17,4 @@
 - See its CHANGES.md. Copy the same change into KALSHI-TRADING-BOT, and the Trade Engine change into T58-TRADE-ENGINE, or a re-vendor will undo it.
 
 ## Not done
-- The shipped A/B/C bots still do not apply the research entry filters live (T58_ENTRY_FILTERS), so their live trade list is not the researched one.
 - No speed changes to the Python bots: each strategy takes about 20-130 ms per bar.
