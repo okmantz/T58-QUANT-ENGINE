@@ -3,6 +3,7 @@
   PaperVenue   the bot's own sandbox account (default for a custom bot); nothing outside the bot is touched.
   DemoVenue    the T58 demo account (the default for the three shipped bots): every closed trade is booked into it, the account's trailing
                floor / daily limit / target decide pass and breach, and the bot sizes from the account's real state.
+  TradersPost  app/bots/traderspost.py: orders mirrored to the user's TradersPost webhook (live feed only).
   BrokerVenue  a connected live or prop-firm account through the existing ``BrokerAdapter`` (Tradovate, MT5, cTrader, TradeLocker,
                DXtrade). Orders are market orders with the stop and target attached at the broker; ``poll`` notices a broker-side exit.
 

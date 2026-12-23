@@ -130,7 +130,7 @@ def _seed(cx: sqlite3.Connection) -> None:
                 and (old_rt.get("status") or "stopped") in ("stopped", "complete", "halted"):
             new_cfg = cfg.to_dict()
             # the user's own wiring survives a recipe update: the account the bot trades (a connected broker account, its loss floor) and its followers
-            if isinstance(old_cfg.get("account"), dict) and old_cfg["account"].get("venue") in ("broker", "signal"):
+            if isinstance(old_cfg.get("account"), dict) and old_cfg["account"].get("venue") in ("broker", "signal", "traderspost"):
                 new_cfg["account"] = {**new_cfg["account"], **old_cfg["account"]}
             if old_cfg.get("copier"):
                 new_cfg["copier"] = old_cfg["copier"]

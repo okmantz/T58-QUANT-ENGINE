@@ -25,6 +25,7 @@ import pandas as pd
 
 from app.bots import gate27 as g27
 from app.bots import entry_filters, signal_ledger, store
+from app.bots import scorecard
 from app.bots.arbiter import Arbiter, account_key
 from app.bots.reconcile import reconcile
 from app.bots.engine import BotEngine, rules_for_account
@@ -389,6 +390,8 @@ def start_simulation(bot_id: str, *, months: float = 3.0, speed: str = "fast", f
             return {"ok": False, "message": "This run has finished. Reset the bot to start a fresh run."}
         if not cfg.legs:
             return {"ok": False, "message": "Add at least one strategy to this bot."}
+        if cfg.account.venue == "traderspost":
+            return {"ok": False, "message": "A TradersPost bot sends real orders, so it cannot replay history. Switch it to the sandbox to simulate."}
         if cfg.account.venue == "broker":
             return {"ok": False, "message": "Simulation runs on the T58 demo account or the bot sandbox; use Start live for a broker account."}
         demo_acct = None
@@ -509,7 +512,16 @@ def start_feed(bot_id: str, adapter, *, live_ok: bool, poll_seconds: float = 15.
             banned = getattr(adapter, "automation_ban", None) or account_ban_reason(cfg.account.account_id, preset_key=cfg.account.preset_key)
             if banned:
                 return {"ok": False, "message": banned}
-        if cfg.account.venue == "broker" and not live_ok:
+        if cfg.account.venue == "traderspost":
+            from app.bots import traderspost
+            problem = traderspost.start_problem(cfg, adapter)
+            if problem:
+                return {"ok": False, "message": problem}
+            for other in store.read_bots():       # one webhook = one account: two bots would close each other's positions
+                oid = other["config"]["id"]
+                if oid != bot_id and (other["config"].get("account") or {}).get("venue") == "traderspost" and is_running(oid):
+                    return {"ok": False, "message": f"'{other['config'].get('name')}' is already trading through TradersPost. Stop it first."}
+        if cfg.account.venue in ("broker", "traderspost") and not live_ok:
             return {"ok": False, "message": "Live trading is locked. Unlock Deploy Live first (password and enable phrase)."}
         if rt.status in ("halted", "complete"):
             return {"ok": False, "message": "This run has finished. Reset the bot to start a fresh run."}
@@ -842,6 +854,16 @@ def _next_poll_delay(now: float, *, last_minute: Optional[int], offset: float = 
     return max(0.5, (minute + 1) * 60 + offset - now) if now >= boundary else max(0.5, boundary - now)
 
 
+def _score(cfg: BotConfig, eng, windows: dict, trades: list, faded: set) -> None:
+    """Score past signals and say so once when a strategy's edge looks gone. Informs only: it never changes what the bot trades."""
+    if not scorecard.resolve(cfg.id, windows):
+        return
+    for row in scorecard.report(cfg.id, trades):
+        if row["state"] in ("faded", "weakening") and (row["leg"], row["source"]) not in faded:
+            faded.add((row["leg"], row["source"]))
+            eng._event("warn", f"Scorecard, {row['leg']} ({row['source']}): {row['text']}")
+
+
 def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event) -> None:
     rec = store.get_bot(bot_id)
     cfg, rt = BotConfig.from_dict(rec["config"]), BotRuntime.from_dict(rec["runtime"])
@@ -879,7 +901,13 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                         sources[lg.label] = g27_src
         if not sources:
             raise ValueError("None of this bot's strategies could be loaded. Open Settings and pick strategies that exist in the library.")
-        venue = venue_for(cfg.account, adapter=adapter) if cfg.account.venue == "broker" else venue_for(cfg.account)
+        webhook = cfg.account.venue == "traderspost"
+        if webhook:
+            from app.bots.traderspost import TradersPostVenue
+            venue = TradersPostVenue(symbols=bot_symbols(cfg))
+            cfg.flatten_hhmm_et = _desk_flatten_time(cfg)
+        else:
+            venue = venue_for(cfg.account, adapter=adapter) if cfg.account.venue == "broker" else venue_for(cfg.account)
         signal = cfg.account.venue == "signal"
         if signal:
             venue.bind(cfg)
@@ -900,9 +928,11 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
             on_trade = lambda row: _quietly(learning.record_trade, cfg.id, row)       # noqa: E731
         eng = BotEngine(cfg, rt, trades, events, venue, sources, rules=rules, max_minis=mx, max_micros=mm,
                         arbiter=Arbiter.persistent(account_key(cfg.account)), copier=copier, on_trade=on_trade)
-        if signal and fresh_run:
+        if (signal or webhook) and fresh_run:
             _seed_desk_account(eng, cfg)
-        eng.leg_gate = _leg_gate(eng, cfg, windows, history_matters=signal)
+        if webhook:
+            venue.on_log = lambda lvl, msg: eng._event(lvl, msg)
+        eng.leg_gate = _leg_gate(eng, cfg, windows, history_matters=signal or webhook)
         if any(lg.entry_filters for lg in cfg.legs):
             eng.entry_filter = entry_filters.EntryFilters(live=True, windows=lambda s: _tail_days(windows.get(s), 45))
             entry_filters.refresh_cboe_in_background()
@@ -911,6 +941,7 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                     events.append({"t": now_iso(), "kind": "warn", "text": f"Entry filter data: {row['feed']} is {'missing' if row['last'] is None else 'old (last ' + row['last'] + ')'}. "
                                                                       f"No new entries on {', '.join(row['legs'])} until it is current."})
         eng.ledger = signal_ledger.recorder(cfg.id)
+        scored_at, faded = 0.0, set()
         eng.extra_slip = learning.extra_slip if signal else (lambda _s: 0.0)
         if copier is not None:
             copier.on_log = lambda lvl, msg: eng._event(lvl if lvl in ("info", "warn", "error") else "info", msg)
@@ -1065,7 +1096,11 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                                    f"before you enter." if delay else "Prices are on time again.")
                         rt.message = "Running on DELAYED prices: check the live price before you enter." if delay else "Running."
                         _persist(bot_id, cfg, rt, trades, events)
+                newest = max(merged) if merged else None
                 for t in sorted(merged):
+                    # A broker feed that answers again after a short failure returns every missed bar at once: those may exit, never enter.
+                    if not pushed and (newest - t).total_seconds() > LATE_ENTRY_SECONDS and (eng.no_entries_before is None or t > eng.no_entries_before):
+                        eng.no_entries_before = t
                     before = (len(trades), tuple(sorted((x.symbol, x.ticket) for x in eng.open_positions())))
                     if pushed:
                         hold_late_entry(eng, t, time.time(), delay)
@@ -1078,6 +1113,9 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                         break
                 if merged:
                     _persist(bot_id, cfg, rt, trades, events)
+                if merged and time.time() - scored_at > 300:          # follow recorded signals to their outcome
+                    scored_at = time.time()
+                    _quietly(_score, cfg, eng, windows, trades, faded)
                 if outage_since is not None:
                     next_fetch = time.time() + (15.0 if outage_flat else min(5.0, max(1.0, poll_seconds)))
                     if outage_flat:
@@ -1357,6 +1395,15 @@ def resume_bots(adapter_builder=None, *, live_enabled=None) -> dict:
         msg = ""
         try:
             cfg = BotConfig.from_dict(rec["config"])
+            if cfg.account.venue == "traderspost":
+                ok = live_enabled() if callable(live_enabled) else _live_enabled_default()
+                if not ok:
+                    raise RuntimeError("Deploy Live is not enabled, so the bot was not resumed.")
+                r = start_feed(bid, desk_feed(cfg, adapter_builder), live_ok=True, poll_seconds=float(res.get("poll_seconds", 5.0)))
+                if not r.get("ok"):
+                    raise RuntimeError(r.get("message", ""))
+                out[bid] = "resumed"
+                continue
             if cfg.account.venue == "signal":
                 adapter = desk_feed(cfg, adapter_builder)
                 r = start_feed(bid, adapter, live_ok=False, poll_seconds=float(res.get("poll_seconds", 5.0)))

@@ -428,6 +428,9 @@ class BotEngine:
         """Net liquidation (open P&L included) against the prop-firm floor and the daily limit. A gap or a bad fill can take equity through a limit
         before any trade closes; this flattens first. Rule-free accounts (Objective NET on a sandbox) have nothing to guard."""
         eq = getattr(self.venue, "equity", None)
+        if eq is None and getattr(self.venue, "modelled_equity", False):       # no account feed (TradersPost): price the open positions ourselves
+            eq = float(self.acct.balance) + sum((ln.last_price - ln.pos.entry_price) * ln.pos.direction * self._usd_per_point(ln.pos)
+                                                for ln in self.lanes.values() if ln.pos is not None and ln.last_price)
         if eq is None or self.rules.profit_target >= 1e11:
             return
         floor, loss = float(self.acct.floor), float(self.rules.loss_limit)
