@@ -97,3 +97,49 @@ def test_a_signal_desk_bot_writes_a_readable_ticket():
     assert t["side"] == "long" and t["qty"] >= 1 and t["contract"]
     assert t["stop"] < t["model_entry"] <= t["chase_limit"] < t["target"]
     assert not feed.orders_sent                              # the desk never sends an order
+
+
+def test_a_broker_feed_that_returns_many_missed_bars_does_not_enter_on_an_old_signal(monkeypatch):
+    class OneBar(LongFromStart):
+        def generate(self, df):
+            out = super().generate(df)
+            out.signals = (pd.to_datetime(df["timestamp"], utc=True) == START + pd.Timedelta(minutes=3)).astype(int)
+            return out
+    monkeypatch.setattr(runner, "load_strategy", lambda _p: OneBar())
+
+    class CatchUp(Ticking):
+        def fetch_completed_bars(self, symbol, timeframe_minutes, count):
+            if timeframe_minutes != 1:
+                return pd.DataFrame()
+            if self.warm:
+                self.end = START + pd.Timedelta(minutes=12)         # everything since the outage arrives in one answer
+            self.warm = True
+            return _bars(self.end, 600)
+
+    broker = CatchUp()
+    bot = _bot(AccountLink(venue="broker", account_id="demo-1", preset_key="", size=50_000, broker_symbol="MNQ"))
+    assert runner.start_feed(bot, broker, live_ok=True, poll_seconds=0.2)["ok"]
+    _wait(lambda: str(store.get_bot(bot)["runtime"].get("last_bar_time", "")) >= "2026-12-01T15:12")
+    assert not broker.orders_sent                       # the signal was 9 minutes old
+
+
+def test_a_traderspost_bot_posts_one_order_with_stop_and_target_then_exits_on_stop(monkeypatch):
+    from app.bots import traderspost as tp
+    sent = []
+    monkeypatch.setattr(tp, "load_settings", lambda: tp.TradersPostSettings(
+        url="https://webhooks.traderspost.io/trading/webhook/a/b", firm="Lucid Trading", override_on=True))
+    monkeypatch.setattr(tp, "_default_post", lambda url, p: sent.append(p) or (200, {"success": True, "id": "1"}))
+    bot = _bot(AccountLink(venue="traderspost", account_id="traderspost", preset_key="lucid_50k", size=50_000))
+    assert not runner.start_simulation(bot)["ok"] and not sent          # a replay must never send real orders
+    assert not runner.start_feed(bot, Ticking(), live_ok=False)["ok"]   # locked until Deploy Live
+    feed = Ticking()
+    res = runner.start_feed(bot, feed, live_ok=True, poll_seconds=0.2)
+    assert res["ok"], res
+    _wait(lambda: sent)
+    o = sent[0]
+    assert o["action"] == "buy" and o["quantity"] >= 1 and o["ticker"].startswith(("MNQ", "NQ"))
+    assert o["stopLoss"]["stopPrice"] == pytest.approx(19_980.0, abs=1.0) and o["takeProfit"]["limitPrice"] == pytest.approx(20_040.0, abs=1.0)
+    time.sleep(1.0)
+    assert len(sent) == 1
+    runner.stop_bot(bot)
+    assert [p["action"] for p in sent[1:]] and all(p["action"] == "exit" and p["cancel"] for p in sent[1:])
