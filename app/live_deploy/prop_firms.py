@@ -99,7 +99,8 @@ PROP_FIRMS: list[PropFirm] = [
     PropFirm(
         "Lucid Trading", ["Tradovate", "Rithmic", "NinjaTrader", "TradingView"], "Futures",
         "!! The direct Tradovate connector will NOT work on a Lucid account: Tradovate says prop firm and evaluation accounts "
-        "are not eligible for API access (checked 2026-12-22). Use Trading Bots -> Signal desk and place the trades yourself. "
+        "are not eligible for API access (checked 2026-12-22). For automated orders connect TradersPost (Settings -> TradersPost, "
+        "added 2026-12-23), or use Trading Bots -> Signal desk and place the trades yourself. "
         "Lucid's help centre (checked 2026-10-05) permits automated systems that do not exploit the "
         "platform; HFT, latency arbitrage and hedge arbitrage are prohibited.",
     ),
