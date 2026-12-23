@@ -51,14 +51,13 @@
   <span class="grow">Everything below is the full app. It keeps its own data on this device.</span>
   <a class="t58-btn" href="{{ src }}" target="_blank" rel="noopener">Open full screen / install</a>
 </div>
-<iframe class="t58-embed-frame" id="t58-embedded-app" {% if app_key != 'kalshi' %}src="{{ src }}"{% else %}data-src="{{ src }}"{% endif %} title="{{ title }}" allow="clipboard-read; clipboard-write; display-capture; fullscreen; camera"></iframe>
-{% if app_key == 'kalshi' %}
+<iframe class="t58-embed-frame" id="t58-embedded-app" data-src="{{ src }}" title="{{ title }}" allow="clipboard-read; clipboard-write; display-capture; fullscreen; camera"></iframe>
 <div class="t58-over" id="t58-over">
   <iframe id="t58-over-frame" title="T58" allow="clipboard-read; clipboard-write; display-capture; fullscreen; camera"></iframe>
-  <button type="button" id="t58-over-back">&#9679; Kalshi bot is still running &middot; back to it</button>
+  <iframe id="t58-other-frame" title="{{ 'T58 Trade Engine' if app_key == 'kalshi' else 'Kalshi Trading Bot' }}" style="display:none" allow="clipboard-read; clipboard-write; display-capture; fullscreen; camera"></iframe>
+  <button type="button" id="t58-over-back">&#9679; {{ title }} is still running &middot; back to it</button>
 </div>
 <script src="/static/t58-keepalive.js"></script>
-{% endif %}
 
 </div>
 </div>

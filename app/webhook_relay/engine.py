@@ -109,6 +109,9 @@ def handle(relay: RelayConfig, signal: Signal, *, wait_for_broker: bool = False,
         message = "; ".join(_describe(a) for a in actions) + (f" ({note})" if note else "")
         status = "executed"
 
+    if status == "executed":
+        _EXECUTOR.submit(_tell, relay, signal, root, qty)        # off the request thread: a slow mail server must not stall the alert
+
     broker_pending = bool(relay.broker_account_id) and status == "executed"
     rec = done(status, message, True, qty=qty or None, paper=actions,
                broker={"state": "queued"} if broker_pending else None)
@@ -121,6 +124,28 @@ def handle(relay: RelayConfig, signal: Signal, *, wait_for_broker: bool = False,
         if wait_for_broker:
             rec["broker"] = future.result(timeout=60)
     return rec
+
+
+def signal_message(relay: RelayConfig, signal: Signal, root: str, qty: float) -> tuple:
+    """(subject, text) for the person: what to do, at what price, with which stop and target. Missing levels are said, never invented."""
+    def px(v):
+        return f"{v:,.2f}" if v else "not in this alert"
+    if signal.target == "flat":
+        subject = f"EXIT {root}" + (f" @ {signal.price:,.2f}" if signal.price else "")
+        return subject, f"{subject}\nClose the {root} position now.\nFrom: {getattr(relay, 'name', '') or 'webhook relay'}"
+    side = "BUY" if signal.target == "long" else "SELL"
+    subject = f"{side} {qty:g} {root} @ {px(signal.price)} | stop {px(signal.stop_loss)} | target {px(signal.take_profit)}"
+    lines = [f"{side} {qty:g} {root}", f"ENTRY   {px(signal.price)}", f"STOP    {px(signal.stop_loss)}", f"TARGET  {px(signal.take_profit)}",
+             "Check the live price on your chart before you enter.", f"From: {getattr(relay, 'name', '') or 'webhook relay'}"]
+    return subject, "\n".join(lines)
+
+
+def _tell(relay: RelayConfig, signal: Signal, root: str, qty: float) -> None:
+    try:
+        from app.web.notifications import send_alert
+        send_alert(*signal_message(relay, signal, root, qty))
+    except Exception:  # noqa: BLE001 - an alert channel problem must never affect alert handling
+        pass
 
 
 def _describe(a: dict) -> str:

@@ -29,10 +29,12 @@ import { predictCalibration, predictTable, PriceTable } from './models/calibrati
 import { evaluateMarket, midPrice } from './edge.js';
 import { trackRecord, trust } from './learn.js';
 import { tradeRows } from './trades.js';
-import { RiskManager } from './risk.js';
+import { RiskManager, cashReserve } from './risk.js';
 import { Ledger } from './portfolio.js';
 import { Executor } from './executor.js';
 import { findArbs } from './arb.js';
+import { overnightSpec, overnightEvaluate, overnightWindow } from './overnight.js';
+import { overnightGate, strategyRecord, rowsOf } from './strategies.js';
 import { findTickFloor, sizeTickFloor, tfRecord, tfSettings, TF_FAMILY } from './tickfloor.js';
 import { nicheMap, clusterKey, subOf, subNiche, turboEvidence } from './niche.js';
 import { realismByFamily, breakerTripped, realismMult } from './realism.js';
@@ -889,6 +891,7 @@ export class Engine {
     await this.exploreBets({ perCat, events, maxCat });
     await this.activityBets({ perCat, events, maxCat });
     await this.tickFloorBets();
+    await this.overnightBets().catch((e) => this.logMsg('warn', 'overnight weather: ' + (e?.message || e)));
     if (this.s.models.arbitrage) {
       for (const a of this.arbs.slice(0, 3)) {
         const key = `${a.event}|${a.kind}`;
@@ -938,7 +941,7 @@ export class Engine {
    */
   async exploreBets({ perCat = {}, events = new Set(), maxCat = 2 } = {}) {
     const S = this.eff(), E = S.edge;
-    if (E.explore === false || !this.s.autoTrade || !this.running) return 0;
+    if (E.explore === false || !this.s.autoTrade || !this.running || (this.s.mode === 'live' && E.liveFillers !== true)) return 0;
     const lScale = this.learningScale();
     if (lScale <= 0) return 0; // deep in a hole the tiny learning bets sit out; full-edge bets and trading go on
     const live = this.s.mode === 'live';
@@ -992,7 +995,7 @@ export class Engine {
     for (const p of this.ledger.positions.values()) if (c.event && p.event === c.event) return 'already holding this event';
     if (snap.openCount >= r.maxOpenPositions) return 'max open positions';
     if (snap.exposure.total + cost > r.maxTotalPct * Math.max(0, snap.equity) + 1e-9) return 'total exposure cap';
-    if (snap.cash - cost < Math.min(r.reserveUsd ?? 0, 0.2 * Math.max(0, snap.equity)) - 1e-9) return 'cash reserve';
+    if (snap.cash - cost < cashReserve(r, snap.equity) - 1e-9) return 'cash reserve';
     return '';
   }
 
@@ -1035,7 +1038,7 @@ export class Engine {
    */
   async activityBets({ perCat = {}, events = new Set(), maxCat = 2 } = {}) {
     const S = this.eff(), E = S.edge;
-    if (E.floor === false || !this.s.autoTrade || !this.running || !this.learningBetsAllowed()) return 0;
+    if (E.floor === false || !this.s.autoTrade || !this.running || !this.learningBetsAllowed() || (this.s.mode === 'live' && E.liveFillers !== true)) return 0;
     if (this.s.mode === 'live' && !(this.s.liveArmed && E.probationLive !== false)) return 0; // real money: armed, and the owner has not switched small real bets off ("prove first")
     const now = this.now(), dayStart = Date.parse(new Date(now).toISOString().slice(0, 10) + 'T00:00:00Z');
     const perDay = Math.max(0, Math.floor(E.floorPerDay ?? 4));
@@ -1114,12 +1117,65 @@ export class Engine {
       if ((this.recent.get(c.ticker) || 0) > now - 120_000) continue;
       if (done.has(c.ticker) || led.positions.has(`${c.ticker}|yes`) || led.positions.has(`${c.ticker}|no`)) continue;
       if (otherEv.has(c.event) || (perEv.get(c.event) || 0) >= cfg.perEvent) continue;
-      const sz = sizeTickFloor(c, { equity: snap.equity, cash: snap.cash, openTf, cfg, feeMeta: this.feeMeta(c.series), maxOrderUsd: real ? R.maxOrderUsd : Infinity });
+      const sz = sizeTickFloor(c, { equity: snap.equity, cash: Math.max(0, snap.cash - (R.floorUsd ?? 0)), openTf, cfg, feeMeta: this.feeMeta(c.series), maxOrderUsd: real ? R.maxOrderUsd : Infinity });
       if (!sz.count) continue;
       if (snap.openCount >= R.maxOpenPositions || snap.exposure.total + sz.cost > R.maxTotalPct * Math.max(0, snap.equity) + 1e-9) break;
       const r = await ex.submit({ ...c, count: sz.count, stake: sz.cost }, { tick: true, gatePass: true, minEv: cfg.minEdge, capUsd: sz.cost + 1e-9 });
       this.recent.set(c.ticker, now);
       if (r.ok && r.count > 0) { placed++; openTf += r.count * r.price + (r.fee || 0); perEv.set(c.event, (perEv.get(c.event) || 0) + 1); snap = led.snapshot(this.markets, this.now()); }
+    }
+    return placed;
+  }
+
+  // ------------------------------------------------------------------ overnight weather
+  /**
+   * The validated "hiwin" profile (overnight.js). Paper until its own settled record passes overnightGate AND the owner turns on real money for it;
+   * in Live mode before that, the same bets go to the paper account so the record builds on real prices. Held to settlement.
+   */
+  async overnightBets() {
+    const cfg = this.s.overnight || {};
+    if (cfg.on === false || this.s.models.overnight === false || !this.s.autoTrade || !this.running) return 0;
+    const win = overnightWindow(this.now());
+    const live = this.s.mode === 'live';
+    const rec = strategyRecord(rowsOf((live ? this.ledgers.paper : this.ledger).closedTrades(), 'overnight'));
+    const gate = overnightGate(rec);
+    const real = live && cfg.live === true && this.s.liveArmed && gate.pass;
+    // once on real money, stop for good if the live record breaks (50+ trades below zero or under 70% won)
+    const liveRec = strategyRecord(rowsOf(this.ledger.closedTrades(), 'overnight'));
+    const broken = real && liveRec.n >= 50 && (liveRec.pnl < 0 || liveRec.winRate < 0.70);
+    this.overnightStatus = { inWindow: win.inWindow, record: rec, gate, account: real && !broken ? 'live' : 'paper', seen: 0, placed: this.overnightStatus?.placed || 0 };
+    if (!win.inWindow) return 0;
+    const useLive = real && !broken;
+    const ex = live && !useLive ? this.shadow : this.executor, led = live && !useLive ? this.ledgers.paper : this.ledger;
+    const S = this.eff(), R = S.risk, cache = new Map(), ctx = { sources: this.sources, cache, now: () => this.now() };
+    let snap = led.snapshot(this.markets, this.now()), placed = 0, open = 0;
+    const events = new Set();
+    for (const p of led.positions.values()) { if (p.event) events.add(p.event); if (p.family === 'overnight') open += p.cost; }
+    const done = new Set(rowsOf(led.closedTrades(), 'overnight').map((r) => r.ticker));
+    const found = [];
+    for (const m of this.markets.values()) {
+      if (!overnightSpec(m) || done.has(m.ticker) || events.has(m.event)) continue;
+      const feeMeta = this.feeMeta(m.series);
+      const out = await overnightEvaluate(m, ctx, undefined, feeMeta, win);
+      if (out.decision) found.push({ m, d: out.decision, feeMeta });
+    }
+    this.overnightStatus.seen = found.length;
+    for (const { m, d, feeMeta } of found.sort((a, b) => b.d.ev - a.d.ev)) {
+      if (placed >= (cfg.perScan ?? 3)) break;
+      if (events.has(m.event)) continue;
+      const floor = R.floorUsd ?? 0, spendable = Math.max(0, snap.cash - floor), unit = d.price + d.fee1;
+      let count = Math.floor(Math.min((cfg.betPct ?? 0.08) * spendable, cfg.maxBetUsd ?? 100) / unit);
+      if (count < 1 && unit <= (cfg.maxBetPct ?? 0.15) * spendable) count = 1; // a small account buys one contract or nothing
+      if (useLive) count = Math.min(count, Math.floor(R.maxOrderUsd / unit));
+      const size = d.side === 'yes' ? m.askSize : m.bidSize;
+      if (isNum(size)) count = Math.min(count, Math.floor(size));
+      if (!(count > 0)) continue;
+      const fee = feeDollars({ price: d.price, count, role: 'taker', ...feeMeta }), cost = count * d.price + fee;
+      if (cost > spendable + 1e-9 || open + cost > (cfg.maxTotalPct ?? 0.40) * Math.max(0, snap.equity) + 1e-9) continue;
+      if (snap.openCount >= R.maxOpenPositions) break;
+      const cand = { ticker: m.ticker, series: m.series, event: m.event, title: m.title, yesSub: m.yesSub, closeMs: m.closeMs, category: m.category, family: 'overnight', side: d.side, count, stake: cost, price: d.price, fee1: d.fee1, pSide: d.pSide, lcb: d.lcb, evCons: d.ev, p: d.post, q: (m.bid + m.ask) / 2 };
+      const r = await ex.submit(cand, { overnight: true, gatePass: true, minEv: 0.03, capUsd: cost + 1e-9 });
+      if (r.ok && r.count > 0) { placed++; open += cost; events.add(m.event); this.overnightStatus.placed++; snap = led.snapshot(this.markets, this.now()); }
     }
     return placed;
   }
@@ -1153,7 +1209,7 @@ export class Engine {
     let best = null;
     for (const p of this.ledger.positions.values()) {
       const m = this.markets.get(p.ticker), pr = this.predByTicker.get(p.ticker);
-      if (!m || !pr || p.basket || p.family === 'tickfloor' || p.adopted || isOutside(p) || pr.tradeable === false || now - (p.openedAt || 0) < (S.exec.minHoldSec ?? 0) * 1000) continue;
+      if (!m || !pr || p.basket || p.family === 'tickfloor' || p.family === 'overnight' || p.adopted || isOutside(p) || pr.tradeable === false || now - (p.openedAt || 0) < (S.exec.minHoldSec ?? 0) * 1000) continue;
       const bid = p.side === 'yes' ? m.bid : isNum(m.ask) ? 1 - m.ask : null;
       if (!isNum(bid) || bid <= 0.02) continue;
       const net = bid - feeDollars({ price: bid, count: p.count, ...this.feeMeta(m.series) }) / p.count;

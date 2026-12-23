@@ -53,6 +53,7 @@ export const DEFAULTS = {
     // Exploration: a bet that clears every rule EXCEPT the full edge bar, but still has a positive conservative edge after fees (≥ exploreMinEdge), may be
     // placed as a tiny bet (≤ exploreUsd) so the bot gathers real fills and settled results fast instead of waiting for a perfect setup. Hard budget:
     // exploreMaxOpen at a time and exploreDailyUsd a day; a strategy whose exploration bets lose clearly is dropped from exploring (see Engine.exploreBets).
+    liveFillers: false, // v6.14: exploration / starter / activity bets are paper-only unless this is true: they are expected to lose about 3¢ a contract
     explore: true, exploreMinEdge: 0.01, exploreUsd: 1.5, exploreMaxOpen: 12, exploreDailyUsd: 15, exploreDailyPct: 0.16,
     // Probe z: exploration bets are judged with a LOOSER confidence margin than full-size bets (0.5 standard errors instead of zConf), because
     // they are tiny and exist to find out. Starter bets: until the bot has this many SETTLED trades of its own, it may place a few tiny bets whose
@@ -123,6 +124,7 @@ export const DEFAULTS = {
     edgeBoostMax: 1.5, // in a hole the minimum edge is raised by up to this multiple
     learnMinMult: 0.35, // learning/exploration bets pause when the governor's multiple falls below this
     streakWindowMin: 360, // minutes a losing streak is remembered
+    floorUsd: 5, // HARD cash floor: no order may take uncommitted cash below this. Open bets can only lose what they cost, so the account cannot fall below it from losing bets.
     reserveUsd: 5, // cash the bot never stakes (capped at 20% of equity on a small account): a floor that keeps it able to trade after a bad run
     ruinStopPct: 0.9, // last resort only: halt at this much below the peak (0 = never)
     maxOrderUsd: 25, // absolute cap while going live
@@ -155,7 +157,9 @@ export const DEFAULTS = {
     confirmScans: 2, confirmGapSec: 10, confirmDrift: 0.03,
   },
 
-  models: { weather: true, rain: true, snow: true, crypto: true, finance: true, sports: true, politics: true, elections: true, economics: true, culture: true, techsci: true, world: true, calibration: true, arbitrage: true, tickFloor: true },
+  models: { weather: true, rain: true, snow: true, crypto: true, finance: true, sports: true, politics: true, elections: true, economics: true, culture: true, techsci: true, world: true, calibration: true, arbitrage: true, tickFloor: true, overnight: true },
+  // overnight weather (v6.14) (overnight.js): the only profile with a held-out positive result. Paper by default; `live` still needs the gate in strategies.js.
+  overnight: { on: true, live: false, betPct: 0.08, maxBetPct: 0.15, maxBetUsd: 100, maxTotalPct: 0.40, perScan: 3 },
   // tick floor (v6.10) (tickfloor.js): buy the 99¢ side when the other side is bid at the 1¢ floor, hold to settlement. Paper by default;
   // real money only with live: true AND an armed session. See TF_DEFAULTS for what each number means.
   tickFloor: { live: false, minHours: 1, maxHours: 36, maxSpread: 0.10, pWin: 0.997, minEdge: 0.003, betPct: 0.10, maxBetUsd: 100, maxTotalPct: 0.40, perEvent: 2, perScan: 3, stopLossRate: 0.01, dayStop: true },

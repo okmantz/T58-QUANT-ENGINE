@@ -1,0 +1,157 @@
+//@version=5
+// DTR (M30 body midpoint -> M3 displacement -> 0.50 retest -> closed-candle confirmation). Put it on a 3-minute MNQ chart.
+// PRACTICE / PAPER ONLY: the same rules tested on NQ 2020-2026 lost money after costs.
+// ALERT: create one alert on this strategy, condition "alert() function calls only", webhook = your T58 relay URL. The message is built here.
+strategy("T58 DTR 3m", overlay=true, initial_capital=50000, default_qty_type=strategy.fixed, default_qty_value=1, commission_type=strategy.commission.cash_per_contract, commission_value=0.5, slippage=1, process_orders_on_close=false)
+
+macroIn   = input.string("auto", "Macro bias", options=["auto", "long", "short"])
+passIn    = input.string("", "Relay passphrase (optional)")
+m30Body   = input.float(1.2, "M30 body x average", step=0.1)
+areaHalf  = input.float(0.2, "Reaction area (x body)", step=0.05)
+legAtr    = input.float(3.0, "Displacement (ATR)", step=0.5)
+minR      = input.float(1.0, "Minimum reward:risk", step=0.25)
+sessionIn = input.session("0700-1530", "Entry window (New York)")
+
+atr = ta.atr(14)
+[mo, mh, ml, mc, avgBody] = request.security(syminfo.tickerid, "30", [open[1], high[1], low[1], close[1], ta.sma(math.abs(close - open), 20)[2]], lookahead=barmerge.lookahead_on)
+[dClose, dAvg] = request.security(syminfo.tickerid, "D", [close[1], ta.sma(close, 20)[1]], lookahead=barmerge.lookahead_on)
+pdh = request.security(syminfo.tickerid, "D", high[1], lookahead=barmerge.lookahead_on)
+pdl = request.security(syminfo.tickerid, "D", low[1], lookahead=barmerge.lookahead_on)
+d = macroIn == "long" ? 1 : macroIn == "short" ? -1 : dClose >= dAvg ? 1 : -1
+
+var float zMid = na
+var float zHalf = na
+var float zOpen = na
+var int zBars = 0
+var int zDir = 0
+new30 = ta.change(time("30")) != 0
+if new30
+    zBars += 1
+    body = (mc - mo) * d
+    if body > 0 and mh > ml and body >= m30Body * avgBody and body / (mh - ml) >= 0.6
+        zMid := (mo + mc) / 2
+        zHalf := body * areaHalf
+        zOpen := mo
+        zBars := 0
+        zDir := d
+    else if not na(zMid) and ((mc - zOpen) * zDir < 0 or zBars > 48)
+        zMid := na
+
+// everything below works in mirrored prices (x d), so one set of rules covers buys and sells
+o_ = open * d
+c_ = close * d
+h_ = d > 0 ? high : -low
+l_ = d > 0 ? low : -high
+top = math.max(o_, c_)
+bot = math.min(o_, c_)
+
+var bool active = false
+var bool leg = false
+var float low_ = na
+var float origin = na
+var float legTop = na
+var float ext = na
+var float touch = na
+var int lowBar = 0
+var int armed = 0
+var float bodies = 0.0
+if ta.change(d) != 0
+    active := false
+    zMid := zDir == d ? zMid : na
+
+inWin = not na(time(timeframe.period, sessionIn, "America/New_York"))
+sig = false
+stopPx = float(na)
+tgtPx = float(na)
+
+if barstate.isconfirmed and not na(atr)
+    if not active
+        if not na(zMid) and zDir == d and l_ <= zMid * d + zHalf and h_ >= zMid * d - zHalf
+            active := true
+            leg := false
+            low_ := l_
+            origin := bot
+            legTop := top
+            ext := h_
+            touch := na
+            lowBar := bar_index
+            bodies := math.abs(close - open)
+    else if not leg
+        if l_ < low_
+            low_ := l_
+            origin := bot
+            legTop := top
+            ext := h_
+            lowBar := bar_index
+            bodies := math.abs(close - open)
+        else if bar_index - lowBar > 25
+            active := false
+        else
+            legTop := math.max(legTop, top)
+            ext := math.max(ext, h_)
+            bodies += math.abs(close - open)
+            if c_ - low_ >= legAtr * atr and bodies > 0 and (c_ - origin) / bodies >= 0.6
+                leg := true
+                armed := bar_index
+    else
+        level = (origin + legTop) / 2
+        if c_ < origin or bar_index - armed > 25
+            active := false
+        else if l_ <= level and na(touch)
+            touch := level
+        if active and not na(touch)
+            if c_ > touch and c_ > o_ and l_ <= touch + 0.25 * atr and inWin
+                stop_ = l_ - 0.05 * atr
+                risk = c_ - stop_
+                prev_ = d > 0 ? pdh : -pdl
+                far = float(na)
+                if ext - c_ >= minR * risk
+                    far := ext
+                if prev_ - c_ >= minR * risk and (na(far) or prev_ < far)
+                    far := prev_
+                if risk > 0.25 * atr and not na(far) and strategy.position_size == 0
+                    sig := true
+                    stopPx := stop_ * d
+                    tgtPx := far * d
+                active := false
+                zMid := na
+        else if active and top > legTop
+            legTop := top
+            ext := math.max(ext, h_)
+            armed := bar_index
+
+var float liveStop = na
+var float liveTgt = na
+var float liveEntry = na
+js(string action, float px, float sl, float tp) =>
+    s = '{"ticker":"' + syminfo.ticker + '","action":"' + action + '","price":"' + str.tostring(px, format.mintick) + '","time":"' + str.tostring(timenow) + '"'
+    if not na(sl)
+        s += ',"sl":"' + str.tostring(sl, format.mintick) + '","tp":"' + str.tostring(tp, format.mintick) + '"'
+    if passIn != ""
+        s += ',"passphrase":"' + passIn + '"'
+    s + "}"
+
+if sig
+    liveStop := stopPx
+    liveTgt := tgtPx
+    liveEntry := close
+    strategy.entry("DTR", d > 0 ? strategy.long : strategy.short)
+    alert(js(d > 0 ? "buy" : "sell", close, stopPx, tgtPx), alert.freq_once_per_bar_close)
+
+if strategy.position_size != 0 and barstate.isconfirmed
+    pd_ = strategy.position_size > 0 ? 1 : -1
+    half = liveEntry + 0.5 * (liveTgt - liveEntry)
+    if (pd_ > 0 and high >= half) or (pd_ < 0 and low <= half)
+        liveStop := pd_ > 0 ? math.max(liveStop, liveEntry) : math.min(liveStop, liveEntry)
+strategy.exit("X", "DTR", stop=liveStop, limit=liveTgt)
+
+ny = hour(time, "America/New_York") * 60 + minute(time, "America/New_York")
+if strategy.position_size != 0 and ny >= 952 and ny < 1080
+    strategy.close_all(comment="flat for the day")
+
+if ta.change(strategy.closedtrades) > 0 and strategy.position_size == 0
+    alert(js("exit", close, na, na), alert.freq_once_per_bar)
+
+plot(zDir == d ? zMid : na, "M30 midpoint", color=color.orange, style=plot.style_linebr)
+plot(strategy.position_size != 0 ? liveStop : na, "Stop", color=color.red, style=plot.style_linebr)
+plot(strategy.position_size != 0 ? liveTgt : na, "Target", color=color.green, style=plot.style_linebr)

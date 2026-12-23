@@ -29,6 +29,7 @@ const STRATEGIES = {
   world: { fams: ['world'], sim: false },
   calibration: { fams: ['calibration', 'other'], sim: false },
   arbitrage: { fams: [], sim: false, arb: true }, // structural baskets: no prediction, so it is judged by the baskets it finds and holds
+  overnight: { fams: ['overnight'], sim: false },
   tickFloor: { fams: [], sim: false, tick: true }, // no prediction; buys the 99¢ side of markets bid at the 1¢ floor, only on markets that are there
 };
 

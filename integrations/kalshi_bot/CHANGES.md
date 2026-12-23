@@ -1,3 +1,12 @@
+# v6.14.0
+
+**Hard $5 cash floor, overnight weather connected (paper first), filler bets off real money. Not tested against live Kalshi.**
+
+- `risk.floorUsd` (5): no order may take uncommitted cash below it. A Kalshi contract can only lose what it cost, so losing bets alone cannot take the account under it.
+- `js/overnight.js` is now run by the engine (it was never called). Paper until 50 settled paper bets pass `strategies.overnightGate` AND "Use REAL money" is switched on. Turns itself off if the live record breaks.
+- Exploration, starter and activity bets are paper-only (`edge.liveFillers: true` restores them). Expect FEWER real-money trades.
+- New tests/engine31.mjs. The same change must be copied to the KALSHI-TRADING-BOT repository or a re-vendor will undo it.
+
 # v6.13.0
 
 **The repo now matches its own tests, and the capital governor is fully wired: the bot sizes down and heals instead of switching off. Not tested against live Kalshi (the build environment cannot reach it).**

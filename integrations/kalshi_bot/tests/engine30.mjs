@@ -20,7 +20,7 @@ test('sizing never spends the cash reserve', () => {
   const snap = { equity: 25, equityMid: 25, peak: 25, peakRecent: 25, peakRecentAt: Date.now(), dayStart: 25, cash: 25, exposure: exposure(), openCount: 0 };
   const z = r.size({ side: 'yes', price: 0.5, fee1: 0.01, lcb: 0.999, pSide: 0.999, ticker: 'T', event: 'E', category: 'c' }, snap, { settings: s });
   assert.ok(z.count > 0 && z.stake <= 20 + 1e-9, `stake ${z.stake}`);
-  s.risk.reserveUsd = 0;
+  s.risk.reserveUsd = 0; s.risk.floorUsd = 0;
   const z0 = r.size({ side: 'yes', price: 0.5, fee1: 0.01, lcb: 0.999, pSide: 0.999, ticker: 'T', event: 'E', category: 'c' }, snap, { settings: s });
   assert.ok(z0.stake > z.stake, 'with no reserve it may spend more');
 });
@@ -55,3 +55,11 @@ for (const [n, f] of tests) {
 }
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
+
+test('the hard floor holds even when the soft reserve would have shrunk below it', () => {
+  const s = structuredClone(DEFAULTS); s.risk.maxTradePct = 1; s.risk.maxMarketPct = 1; s.risk.maxEventPct = 1; s.risk.maxCategoryPct = 1; s.risk.maxTotalPct = 1; s.risk.kellyFraction = 1;
+  const r = new RiskManager(() => s);
+  const snap = { equity: 8, equityMid: 8, peak: 8, peakRecent: 8, peakRecentAt: Date.now(), dayStart: 8, cash: 8, exposure: exposure(), openCount: 0 };
+  const z = r.size({ side: 'yes', price: 0.5, fee1: 0.01, lcb: 0.999, pSide: 0.999, ticker: 'T', event: 'E', category: 'c' }, snap, { settings: s });
+  assert.ok(snap.cash - z.stake >= 5 - 1e-9, `stake ${z.stake} leaves less than $5`);
+});

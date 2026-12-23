@@ -175,7 +175,7 @@
     return '<div class="sd-card">'+head+
       '<div class="sd-kv"><div><small>Balance</small><b>'+money(s.balance)+'</b></div><div><small>Today</small><b class="'+cls(s.day_pnl)+'">'+money(s.day_pnl,true)+'</b></div><div><small>Room to floor</small><b>'+money(s.cushion)+'</b></div><div><small>Phase</small><b>'+esc(s.phase||'–')+'</b></div>'+
       '<div><small>Trades</small><b>'+(m.trades||0)+'</b></div><div><small>Net P&amp;L</small><b class="'+cls(m.net_pnl)+'">'+money(m.net_pnl,true)+'</b></div><div><small>Win rate</small><b>'+(m.win_rate==null?'–':m.win_rate+'%')+'</b></div><div><small>Max DD</small><b>'+money(m.max_drawdown)+'</b></div></div>'+
-      '<div class="sd-muted">'+esc(b.message)+'</div>'+
+      '<div class="sd-muted">'+esc(b.message)+'</div>'+(b.held||[]).map(function(h){return '<div class="sd-warn">'+esc(h)+'</div>'}).join('')+
       '<div class="sd-row">'+(b.running?'<button class="sd-btn stop" data-b="stop" data-id="'+esc(b.id)+'">Stop</button>':'<button class="sd-btn go" data-b="start" data-id="'+esc(b.id)+'">Start</button>')+
       '<button class="sd-btn" data-b="sync" data-id="'+esc(b.id)+'">Match my account</button>'+(b.account.feed==='delayed'&&!b.running?'<button class="sd-btn" data-b="golive" data-id="'+esc(b.id)+'">Leave practice</button>':'')+'<button class="sd-btn" data-b="setup" data-id="'+esc(b.id)+'"'+(b.running?' disabled':'')+'>Setup</button></div>'+
       '<details><summary class="sd-muted">Recent activity</summary>'+(b.events||[]).map(function(ev){return '<div class="sd-muted">'+esc(String(ev.t).slice(5,16).replace('T',' '))+' · '+esc(ev.text)+'</div>'}).join('')+'</details></div>';

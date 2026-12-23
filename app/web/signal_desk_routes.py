@@ -109,6 +109,7 @@ def _bot_view(rec: dict, tickets: list) -> dict:
            "desk": desk, "running": runner.is_running(cfg["id"]), "status": rt.get("status"),
            "message": rt.get("halted_reason") or rt.get("next_decision") or rt.get("message", ""),
            "data_status": rt.get("data_status", ""), "account": cfg.get("account"),
+           "held": list(rt.get("held") or []) if runner.is_running(cfg["id"]) else [],
            "legs": [{"label": lg.get("label"), "symbol": lg.get("symbol"), "days": lg.get("lookback_days"), "kind": lg.get("kind")}
                     for lg in cfg.get("legs", [])]}
     if desk:

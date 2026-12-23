@@ -184,6 +184,12 @@ def _short_label(name: str) -> str:
     return (stem or Path(name).stem)[:28]
 
 
+def _backtest_note(text: str) -> str:
+    """A strategy file's own BACKTEST_NOTE = "..." line: shown as a warning when a bot is built from it."""
+    m = re.search(r'^BACKTEST_NOTE\s*=\s*"([^"]*)"', text, re.M)
+    return m.group(1) if m else ""
+
+
 def _lookback_days(filename: str) -> int:
     """Calendar days of 1-minute history a strategy needs to warm up (Context Drive reads about 500 days of higher-timeframe context)."""
     n = filename.lower().replace(" ", "").replace("_", "")
@@ -191,6 +197,8 @@ def _lookback_days(filename: str) -> int:
         return 500
     if "opendrive" in n:
         return 45
+    if n.startswith("dtr"):
+        return 12
     return 30
 
 
@@ -246,6 +254,7 @@ def strategy_catalog(*, include_unsupported: bool = True) -> list[dict]:
                                "timeframe": tf or ("5m" if sub == "python" else ""), "idea": _first_line(text[:4000], f.suffix),
                                "supported": not reasons, "reason": " ".join(reasons),
                                "experimental": sub != "python",
+                               "backtest_note": _backtest_note(text),
                                "lookback_days": _lookback_days(f.name),
                                "status": str(meta.get("status") or "")}
                         _CATALOG_CACHE[key] = row
@@ -350,6 +359,8 @@ def build_config(payload: dict, *, existing: Optional[BotConfig] = None) -> tupl
         if not entry["supported"]:
             errors.append(f"{entry['label']}: {entry['reason']}")
             continue
+        if entry.get("backtest_note"):
+            warnings.append(f"{entry['label']}: {entry['backtest_note']}")
         if entry["experimental"]:
             warnings.append(f"{entry['label']} runs through the app's {'Pine' if entry['type'] == 'pinescript' else 'MQL5'} interpreter; entry parity with the backtest has not been verified for this file.")
         label = _clean_name(item.get("label")) or entry["label"]

@@ -96,6 +96,15 @@ def with_clock(df: pd.DataFrame, symbol: Optional[str]) -> pd.DataFrame:
     return out
 
 
+def _breakeven_at(strategy) -> float:
+    """BREAKEVEN_AT declared by a strategy: move the stop to entry once price covers this fraction of the way to the target (0 = never)."""
+    try:
+        v = strategy.module_attr("BREAKEVEN_AT", 0.0) if hasattr(strategy, "module_attr") else 0.0
+        return min(0.95, max(0.0, float(v or 0.0)))
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
 def _daily_cap(strategy) -> Optional[int]:
     """The strategy's own MAX_TRADES_PER_DAY (one-shot-per-day systems), or None."""
     try:
@@ -109,6 +118,7 @@ class PrecomputedSignals:
     def __init__(self, strategy, df_1m: pd.DataFrame, tf_minutes: int, keep_from: Optional[pd.Timestamp] = None):
         idx, sig, stop, tp = _generate(strategy, df_1m)
         self.max_trades_per_day = _daily_cap(strategy)
+        self.breakeven_at = _breakeven_at(strategy)
         self.tf = max(1, int(tf_minutes))
         # key by the leg-bar CLOSE time (bar start + tf) in UTC, as int64 nanoseconds in a sorted array (a binary search, not a dict of a million entries)
         close = (idx + pd.Timedelta(minutes=self.tf))
@@ -164,6 +174,7 @@ class RollingSignals:
     def __init__(self, strategy, tf_minutes: int, get_window, symbol: Optional[str] = None):
         self.strategy, self.tf, self._get, self.symbol = strategy, max(1, int(tf_minutes)), get_window, symbol
         self.max_trades_per_day = _daily_cap(strategy)
+        self.breakeven_at = _breakeven_at(strategy)
 
     def at(self, bar_close: pd.Timestamp) -> Optional[LegSignal]:
         df = self._get()

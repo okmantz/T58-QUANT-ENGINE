@@ -316,6 +316,8 @@ class BotEngine:
             self._soft_stop(h, l, t)
         if lane.pos is not None:
             self._manage_open(lane.pos, h, l, c, t)
+        if lane.pos is not None and lane.pos.be_price is not None:
+            self._move_to_breakeven(lane.pos, h, l)
 
         # 3. flatten
         if lane.pos is not None and self._in_flatten_zone(et):
@@ -660,6 +662,7 @@ class BotEngine:
                       entry_price=float(fill), stop_price=float(fill - d * pend["stop"]),
                       tp_price=(float(fill + d * pend["tp"]) if pend.get("tp") else None), risk_dollars=float(pend["risk"]),
                       stop_points=float(pend["stop"]), mult=float(pend["mult"]))
+        be = float(getattr(self.sources.get(pend["leg"]), "breakeven_at", 0.0) or 0.0)
         ok, price, ticket, msg = self.venue.open(pos)
         if not ok:
             self.arbiter.release(self.cfg.id, pend["leg"])
@@ -675,6 +678,8 @@ class BotEngine:
         elif price:
             pos.entry_price = float(price)
         pos.ticket, pos.broker = ticket, not self.venue.simulated_fills
+        if be > 0 and pos.tp_price:
+            pos.be_price = float(pos.entry_price + be * (pos.tp_price - pos.entry_price))
         lane.pos = pos
         self.rt.day_trades += 1
         self.arbiter.on_open(self.cfg.id, pos.leg, pos.symbol, pos.direction, pos.qty, pos.risk_dollars, self.rt.day_key, pos.entry_time)
@@ -741,6 +746,26 @@ class BotEngine:
             elif self.immediate:
                 self.venue.update_stop(p, float(new))                    # the person is told to move their own stop
             p.stop_price, p.locked = float(new), lock
+
+    def _move_to_breakeven(self, p: OpenPos, h: float, l: float) -> None:
+        """A strategy's own BREAKEVEN_AT rule. Applied after the bar that reached the level, so the new stop only counts from the next bar."""
+        if not (h >= p.be_price if p.direction > 0 else l <= p.be_price):
+            return
+        p.be_price = None
+        new = max(p.stop_price, p.entry_price) if p.direction > 0 else min(p.stop_price, p.entry_price)
+        if new == p.stop_price:
+            return
+        if self.live:
+            if self.venue.update_stop(p, float(new)):
+                p.stop_price, p.locked, p.managed_at_broker = float(new), 0.0, True
+                if self.copier is not None:
+                    self.copier.mirror_stop(p, p.stop_price)
+                return
+            self._event("warn", f"{p.leg}: the broker refused the stop move; the bot manages the break-even stop itself.", None)
+        elif self.immediate:
+            self.venue.update_stop(p, float(new))       # the signal desk tells the person to move their stop
+        p.stop_price, p.locked = float(new), 0.0
+        self._event("info", f"{p.leg}: price covered part of the way to target, stop moved to entry {p.entry_price:,.2f}.", None)
 
     def _soft_stop(self, h: float, l: float, t: pd.Timestamp) -> None:
         """Broker venues keep their own hard stop; a ratcheted (locked) stop is engine-managed and closes at market when a bar trades through it."""

@@ -125,6 +125,7 @@ class OpenPos:
     locked: Optional[float] = None      # dollars the stop currently locks (None = the stop is still the original one)
     managed_at_broker: bool = False     # the broker holds the (moved) stop itself, so the engine does not also manage it with a market close
     minutes: int = 0                    # minutes the position has been open
+    be_price: Optional[float] = None    # once a bar reaches this price the stop moves to the entry (cleared when done)
 
     def to_dict(self) -> dict:
         return asdict(self)

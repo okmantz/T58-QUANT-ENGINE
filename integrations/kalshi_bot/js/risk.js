@@ -16,6 +16,9 @@ const hard = (r) => r.hardStops === true;
 const DAY_FLOOR = 0.3; // size multiplier once the day's loss budget is used up
 const pct = (x, d = 0) => `${(x * 100).toFixed(d)}%`;
 
+/** cash that may never be staked: the soft reserve (at most 20% of equity) or the hard floor, whichever is larger */
+export const cashReserve = (r, equity) => Math.max(r.floorUsd ?? 0, Math.min(r.reserveUsd ?? 0, 0.2 * Math.max(0, equity)));
+
 export class RiskManager {
   constructor(getSettings) {
     this.getSettings = getSettings;
@@ -200,7 +203,7 @@ export class RiskManager {
       ...(cand.cluster && r.maxClusterPct ? [['correlated-group cap', r.maxClusterPct * bankroll - ((snap.exposure.byCluster || {})[cand.cluster] || 0)]] : []),
       ['category cap', r.maxCategoryPct * bankroll * reg.expoScale - (snap.exposure.byCategory[cand.category] || 0)],
       ['total exposure cap', r.maxTotalPct * bankroll * reg.expoScale - snap.exposure.total],
-      ['cash (above the reserve)', snap.cash - Math.min(r.reserveUsd ?? 0, 0.2 * bankroll)],
+      ['cash (above the reserve)', snap.cash - cashReserve(r, bankroll)],
     ];
     let capRoom = Infinity;
     for (const [name, room] of caps) {

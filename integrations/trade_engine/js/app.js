@@ -87,6 +87,15 @@
     try { for (const item of await navigator.clipboard.read()) { const type = item.types.find(t => t.startsWith('image/')); if (type) return loadImage(await item.getType(type)); }
       toast('No image on the clipboard'); } catch (e) { toast('Clipboard blocked here. Use Upload instead.'); }
   }
+  /* A hidden tab slows a page's own timers to about one a minute; a Web Worker's are not slowed. Returns a stop function. */
+  function steadyEvery(fn, ms) {
+    try {
+      const w = new Worker(URL.createObjectURL(new Blob(['onmessage=(e)=>setInterval(()=>postMessage(0),e.data)'], { type: 'text/javascript' })));
+      w.onmessage = fn; w.postMessage(ms);
+      return () => w.terminate();
+    } catch (e) { const t = setInterval(fn, ms); return () => clearInterval(t); }
+  }
+  window.T58LiveRunning = () => !!live;
   const canCapture = () => !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
   async function startLive() {
     let stream; try { stream = await navigator.mediaDevices.getDisplayMedia({ video: true }); } catch (e) { return toast('Screen capture was not allowed'); }
@@ -100,10 +109,10 @@
       scan = { kind: 'image', live: true, tf: d.profile.tf, canvas: c, data: g.getImageData(0, 0, c.width, c.height), end: Date.now(), cal: same ? scan.cal : [], calDecimals: same ? scan.calDecimals : 0, bias: same ? scan.bias : 0 };
       process(); runAlerts(); if (tab === 'scan' && !tap) render();
     };
-    live = { stream, timer: setInterval(grab, d.liveSeconds * 1000) };
-    stream.getVideoTracks()[0].onended = stopLive; setTimeout(grab, 500); toast('Live watch on. Keep this tab open.');
+    live = { stream, stopTimer: steadyEvery(grab, d.liveSeconds * 1000) };
+    stream.getVideoTracks()[0].onended = stopLive; setTimeout(grab, 500); toast('Live watch on. It keeps running while the app is open.');
   }
-  function stopLive() { if (!live) return; clearInterval(live.timer); live.stream.getTracks().forEach(t => t.stop()); live = null; render(); }
+  function stopLive() { if (!live) return; live.stopTimer(); live.stream.getTracks().forEach(t => t.stop()); live = null; render(); }
 
   /* ---------- alerts ---------- */
   const native = () => window.AndroidApp;
