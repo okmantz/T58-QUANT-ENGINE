@@ -50,6 +50,7 @@ PAGES = [
     # 2026-12 release: Kalshi Trading Bot + T58 Trade Engine (integrations/, app/web/embedded_apps.py)
     "/kalshi-bot", "/trade-engine", "/kalshi-bot/app/", "/kalshi-bot/app/js/app.js", "/kalshi-bot/app/css/style.css", "/kalshi-bot/app/sw.js",
     "/kalshi-bot/app/manifest.webmanifest", "/kalshi-bot/app/kalshi/health", "/kalshi-bot/app/desktop/api/info", "/kalshi-bot/app/phone",
+    "/data-sources", "/scorecard", "/settings/account?tab=traderspost", "/trading-bots", "/trading-bots/api/accounts", "/static/resources/T58_SMC_Structure_Suite.pine",
     "/trade-engine/app/", "/trade-engine/app/js/app.js", "/trade-engine/app/styles.css", "/trade-engine/app/sw.js",
     "/trade-engine/app/manifest.webmanifest", "/trade-engine/app/knowledge/knowledge.js", "/trade-engine/api/android",
     "/events/", "/events/api/bootstrap", "/events/api/health", "/static/global-events/global-events.js", "/static/global-events/land.json",
