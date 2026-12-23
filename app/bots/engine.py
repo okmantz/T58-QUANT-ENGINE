@@ -130,6 +130,8 @@ class BotEngine:
         self.live = not bool(getattr(venue, "simulated_fills", True))          # a real broker: orders go out the moment the signal is known, the clock matters
         self.immediate = self.live or bool(getattr(venue, "immediate", False))  # signal desk: same urgency, a person carries it out
         self.leg_gate: Optional[Callable[[str], tuple]] = None     # label -> (size multiplier 0..1, reason): warm-up readiness and live learning
+        self.entry_filter = None                                   # app.bots.entry_filters.EntryFilters: the researched per-leg entry rules
+        self.ledger = None                                         # app.bots.signal_ledger.recorder: forward record of every signal (real time only)
         self.extra_slip: Callable[[str], float] = lambda _sym: 0.0  # learned entry slippage in points, added to the sizing
         self.no_entries_before: Optional[pd.Timestamp] = None      # bars up to here are history being caught up: they may exit, never enter
         self._last_clock_poll = 0.0
@@ -521,10 +523,28 @@ class BotEngine:
         if self.no_entries_before is not None and bar_end <= self.no_entries_before + _ONE_MIN:
             self.rt.next_decision = "Catching up on missed bars: no entry on an old signal."
             return
+        if self.entry_filter is not None:
+            kept = []
+            for c in cands:
+                why = self.entry_filter.check(self.leg_by_label[c[1]], int(c[2].sig), bar_end)
+                if why is None:
+                    kept.append(c)
+                    continue
+                lane.skip_until_flat[c[1]] = True      # the research removed this trade: the same signal level may not enter later
+                self.rt.next_decision = f"{c[1]}: {why}."
+                self._event("skip", f"{c[1]} signal skipped: {why}", bar_end)
+                if self.ledger is not None:
+                    self.ledger(self.leg_by_label[c[1]], c[2], bar_end, "filtered", why)
+            cands = kept
+            if not cands:
+                return
         gate = {}
         if self.leg_gate is not None:
             gate = {c[1]: self.leg_gate(c[1]) for c in cands}
             held = [c for c in cands if gate[c[1]][0] <= 0]
+            if self.ledger is not None:
+                for c in held:
+                    self.ledger(self.leg_by_label[c[1]], c[2], bar_end, "held", gate[c[1]][1])
             cands = [c for c in cands if gate[c[1]][0] > 0]
             if not cands:
                 self.rt.next_decision = f"{held[0][1]}: {gate[held[0][1]][1]}."
@@ -533,6 +553,8 @@ class BotEngine:
         _prio, label, ls = cands[0]
         lg = self.leg_by_label[label]
         learned, learned_why = gate.get(label, (1.0, ""))
+        if self.ledger is not None:
+            self.ledger(lg, ls, bar_end, "passed_filters", "")     # the risk governor and sizing may still refuse it (see the bot's log)
         if not math.isfinite(ls.stop) or ls.stop <= 0:
             self.rt.next_decision = f"{lg.label}: strategy gave no stop distance, skipped."
             return

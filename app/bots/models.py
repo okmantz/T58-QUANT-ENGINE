@@ -29,6 +29,7 @@ class BotLeg:
     note: str = ""
     kind: str = "intraday"             # "intraday" (a strategy file read bar by bar) | "gate27" (monthly swing leg held through the flatten window)
     params: dict = field(default_factory=dict)   # kind == "gate27": sma_window / vol_window / daily_vol_target_pct / leverage_cap / phase_in_days overrides
+    entry_filters: list = field(default_factory=list)   # [[input, side, threshold], ...] the leg was researched with (app/bots/entry_filters.py)
 
     @classmethod
     def from_dict(cls, d: dict) -> "BotLeg":

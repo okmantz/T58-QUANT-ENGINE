@@ -91,27 +91,26 @@ PROP_FIRMS: list[PropFirm] = [
     ),
     PropFirm(
         "Apex Trader Funding", ["Tradovate", "Rithmic", "NinjaTrader", "TradingView"], "Futures",
-        "Tradovate-based accounts are connectable via the Tradovate adapter -- untested against a "
-        "live account, start on the demo environment. Rithmic and NinjaTrader accounts are NOT "
-        "connectable (see module docstring). !! Apex's own prohibited-activities page (checked "
+        "!! Tradovate gives prop accounts no API access, so the Tradovate adapter cannot connect one. "
+        "!! Apex's own prohibited-activities page (checked "
         "2026-10-05) says NO automation or algorithm usage is allowed, so T58 sends Apex accounts no orders. "
         "Use Trading Bots -> Signal desk and place the trades yourself.",
     ),
     PropFirm(
         "Lucid Trading", ["Tradovate", "Rithmic", "NinjaTrader", "TradingView"], "Futures",
-        "Platform list not verified here -- confirm which platform(s) your Lucid account offers in "
-        "your dashboard. Tradovate-routed accounts are connectable (untested against a live account). "
+        "!! The direct Tradovate connector will NOT work on a Lucid account: Tradovate says prop firm and evaluation accounts "
+        "are not eligible for API access (checked 2026-12-22). Use Trading Bots -> Signal desk and place the trades yourself. "
         "Lucid's help centre (checked 2026-10-05) permits automated systems that do not exploit the "
         "platform; HFT, latency arbitrage and hedge arbitrage are prohibited.",
     ),
     PropFirm(
         "Topstep", ["TopStepX / ProjectX", "NinjaTrader", "Tradovate", "Rithmic"], "Futures",
-        "Tradovate-routed accounts are now connectable (untested against a live account). "
-        "TopStepX/ProjectX, NinjaTrader, and Rithmic accounts are still NOT connectable.",
+        "!! Tradovate gives prop accounts no API access, and Topstep allows automation through its TopstepX API, "
+        "which T58 has no connector for. Use the Signal desk.",
     ),
     PropFirm(
         "MyFundedFutures", ["Tradovate", "Rithmic", "NinjaTrader"], "Futures",
-        "Tradovate-routed accounts are now connectable (untested against a live account). "
+        "!! Tradovate gives prop accounts no API access, so the Tradovate adapter cannot connect one: use the Signal desk. "
         "Reversed an earlier ban on automated trading in mid-2025 -- check current rules before "
         "assuming any given automation is still allowed. Rithmic/NinjaTrader accounts are still NOT connectable.",
     ),

@@ -91,6 +91,7 @@ def test_a_desk_bot_on_a_delayed_feed_writes_a_ticket(monkeypatch):
     cfg = BotConfig.from_dict(rec["config"])
     cfg.account = AccountLink(venue="signal", preset_key="alpha_zero_50k", size=50_000, account_id="desk", feed="push")
     cfg.legs = [lg for lg in cfg.legs if lg.symbol == "NQ" and lg.kind != "gate27"][:1]
+    cfg.legs[0].entry_filters = []          # about the ticket, not today's VIX (tests/bots/test_entry_filters_2026_12_22.py)
     store.reset_bot("bot-pass")
     store.update_bot("bot-pass", lambda r: r.update(config=cfg.to_dict()))
     res = runner.start_feed("bot-pass", runner.desk_feed(cfg), live_ok=False, poll_seconds=1.0)

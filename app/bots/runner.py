@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 
 from app.bots import gate27 as g27
-from app.bots import store
+from app.bots import entry_filters, signal_ledger, store
 from app.bots.arbiter import Arbiter, account_key
 from app.bots.reconcile import reconcile
 from app.bots.engine import BotEngine, rules_for_account
@@ -267,7 +267,7 @@ def _slice_time(df: pd.DataFrame, lo: pd.Timestamp, hi: pd.Timestamp) -> pd.Data
     return df.iloc[i0:i1].reset_index(drop=True)
 
 
-def _build_sim_sources(cfg: BotConfig, start: pd.Timestamp, end: pd.Timestamp, events: list) -> tuple[dict, dict]:
+def _build_sim_sources(cfg: BotConfig, start: pd.Timestamp, end: pd.Timestamp, events: list, tables: Optional[dict] = None) -> tuple[dict, dict]:
     """(sources by leg label, {symbol: 1-minute bars inside [start, end]}) for every instrument the bot trades.
 
     One instrument at a time: its six-year history is loaded, the legs' signals and the replay bars are cut from it, and the full frame is released
@@ -288,6 +288,8 @@ def _build_sim_sources(cfg: BotConfig, start: pd.Timestamp, end: pd.Timestamp, e
             continue
         try:
             got_leg = False
+            if tables is not None and any(lg.entry_filters for lg in legs):
+                tables[sym] = entry_filters.session_features(_slice_time(df, start - pd.Timedelta(days=45), end), sym)
             for lg in legs:
                 if lg.kind == "gate27":
                     g27_closes[sym] = g27.session_closes(_slice_time(df, df["timestamp"].iloc[0], end))
@@ -438,10 +440,12 @@ def _sim_loop(bot_id: str, start: pd.Timestamp, end: pd.Timestamp, pause: float,
     trades, events = rec["trades"], rec["events"]
     eng = None
     try:
-        sources, bars = _build_sim_sources(cfg, start, end, events)
+        tables: dict = {}
+        sources, bars = _build_sim_sources(cfg, start, end, events, tables)
         venue = venue_for(cfg.account)
         rules, mx, mm = rules_for_account(cfg.account, objective=cfg.objective)
         eng = BotEngine(cfg, rt, trades, events, venue, sources, rules=rules, max_minis=mx, max_micros=mm)
+        eng.entry_filter = entry_filters.EntryFilters(live=False, tables=tables)
         eng.lazy_state = True               # the state is written at each save below, not on every one of the ~350,000 bars
         chunk, i, last_save = 1380, 0, time.monotonic()
         for ts, dbars in _merged_bars(bars):
@@ -899,6 +903,14 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
         if signal and fresh_run:
             _seed_desk_account(eng, cfg)
         eng.leg_gate = _leg_gate(eng, cfg, windows, history_matters=signal)
+        if any(lg.entry_filters for lg in cfg.legs):
+            eng.entry_filter = entry_filters.EntryFilters(live=True, windows=lambda s: _tail_days(windows.get(s), 45))
+            entry_filters.refresh_cboe_in_background()
+            for row in entry_filters.describe(cfg.legs):
+                if not row["ok"]:
+                    events.append({"t": now_iso(), "kind": "warn", "text": f"Entry filter data: {row['feed']} is {'missing' if row['last'] is None else 'old (last ' + row['last'] + ')'}. "
+                                                                      f"No new entries on {', '.join(row['legs'])} until it is current."})
+        eng.ledger = signal_ledger.recorder(cfg.id)
         eng.extra_slip = learning.extra_slip if signal else (lambda _s: 0.0)
         if copier is not None:
             copier.on_log = lambda lvl, msg: eng._event(lvl if lvl in ("info", "warn", "error") else "info", msg)

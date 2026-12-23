@@ -9,15 +9,15 @@
                                       plus the Gate 27 swing sleeve (ES + GC), at scale 2.0 on a $100,000 rule-free base (one weight unit = $2,000 risked a trade).
 
 Every sizing number and entry filter is kept in ``T58_PICKS`` exactly as the research engine froze it (research/t58_final_bots/round9/BOT-A|B|C/params.json).
-``research_governor`` turns the sizing policy of A and B into the runtime governor term for term (parity-tested); the live runtime still applies none of the entry filters
-(``T58_ENTRY_FILTERS``), and it holds one position per instrument where the research book may hold several, so its trade list is not the research trade list.
+``research_governor`` turns the sizing policy of A and B into the runtime governor term for term (parity-tested); the runtime applies the entry filters
+(``T58_ENTRY_FILTERS``, app/bots/entry_filters.py), but it holds one position per instrument where the research book may hold several, so its trade list is not the research trade list.
 Only strategy files that exist in strategies/ may be used here (tests/bots/test_presets.py checks it)."""
 from __future__ import annotations
 
 from app.bots.models import AccountLink, BotConfig, BotLeg
 from app.bots.risk_governor import GovernorConfig
 
-PRESET_REV = 9     # bump when a shipped bot's legs or governor change: stopped, untouched copies in the bots database are refreshed (store._seed)
+PRESET_REV = 10    # bump when a shipped bot's legs or governor change: stopped, untouched copies in the bots database are refreshed (store._seed)
 
 # ---------------------------------------------------------------------------------------------------- objectives A and B (T58 final bots)
 T58_PICKS = {
@@ -88,8 +88,15 @@ def _legs(obj: str) -> list:
         if w <= 0:
             continue
         path, label, sym, look, note = LEG_FILES[k]
-        out.append(BotLeg(path, label, sym, float(w), prio, int(look), note))
+        out.append(BotLeg(path, label, sym, float(w), prio, int(look), note, entry_filters=_filters(obj, k)))
     return out
+
+
+def _filters(obj: str, key: str) -> list:
+    """The entry filters a leg was researched with. Bot C names the legs and uses bot A's rules."""
+    pick = T58_PICKS[obj]
+    spec = pick.get("fspec") or ({k: T58_PICKS["A"]["fspec"][k] for k in pick.get("filtered", [])})
+    return [list(rule) for rule in spec.get(key, [])]
 
 
 # ---------------------------------------------------------------------------------------------------- objective C (round-9 BOT-C)
@@ -109,7 +116,7 @@ def _net_legs() -> list:
     out = []
     for prio, (k, w) in enumerate(c["legs"].items()):
         path, label, sym, look, note = LEG_FILES[k]
-        out.append(BotLeg(path, label, sym, round(float(w) * c["scale"], 6), prio, int(look), note))
+        out.append(BotLeg(path, label, sym, round(float(w) * c["scale"], 6), prio, int(look), note, entry_filters=_filters("C", k)))
     return out
 
 
@@ -123,7 +130,7 @@ def research_governor(obj: str, policy: dict | None = None) -> GovernorConfig:
     stops the day on a realised dollar loss, and (B) stands down once the day is up $800; it has no cushion cap, need taper, ladder or pace term, so those keys are None / absent and
     ``day_room`` is False (a day governor blocks new entries only). The older round-4 / round-6 policies (cushion share, need taper, day room, drawdown throttle ...) still build here.
     tests/bots/test_governor_parity.py checks decide_risk against an independent transcription of the policy, so a change to either side fails a test.
-    Not ported: the entry filters (T58_ENTRY_FILTERS), the Pro funded consistency guard, the per-leg regime filter and the crash filter; docs/OBJECTIVES.md lists them."""
+    Not ported: the Pro funded consistency guard, the per-leg regime filter and the crash filter; docs/OBJECTIVES.md lists them."""
     p = policy if policy is not None else T58_POLICY[obj]
     return GovernorConfig(
         objective=obj, base_risk_pct=100.0 * p["r_eval"] / 50_000, cushion_risk_frac=p.get("f_cush"), need_risk_mult=p.get("k_need"),
@@ -152,7 +159,7 @@ def preset_configs() -> list[BotConfig]:
                               "prior-day Gold break and a 10:30 time-of-day momentum leg at a quarter weight), $450 risked a trade, no new entry once the day is down $450. Research: "
                               "32.4 expected trading days to funded (the best earlier legs: 38.1), median 15 days to pass, P(pass) 51%, holdout retention 0.805 against a 0.8 gate. "
                               "See docs/T58_FINAL_BOTS_ROUND9_2026-11-29.md. The research sizing and the five prior-day entry filters live in app/bots/presets.py (T58_POLICY, "
-                              "T58_ENTRY_FILTERS); this runtime applies the sizing but not the filters, and it holds one position per instrument, so its results will differ from the research numbers.",
+                              "T58_ENTRY_FILTERS); this runtime applies the sizing and the filters, but holds one position per instrument, so its results will still differ from the research numbers.",
                   legs=_legs("A"), governor=gov_a.to_dict(), max_open_positions=int(T58_PICKS["A"]["max_open"]), max_trades_per_day=6,
                   hedge_guard=bool(T58_PICKS["A"]["spec"]["hedge_guard"]),
                   account=AccountLink(venue="demo", account_id="t58-demo", size=50_000.0, broker_symbol="MNQ", preset_key="lucid_50k"), preset_rev=PRESET_REV),
@@ -162,7 +169,7 @@ def preset_configs() -> list[BotConfig]:
                               "at a quarter weight), one position per instrument, $250 risked a trade, no new entry once the day is down $450 or up $800. Research: expected net payouts over "
                               "120 days $1,460 (the best earlier legs: $1,220), P(first payout) 75%, median 47 days to it, ruin 17% on the holdout. Scored on the Lucid Pro 50K rule set "
                               "(lucid_50k); on LucidFlex 50K it earns $1,019 but fails four B gates. It fails the plateau gate if trade size counts as a parameter. "
-                              "See docs/T58_FINAL_BOTS_ROUND9_2026-11-29.md. The entry filters live in app/bots/presets.py (T58_ENTRY_FILTERS) and are not applied by this runtime.",
+                              "See docs/T58_FINAL_BOTS_ROUND9_2026-11-29.md. The entry filters live in app/bots/presets.py (T58_ENTRY_FILTERS) and are applied at run time (app/bots/entry_filters.py).",
                   legs=_legs("B"), governor=gov_b.to_dict(), max_open_positions=int(T58_PICKS["B"]["max_open"]), max_trades_per_day=6,
                   hedge_guard=bool(T58_PICKS["B"]["spec"]["hedge_guard"]),
                   account=AccountLink(venue="demo", account_id="t58-demo", size=50_000.0, broker_symbol="MNQ", preset_key="lucid_50k"), preset_rev=PRESET_REV),
@@ -172,7 +179,7 @@ def preset_configs() -> list[BotConfig]:
                               "covariance, plus the Gate 27 US500 + Gold swing basket (150-day trend, 40-day volatility, 1% a day, held overnight, a small share of the book). Sized as scored: "
                               "a fixed dollar base of $100,000 with Ind Rule risking $2,000 a trade, no compounding and no drawdown throttle. Research (2016-2026, in-sample): $351,395 net, 15.9% CAGR, "
                               "95th-percentile drawdown 15.4% of the base, holdout Calmar 2.47, holdout profit factor 1.51 (1.42 at double costs). Runs on a sandbox account with no prop-firm limits. "
-                              "See docs/T58_FINAL_BOTS_ROUND9_2026-11-29.md. The prior-day entry filters on three legs are not applied by this runtime, which also holds one position per instrument.",
+                              "See docs/T58_FINAL_BOTS_ROUND9_2026-11-29.md. The prior-day entry filters on three legs are applied at run time; this runtime holds one position per instrument.",
                   legs=_net_legs() + g27, governor=gov_n.to_dict(), account=_acct_live(),
                   max_open_positions=int(c["max_open"]), max_trades_per_day=int(c["max_per_day"]), preset_rev=PRESET_REV),
     ]

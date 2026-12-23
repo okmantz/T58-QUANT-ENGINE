@@ -161,12 +161,33 @@ def _bar_fields(item) -> dict:
     raise ValueError("each bar needs time, open, high, low and close")
 
 
+def _add_daily_feed(feed: str, body: dict) -> dict:
+    """A daily close for an entry filter (USI:TICK, CBOE:VIX, CBOE:VIX3M), from an alert on that symbol's DAILY chart, once per bar close."""
+    from app.bots import entry_filters
+    if str(body.get("interval", "")).upper() not in ("D", "1D"):
+        raise ValueError(f"set the {feed} alert on its daily chart, firing once per bar close")
+    try:
+        ts, value = _ts(body["time"]), float(body["close"])
+    except (KeyError, TypeError) as exc:
+        raise ValueError(f"missing field {exc}") from None
+    limit = 5000.0 if feed == "TICK" else 500.0
+    if not math.isfinite(value) or abs(value) > limit or (feed != "TICK" and value <= 0):
+        raise ValueError(f"{feed} close {value} is not a plausible value")
+    if ts > time.time() + 300:
+        raise ValueError("the bar time is in the future (check this computer's clock)")
+    entry_filters.record_daily(feed, pd.Timestamp(ts, unit="s", tz="UTC").tz_convert("America/New_York").strftime("%Y-%m-%d"), value)
+    return {"symbol": feed, "tf": 1440, "ts": ts, "count": 1}
+
+
 def add_alert(body: dict) -> dict:
     """A TradingView alert: {"symbol", "interval", "time", "open", "high", "low", "close", "volume"}, or {"symbol", "interval", "bars": [...]} with
     the last few finished bars, oldest first. Returns {"symbol", "tf", "ts" (newest bar), "count"}. Raises ValueError."""
+    daily = str(body.get("symbol") or "").strip().upper().split(":")[-1]
+    if daily in ("TICK", "VIX", "VIX3M"):
+        return _add_daily_feed(daily, body)
     sym = normalize_symbol(body.get("symbol"))
     if sym is None:
-        raise ValueError("symbol must be NQ/MNQ, ES/MES or GC/MGC")
+        raise ValueError("symbol must be NQ/MNQ, ES/MES or GC/MGC (or TICK, VIX, VIX3M on a daily chart)")
     interval = str(body.get("interval", "1")).upper()
     tf = {"1": 1, "1M": 1, "D": 1440, "1D": 1440}.get(interval)
     if tf is None:
