@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Scorecard — T58 Quant Engine</title>
+{% include '_head_common.html' %}
+<style>
+  .sc { width:100%; border-collapse:collapse; font-size:13px; } .sc td, .sc th { text-align:left; padding:7px 10px; border-bottom:1px solid var(--border); }
+  .faded, .none { color:var(--coral); } .weakening { color:#e0a800; } .holding { color:var(--teal); } .early, .info { color:var(--text-muted); } .wrap { overflow-x:auto; }
+</style>
+</head>
+<body>
+<div class="t58-shell">
+{% include '_sidebar.html' %}
+<div class="t58-main">
+<div class="t58-page-header">
+  <h1>Scorecard</h1>
+  <p>Did the predictions come true, and is an edge fading? Signals are followed to their stop, target or 16:45 ET, before costs. Results are in R (1R = the stop distance).</p>
+</div>
+{% for b in bots %}
+<div class="t58-card wrap"><h3>{{ b.name }}</h3>
+  <table class="sc"><tr><th>Strategy</th><th>From</th><th>Results</th><th>Win %</th><th>Average R</th><th>Last 30</th><th>Verdict</th></tr>
+  {% for r in b.rows %}<tr><td>{{ r.leg }}</td><td>{{ r.source }}</td><td>{{ r.n }}</td><td>{{ r.hit_rate if r.hit_rate is not none else '–' }}</td><td>{{ r.mean_r if r.mean_r is not none else '–' }}</td><td>{{ r.recent_r if r.recent_r is not none else '–' }}</td><td class="{{ r.state }}">{{ r.text }}</td></tr>{% endfor %}
+  </table></div>
+{% else %}
+<div class="t58-card">Nothing to score yet. Signals are recorded while a bot runs on a live feed.</div>
+{% endfor %}
+</div></div>
+</body></html>

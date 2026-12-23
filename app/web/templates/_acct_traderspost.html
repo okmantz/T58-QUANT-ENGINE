@@ -1,0 +1,26 @@
+{# Account settings > TradersPost tab. #}
+<div class="card" style="max-width:640px">
+  <h2>TradersPost (optional)</h2>
+  <p class="field-note">Lets a trading bot send its orders to your prop-firm account through your own TradersPost strategy webhook. In TradersPost: create a strategy, connect your account to it, turn on <b>Allow signal override</b> (otherwise your stop and target are ignored), then paste the webhook URL here.</p>
+  <ul class="field-note">
+    <li>The app cannot see fills. Its balance and P&amp;L are calculated from prices; your broker's numbers are the truth.</li>
+    <li>Use one account for one bot. Don't trade the same symbol by hand on it: the bot's exit closes the whole position.</li>
+    <li>Firms that ban bots (Alpha Futures, Apex, Take Profit Trader, Leeloo, Top One Futures) are blocked.</li>
+  </ul>
+  <p class="status">Status: <b>{{ 'Ready' if tp.ready else 'Not set up' }}</b>{% if tp.url %} &middot; webhook saved (hidden){% endif %}</p>
+  <form method="POST" action="/settings/traderspost/save">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <label for="tp_url">Webhook URL</label>
+    <input type="password" id="tp_url" name="url" autocomplete="off" placeholder="{{ 'Saved. Leave blank to keep it.' if tp.url else 'https://webhooks.traderspost.io/trading/webhook/...' }}">
+    <label for="tp_firm">Prop firm on the connected account</label>
+    <input type="text" id="tp_firm" name="firm" value="{{ tp.firm }}" placeholder="Lucid Trading">
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="override_on" value="1" {% if tp.override_on %}checked{% endif %}> "Allow signal override" is on in TradersPost</label>
+    <div class="btn-row">
+      <button class="submit-btn" type="submit">Save</button>
+      <button class="submit-btn" type="submit" name="action" value="test">Save and send a test</button>
+      <button class="submit-btn" type="submit" name="action" value="remove">Remove</button>
+    </div>
+  </form>
+  {% if tp_message %}<p class="status">{{ tp_message }}</p>{% endif %}
+  <p class="field-note">The test is marked <code>test</code>, so TradersPost places no order. Then on Trading Bots, open a bot's settings and set "Where it trades" to TradersPost.</p>
+</div>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>Data sources — T58 Quant Engine</title>
+{% include '_head_common.html' %}
+{% if refreshing %}<meta http-equiv="refresh" content="6">{% endif %}
+<style>
+  .ds { width:100%; border-collapse:collapse; font-size:13px; } .ds td, .ds th { text-align:left; padding:7px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+  .st { font-weight:700; } .st.ok { color:var(--teal); } .st.stale { color:#e0a800; } .st.failing { color:var(--coral); } .st.never { color:var(--text-muted); }
+  .wrap { overflow-x:auto; } .muted { color:var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="t58-shell">
+{% include '_sidebar.html' %}
+<div class="t58-main">
+<div class="t58-page-header">
+  <h1>Data sources</h1>
+  <p>{{ counts.ok }} working &middot; {{ counts.stale }} stale &middot; {{ counts.failing }} failing &middot; {{ counts.never }} not fetched yet{% if refreshing %} &middot; refreshing&hellip;{% endif %}</p>
+</div>
+<form method="post" action="/data-sources/refresh" style="margin-bottom:12px"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><button class="t58-btn" type="submit">Refresh everything now</button></form>
+<div class="t58-card wrap"><h3>What running bots depend on</h3>
+  <table class="ds"><tr><th>Input</th><th>State</th><th>Newest</th><th>Note</th></tr>
+  {% for r in live %}<tr><td>{{ r.name }}</td><td class="st {{ r.state }}">{{ r.state }}</td><td>{{ r.last or '–' }}</td><td class="muted">{{ r.note }}</td></tr>{% endfor %}
+  </table></div>
+<div class="t58-card wrap"><h3>Sources that need your own key</h3>
+  <table class="ds"><tr><th>Source</th><th>Key</th></tr>
+  {% for v in vendors %}<tr><td>{{ v.name }}</td><td>{{ 'saved' if v.configured else 'not set' }}</td></tr>{% endfor %}
+  </table><p class="muted">Add or test keys in <a href="/settings/account?tab=api-keys">Settings, API keys</a>. TradingView price alerts are checked on the Signal Desk page.</p></div>
+{% for group, rows in groups.items() %}
+<div class="t58-card wrap"><h3>{{ group }}</h3>
+  <table class="ds"><tr><th>Source</th><th>State</th><th>Newest</th><th>Rows</th><th>Used for / note</th><th></th></tr>
+  {% for r in rows %}
+  <tr><td>{{ r.name }}</td><td class="st {{ r.state }}">{{ r.state }}</td><td>{{ r.last or '–' }}</td><td>{{ r.rows or '–' }}</td>
+      <td>{{ r.used_for }}{% if r.note %}<br><b>{{ r.note }}</b>{% endif %}{% if r.error %}<br><span class="muted">{{ r.error }}</span>{% endif %}</td>
+      <td><form method="post" action="/data-sources/refresh"><input type="hidden" name="_csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ r.id }}"><button class="t58-btn" type="submit">Refresh</button></form></td></tr>
+  {% endfor %}
+  </table></div>
+{% endfor %}
+</div></div>
+</body></html>

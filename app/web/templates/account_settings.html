@@ -198,7 +198,7 @@
 <div class="t58-page-header">
   <h1>Account settings</h1>
   <p class="lede">Your profile, notifications, API keys, phone access, achievements and support, in one place. Everything is filed under your license key (and the email you signed in with), so it comes back after a reinstall.</p>
-  {% set acct_tabs = [('account','Account','user-round'),('notifications','Notifications','bell'),('api-keys','API keys','key-round'),('mobile','Mobile Access','smartphone'),('achievements','Achievements','trophy'),('support','Support','life-buoy')] %}
+  {% set acct_tabs = [('account','Account','user-round'),('notifications','Notifications','bell'),('api-keys','API keys','key-round'),('traderspost','TradersPost','key-round'),('mobile','Mobile Access','smartphone'),('achievements','Achievements','trophy'),('support','Support','life-buoy')] %}
   <nav class="acct-tabs" role="tablist" aria-label="Account settings sections">
     {% for key, label, icon in acct_tabs %}
     <a href="/settings/account?tab={{ key }}" role="tab" {% if tab == key %}aria-selected="true" aria-current="page"{% else %}aria-selected="false"{% endif %}><svg class="lu"><use href="#lu-{{ icon }}"/></svg>{{ label }}</a>
@@ -213,6 +213,8 @@
   {% if saved == 'mode' %}<div class="card saved-banner">Account mode set to {{ settings.account_mode|upper }}.</div>{% endif %}
   {% if password_error %}<div class="card error-banner">{{ password_error }}</div>{% endif %}
   {% if error %}<div class="card error-banner">{{ error }}</div>{% endif %}
+
+  {% if tab == 'traderspost' %}{% include '_acct_traderspost.html' %}{% endif %}
 
   {% if tab == 'account' %}
   <div class="as-grid">
