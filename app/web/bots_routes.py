@@ -146,6 +146,14 @@ def api_accounts():
                         "firm": a.firm_name, "live": connect_flow.account_is_live(a), "usable": bool(a.is_usable)})
     except Exception:  # noqa: BLE001
         pass
+    try:
+        from app.bots import traderspost
+        s = traderspost.load_settings()
+        if s.ready:
+            out.append({"id": "traderspost", "name": f"TradersPost ({s.firm})", "kind": "traderspost", "usable": True,
+                        "data": [{"id": x["id"], "name": x["name"]} for x in out if x["kind"] == "broker"]})
+    except Exception:  # noqa: BLE001
+        pass
     return jsonify({"ok": True, "accounts": out})
 
 
@@ -220,7 +228,22 @@ def api_start(bot_id):
     cfg = BotConfig.from_dict(rec["config"])
     if cfg.account.venue == "signal":
         return jsonify({"ok": False, "error": "This bot is on the signal desk. Start it there.", "url": "/trading-bots/signal-desk"}), 409
-    if cfg.account.venue == "broker":
+    if cfg.account.venue == "traderspost":
+        from app.bots import traderspost
+        problem = traderspost.start_problem(cfg)
+        if problem:
+            return jsonify({"ok": False, "error": problem, "url": "/settings?tab=traderspost"}), 409
+        guard = _live_guard()
+        if guard:
+            return guard
+        if (body.get("confirm_text") or "").strip() != "DEPLOY LIVE":
+            return jsonify({"ok": False, "error": "Type DEPLOY LIVE exactly, in capitals, to confirm this trades real money."}), 400
+        try:
+            feed = runner.desk_feed(cfg)
+        except Exception as exc:  # noqa: BLE001
+            return jsonify({"ok": False, "error": f"Could not open the price feed: {exc}"}), 502
+        res = runner.start_feed(bot_id, feed, live_ok=True, poll_seconds=5.0)
+    elif cfg.account.venue == "broker":
         from app.prop.automation_policy import account_ban_reason
         banned = account_ban_reason(cfg.account.account_id, preset_key=cfg.account.preset_key)
         if banned:
@@ -373,14 +396,24 @@ def api_settings(bot_id):
         venue = acc.get("venue", a.venue)
         if venue == "signal":
             venue = a.venue if a.venue == "signal" else "invalid"          # set up on the signal desk, kept (not changed) here
-        if venue not in ("demo", "paper", "broker", "signal"):
-            return jsonify({"ok": False, "error": "Venue must be demo, paper or broker."}), 400
+        if venue not in ("demo", "paper", "broker", "signal", "traderspost"):
+            return jsonify({"ok": False, "error": "Venue must be demo, paper, broker or TradersPost."}), 400
         moved = venue != a.venue
         a.venue = venue
         if venue == "paper" and (moved or a.account_id == DEMO_ACCOUNT_ID):
             a.account_id = f"sandbox-{bot_id}"                  # its own sandbox: never grouped with the demo or a broker account
         if venue == "demo":
             a.account_id = DEMO_ACCOUNT_ID
+        elif venue == "traderspost":
+            a.account_id = "traderspost"
+            try:
+                a.balance_at_start = max(0.0, float(acc.get("balance_at_start") or 0.0))
+            except (TypeError, ValueError):
+                return jsonify({"ok": False, "error": "The balance must be a number."}), 400
+            if "feed" in acc:
+                a.feed = str(acc["feed"] or "push")[:80]
+                if a.feed == "delayed":
+                    return jsonify({"ok": False, "error": "Delayed data cannot send real orders."}), 400
         elif venue == "broker":
             if not acc.get("account_id") or acc["account_id"] == DEMO_ACCOUNT_ID:
                 return jsonify({"ok": False, "error": "Pick a connected broker account."}), 400

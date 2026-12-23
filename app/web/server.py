@@ -1176,6 +1176,8 @@ app.register_blueprint(market_lab_bp)
 app.register_blueprint(risk_sweep_bp)
 app.register_blueprint(payout_planner_bp)
 app.register_blueprint(data_health_bp)
+from app.web.health_routes import health_bp  # noqa: E402
+app.register_blueprint(health_bp)
 app.register_blueprint(project_bp)
 app.register_blueprint(telemetry_bp)
 app.register_blueprint(evolution_lab_bp)
@@ -5296,6 +5298,9 @@ def _account_settings_page_context(**extra):
     if tab not in _ACCOUNT_TABS:
         tab = "account"
     ctx["tab"] = tab
+    if tab == "traderspost":
+        from app.bots.traderspost import load_settings as load_traderspost
+        ctx["tp"] = load_traderspost()
     if tab == "api-keys":
         ctx.update(_api_keys_ctx())
     elif tab == "mobile":
@@ -5309,7 +5314,7 @@ def _account_settings_page_context(**extra):
     return ctx
 
 
-_ACCOUNT_TABS = ("account", "notifications", "api-keys", "mobile", "achievements", "support")
+_ACCOUNT_TABS = ("account", "notifications", "api-keys", "mobile", "achievements", "support", "traderspost")
 
 
 @app.route("/data-center")
@@ -5539,6 +5544,32 @@ def api_keys_save_trading():
     if api_key and secret_key:
         save_alpaca_credentials(api_key, secret_key)
     return redirect("/settings/account?tab=api-keys")
+
+
+@app.route("/settings/traderspost/save", methods=["POST"])
+def traderspost_save():
+    from app.bots import traderspost as tp
+    form, s, message = request.form, tp.load_settings(), "Saved."
+    action = form.get("action", "")
+    url = (form.get("url") or "").strip()
+    if action == "remove":
+        tp.save_settings(tp.TradersPostSettings())
+        message = "Removed."
+    elif url and not tp.valid_url(url):
+        message = "Not saved: paste the full URL, starting with https://webhooks.traderspost.io/trading/webhook/"
+    else:
+        s = tp.TradersPostSettings(url=url or s.url, firm=(form.get("firm") or "").strip(), override_on=bool(form.get("override_on")))
+        tp.save_settings(s)
+        from app.prop.automation_policy import ban_reason
+        if s.firm and ban_reason(firm_name=s.firm):
+            message = "Saved, but bots cannot use it: " + ban_reason(firm_name=s.firm)
+        elif action == "test":
+            if not s.url:
+                message = "Paste the webhook URL first."
+            else:
+                state, detail = tp.send(s.url, {"ticker": tp.contract_symbol("MNQ"), "action": "buy", "quantity": 1, "test": True})
+                message = "TradersPost received the test." if state == "ok" else f"Test failed: {detail}"
+    return render_template("account_settings.html", **_account_settings_page_context(tab="traderspost", tp_message=message))
 
 
 @app.route("/settings/api-keys/save-data", methods=["POST"])
@@ -11900,7 +11931,7 @@ def _bot_pnl_rows() -> list:
         bal, eq, start = st.get("balance"), st.get("equity"), st.get("start_balance")
         floating = (eq - bal) if (bal is not None and eq is not None) else None
         rows.append({
-            "kind": "live" if venue == "broker" else "bot", "label": f"{'Practice' if (cfg.get('account') or {}).get('feed') == 'delayed' else 'Bot'} \u00b7 {cfg.get('name')}", "href": "/live",
+            "kind": "live" if venue in ("broker", "traderspost") else "bot", "label": f"{'Practice' if (cfg.get('account') or {}).get('feed') == 'delayed' else 'Bot'} \u00b7 {cfg.get('name')}", "href": "/live",
             "running": True, "connected": rt.get("data_status", "ok") == "ok", "balance": bal, "equity": eq if eq is not None else bal,
             "floating": floating, "net_pnl": (bal - start) if (bal is not None and start is not None) else 0.0,
             "n_trades_closed": rt.get("trades_total", 0), "win_rate": None, "halted_reason": None, "alert": None, "drift_flag": None,

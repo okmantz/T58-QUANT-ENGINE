@@ -243,7 +243,7 @@ def _positions(rec: dict) -> list:
 
 def _mode(account: dict) -> str:
     venue = account.get("venue")
-    if venue == "broker":
+    if venue in ("broker", "traderspost"):
         return "live"
     if venue == "signal":
         return "practice" if account.get("feed") == "delayed" else "signal"
