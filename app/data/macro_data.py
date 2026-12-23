@@ -17,6 +17,8 @@ MACRO_DIR = Path(__file__).resolve().parents[2] / "data" / "macro"
 CBOE_URLS = {
     "VIX": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
     "VIX3M": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv",
+    # 2026-12-23: term structure (9-day, 6-month), Nasdaq / gold / oil volatility, vol-of-vol and tail skew
+    **{n: f"https://cdn.cboe.com/api/global/us_indices/daily_prices/{n}_History.csv" for n in ("VIX9D", "VIX6M", "VXN", "GVZ", "OVX", "VVIX", "SKEW")},
 }
 FRED_SERIES = {"DGS10": "10y Treasury yield", "DGS2": "2y Treasury yield", "DTWEXBGS": "Broad trade-weighted dollar index"}
 
