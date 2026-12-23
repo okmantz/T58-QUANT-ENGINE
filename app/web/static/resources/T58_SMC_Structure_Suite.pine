@@ -1,0 +1,760 @@
+//@version=6
+indicator("Custom SMC Structure Suite (Original)", overlay=true, max_lines_count=500, max_labels_count=500, max_boxes_count=500, max_bars_back=5000)
+
+// =================== GROUPS ===================
+g_struct  = "Structure"
+g_sess    = "Sessions"
+g_liq     = "Liquidity"
+g_ob      = "Order Blocks"
+g_fvg     = "Fair Value Gaps"
+g_vp      = "Volume Profile"
+g_conf    = "Confluence (per Playbook, exploratory)"
+g_dash    = "Dashboard"
+g_app     = "Appearance"
+
+// =================== STRUCTURE INPUTS ===================
+showSwingStruct   = input.bool(true, "Show Swing Structure", group = g_struct)
+showBOS           = input.bool(true, "Show BOS Labels", group = g_struct)
+showCHoCH         = input.bool(true, "Show CHoCH Labels", group = g_struct)
+showSwingLabels   = input.bool(true, "Show Swing Point Labels (HH/HL/LH/LL)", group = g_struct)
+showSwingLines    = input.bool(true, "Show Swing Level Lines (extend right)", group = g_struct)
+showUnconfirmed   = input.bool(true, "Show Unconfirmed (Candidate) Levels", group = g_struct)
+showInternal      = input.bool(true, "Show Internal Structure", group = g_struct)
+showHistoricInternal = input.bool(false, "Show Historic Internal Structure", group = g_struct)
+
+// =================== SESSION INPUTS ===================
+enableSessions    = input.bool(true, "Enable Sessions", group = g_sess)
+sessCurrentWeekOnly = input.bool(true, "Current Week Only", group = g_sess)
+sessTZ            = input.string("America/New_York", "Session Timezone", group = g_sess)
+showAsia          = input.bool(true, "Show Asia", group = g_sess)
+asiaSess          = input.session("2000-0000", "Asia Window", group = g_sess)
+asiaColor         = input.color(color.new(color.blue, 85), "Asia Color", group = g_sess)
+showLondon        = input.bool(true, "Show London", group = g_sess)
+londonSess        = input.session("0200-0500", "London Window", group = g_sess)
+londonColor       = input.color(color.new(color.green, 85), "London Color", group = g_sess)
+showNY            = input.bool(true, "Show New York", group = g_sess)
+nySess            = input.session("0700-1000", "New York Window", group = g_sess)
+nyColor           = input.color(color.new(color.orange, 85), "New York Color", group = g_sess)
+
+// =================== LIQUIDITY INPUTS ===================
+showLiquidity     = input.bool(true, "Show Liquidity", group = g_liq)
+liqColor          = input.color(color.gray, "Liquidity Color", group = g_liq)
+showPDHPDL        = input.bool(true, "Previous Day H/L", group = g_liq)
+showPWHPWL        = input.bool(true, "Previous Week H/L", group = g_liq)
+showSessionHL     = input.bool(true, "Session H/L (with sweep detection)", group = g_liq)
+
+// =================== ORDER BLOCK INPUTS ===================
+enableOB          = input.bool(true, "Enable Order Blocks", group = g_ob)
+refineOB          = input.bool(true, "Refine Orderblocks (last candle only)", group = g_ob)
+obBiasAlignedOnly = input.bool(true, "Bias-Aligned Only", group = g_ob)
+obDispMult        = input.float(1.5, "Displacement ATR Multiple", minval = 0.1, step = 0.1, group = g_ob)
+obMaxCluster      = input.int(6, "Max Base-Candle Cluster Lookback", minval = 1, maxval = 20, group = g_ob)
+obColor           = input.color(color.new(color.blue, 70), "OB Color", group = g_ob)
+obLineWidth       = input.int(2, "OB Line Width", minval = 1, maxval = 4, group = g_ob)
+obExtendUntilMitigated = input.bool(true, "Extend Until Mitigated (off = fixed 20-bar box)", group = g_ob)
+
+// =================== FVG INPUTS ===================
+enableFVG         = input.bool(true, "Enable FVGs", group = g_fvg)
+fvgBiasAlignedOnly = input.bool(false, "Bias-Aligned Only", group = g_fvg)
+fvgColor          = input.color(color.new(color.purple, 75), "FVG Color", group = g_fvg)
+
+// =================== VOLUME PROFILE INPUTS ===================
+enableVP          = input.bool(true, "Enable Swing Volume Profile", group = g_vp)
+vpTicksPerRow     = input.int(1, "Ticks per Row", minval = 1, maxval = 100, group = g_vp)
+vpMaxRows         = input.int(500, "Max Rows (Row Size)", minval = 10, maxval = 500, group = g_vp)
+vpWidthBars       = input.float(12, "Max Row Width (bars)", minval = 2, maxval = 40, group = g_vp)
+vpPlacement       = input.string("Left", "Placement", options = ["Left", "Right"], group = g_vp)
+vpIntrabarPrecision = input.bool(true, "Intrabar Precision (lower-TF up/down volume)", group = g_vp)
+vpIntrabarTFInput = input.timeframe("", "Intrabar Timeframe (blank = auto)", group = g_vp)
+vpUpColor         = input.color(color.new(color.teal, 20), "Up Volume", group = g_vp)
+vpDownColor       = input.color(color.new(color.red, 20), "Down Volume", group = g_vp)
+vpShowPOC         = input.bool(true, "Show POC", group = g_vp)
+vpPocColor        = input.color(color.yellow, "POC Color", group = g_vp)
+
+// =================== CONFLUENCE (exploratory, off by default) ===================
+enableConf        = input.bool(false, "Enable Fibonacci Confluence Bands (0.5 / 0.618 / 0.786)", group = g_conf)
+confColor50       = input.color(color.new(color.blue, 70), "0.5 Band", group = g_conf)
+confColor618      = input.color(color.new(color.green, 70), "0.618 Band", group = g_conf)
+confColor786      = input.color(color.new(color.orange, 70), "0.786 Band", group = g_conf)
+// =================== DASHBOARD INPUTS ===================
+enableDash        = input.bool(true, "Enable Dashboard", group = g_dash)
+dashPos           = input.string("Top Right", "Position", options = ["Top Right", "Top Left", "Bottom Right", "Bottom Left"], group = g_dash)
+dashTextSize      = input.string("Small", "Text Size", options = ["Tiny", "Small", "Normal"], group = g_dash)
+plotH4Levels      = input.bool(false, "Plot H4 Swing Levels (lower TF only)", group = g_dash)
+
+// =================== APPEARANCE INPUTS ===================
+bullColor   = input.color(color.blue, "Bullish Color", group = g_app)
+bearColor   = input.color(color.red, "Bearish Color", group = g_app)
+neutralColor = input.color(color.gray, "Neutral Color", group = g_app)
+colorBarsBySwingBias = input.bool(false, "Color Bars by Swing Bias", group = g_app)
+
+f_dashSize() =>
+    dashTextSize == "Tiny" ? size.tiny : dashTextSize == "Normal" ? size.normal : size.small
+
+// =================== CORE 3-CANDLE STRUCTURE ENGINE ===================
+// Fixed vs. v2: the opposite-direction candidate (candLow while tracking highs, or
+// candHigh while tracking lows) is now carried forward CONTINUOUSLY from the moment
+// the current extreme bar prints, instead of being reset only at the confirmation bar
+// (which is always 3 bars after the real extreme). The old behavior silently threw away
+// the 3 confirming bars' opposite-side wicks, which is what caused the engine to confirm
+// swing levels at the wrong price entirely once enough bars had passed.
+// Returns: bias(1=bull,-1=bear,0=neutral), eventType("BOS"/"CHoCH"/""), eventPrice,
+//          swingLabel("HH"/"HL"/"LH"/"LL"/""), confirmedHigh, confirmedHighBar,
+//          confirmedLow, confirmedLowBar, candHigh, candHighBar, candLow, candLowBar,
+//          mode(1=tracking high,-1=tracking low), bosStreak
+f_engine() =>
+    var float candHigh = high
+    var int   candHighBar = bar_index
+    var float candLow = low
+    var int   candLowBar = bar_index
+    var int   mode = 1
+    var int   pbHigh = 0
+    var int   pbLow = 0
+
+    var float prevConfHigh = na
+    var float prevConfLow  = na
+
+    var float lastHighLevel = na
+    var bool  highUsed = true
+    var float lastLowLevel = na
+    var bool  lowUsed = true
+
+    var int bias = 0
+    var int bosStreak = 0
+
+    string eventType  = na
+    float  eventPrice = na
+    string swingLabel = na
+    float  confHigh = na
+    int    confHighBar = na
+    float  confLow = na
+    int    confLowBar = na
+
+    // --- break checks against previously confirmed, unbroken levels ---
+    if not highUsed and close > lastHighLevel
+        bool isChoch = bias != 1
+        eventType  := isChoch ? "CHoCH" : "BOS"
+        eventPrice := lastHighLevel
+        bias := 1
+        bosStreak := isChoch ? 0 : bosStreak + 1
+        highUsed := true
+
+    if not lowUsed and close < lastLowLevel
+        bool isChoch2 = bias != -1
+        eventType  := isChoch2 ? "CHoCH" : "BOS"
+        eventPrice := lastLowLevel
+        bias := -1
+        bosStreak := isChoch2 ? 0 : bosStreak + 1
+        lowUsed := true
+
+    // --- 3-candle pullback pivot tracking, with continuous opposite-extreme carry ---
+    if mode == 1
+        if high > candHigh
+            candHigh := high
+            candHighBar := bar_index
+            pbHigh := 0
+            // a new higher high restarts the search for the reversal low from this bar forward
+            candLow := low
+            candLowBar := bar_index
+        else
+            pbHigh += 1
+            if low < candLow
+                candLow := low
+                candLowBar := bar_index
+            if pbHigh >= 3
+                confHigh := candHigh
+                confHighBar := candHighBar
+                swingLabel := na(prevConfHigh) ? "H" : (candHigh > prevConfHigh ? "HH" : "LH")
+                prevConfHigh := candHigh
+                lastHighLevel := candHigh
+                highUsed := false
+                mode := -1
+                pbLow := 0
+    else
+        if low < candLow
+            candLow := low
+            candLowBar := bar_index
+            pbLow := 0
+            candHigh := high
+            candHighBar := bar_index
+        else
+            pbLow += 1
+            if high > candHigh
+                candHigh := high
+                candHighBar := bar_index
+            if pbLow >= 3
+                confLow := candLow
+                confLowBar := candLowBar
+                swingLabel := na(prevConfLow) ? "L" : (candLow < prevConfLow ? "LL" : "HL")
+                prevConfLow := candLow
+                lastLowLevel := candLow
+                lowUsed := false
+                mode := 1
+                pbHigh := 0
+
+    [bias, eventType, eventPrice, swingLabel, confHigh, confHighBar, confLow, confLowBar, candHigh, candHighBar, candLow, candLowBar, mode, bosStreak]
+
+// =================== RUN MAIN ENGINE ON CHART TIMEFRAME ===================
+[mBias, mEvent, mEventPrice, mSwingLabel, mConfHigh, mConfHighBar, mConfLow, mConfLowBar, mCandHigh, mCandHighBar, mCandLow, mCandLowBar, mMode, mBosStreak] = f_engine()
+
+biasColor = mBias == 1 ? bullColor : mBias == -1 ? bearColor : neutralColor
+
+barcolor(colorBarsBySwingBias ? biasColor : na)
+// --- candidate (unconfirmed) dotted lines + "Swing High"/"Swing Low" tag ---
+var line candHighLine = na
+var line candLowLine = na
+var label candLabel = na
+if showSwingStruct and showUnconfirmed
+    label.delete(candLabel)
+    if mMode == 1
+        line.delete(candHighLine)
+        candHighLine := line.new(mCandHighBar, mCandHigh, bar_index, mCandHigh, color = bullColor, style = line.style_dotted, width = 1)
+        candLabel := label.new(bar_index, mCandHigh, "Swing High", style = label.style_label_down, color = color.new(color.white, 100), textcolor = color.gray, size = size.tiny)
+    else
+        line.delete(candLowLine)
+        candLowLine := line.new(mCandLowBar, mCandLow, bar_index, mCandLow, color = bearColor, style = line.style_dotted, width = 1)
+        candLabel := label.new(bar_index, mCandLow, "Swing Low", style = label.style_label_up, color = color.new(color.white, 100), textcolor = color.gray, size = size.tiny)
+
+// --- confirmed swing level lines (extend indefinitely right until replaced) + point labels ---
+var line activeHighLine = na
+var line activeLowLine = na
+
+if showSwingStruct and not na(mConfHigh)
+    if showSwingLines
+        line.delete(activeHighLine)
+        activeHighLine := line.new(mConfHighBar, mConfHigh, bar_index, mConfHigh, color = bullColor, width = 1, extend = extend.right)
+    if showSwingLabels
+        label.new(mConfHighBar, mConfHigh, mSwingLabel, style = label.style_label_down, color = color.new(color.white, 100), textcolor = bullColor, size = size.small)
+
+if showSwingStruct and not na(mConfLow)
+    if showSwingLines
+        line.delete(activeLowLine)
+        activeLowLine := line.new(mConfLowBar, mConfLow, bar_index, mConfLow, color = bearColor, width = 1, extend = extend.right)
+    if showSwingLabels
+        label.new(mConfLowBar, mConfLow, mSwingLabel, style = label.style_label_up, color = color.new(color.white, 100), textcolor = bearColor, size = size.small)
+
+// --- BOS / CHoCH labels ---
+if showSwingStruct and not na(mEvent)
+    bool isBos = mEvent == "BOS"
+    if (isBos and showBOS) or (not isBos and showCHoCH)
+        label.new(bar_index, mEventPrice, mEvent, style = mBias == 1 ? label.style_label_up : label.style_label_down, color = color.new(color.white, 100), textcolor = mBias == 1 ? bullColor : bearColor, size = size.small)
+
+// =================== INTERNAL STRUCTURE (same rule, reseeded on new main swing) ===================
+f_internalEngine(bool resetFlag) =>
+    var float candHigh = high
+    var int   candHighBar = bar_index
+    var float candLow = low
+    var int   candLowBar = bar_index
+    var int   mode = 1
+    var int   pbHigh = 0
+    var int   pbLow = 0
+    var float prevConfHigh = na
+    var float prevConfLow  = na
+
+    string swingLabel = na
+    float confHigh = na
+    int   confHighBar = na
+    float confLow = na
+    int   confLowBar = na
+
+    if resetFlag
+        candHigh := high
+        candHighBar := bar_index
+        candLow := low
+        candLowBar := bar_index
+        mode := 1
+        pbHigh := 0
+        pbLow := 0
+
+    if mode == 1
+        if high > candHigh
+            candHigh := high
+            candHighBar := bar_index
+            pbHigh := 0
+            candLow := low
+            candLowBar := bar_index
+        else
+            pbHigh += 1
+            if low < candLow
+                candLow := low
+                candLowBar := bar_index
+            if pbHigh >= 3
+                confHigh := candHigh
+                confHighBar := candHighBar
+                swingLabel := na(prevConfHigh) ? "h" : (candHigh > prevConfHigh ? "hh" : "lh")
+                prevConfHigh := candHigh
+                mode := -1
+                pbLow := 0
+    else
+        if low < candLow
+            candLow := low
+            candLowBar := bar_index
+            pbLow := 0
+            candHigh := high
+            candHighBar := bar_index
+        else
+            pbLow += 1
+            if high > candHigh
+                candHigh := high
+                candHighBar := bar_index
+            if pbLow >= 3
+                confLow := candLow
+                confLowBar := candLowBar
+                swingLabel := na(prevConfLow) ? "l" : (candLow < prevConfLow ? "ll" : "hl")
+                prevConfLow := candLow
+                mode := 1
+                pbHigh := 0
+
+    [swingLabel, confHigh, confHighBar, confLow, confLowBar]
+
+newMainSwing = not na(mConfHigh) or not na(mConfLow)
+[iLabel, iConfHigh, iConfHighBar, iConfLow, iConfLowBar] = f_internalEngine(newMainSwing)
+
+var label[] internalLabels = array.new<label>()
+if newMainSwing and not showHistoricInternal
+    for lb in internalLabels
+        label.delete(lb)
+    array.clear(internalLabels)
+
+if showInternal and not na(iConfHigh)
+    lbH = label.new(iConfHighBar, iConfHigh, iLabel, style = label.style_label_down, color = color.new(color.white, 100), textcolor = color.new(bullColor, 40), size = size.tiny)
+    array.push(internalLabels, lbH)
+if showInternal and not na(iConfLow)
+    lbL = label.new(iConfLowBar, iConfLow, iLabel, style = label.style_label_up, color = color.new(color.white, 100), textcolor = color.new(bearColor, 40), size = size.tiny)
+    array.push(internalLabels, lbL)
+
+// =================== SESSIONS (weekly-cleared to avoid clutter) ===================
+var box[] asiaBoxes = array.new<box>()
+var label[] asiaLabels = array.new<label>()
+var box[] londonBoxes = array.new<box>()
+var label[] londonLabels = array.new<label>()
+var box[] nyBoxes = array.new<box>()
+var label[] nyLabels = array.new<label>()
+
+f_clearArr(box[] boxArr, label[] lblArr) =>
+    for b in boxArr
+        box.delete(b)
+    array.clear(boxArr)
+    for l in lblArr
+        label.delete(l)
+    array.clear(lblArr)
+
+newWeekSess = ta.change(time("W")) != 0
+if enableSessions and sessCurrentWeekOnly and newWeekSess
+    f_clearArr(asiaBoxes, asiaLabels)
+    f_clearArr(londonBoxes, londonLabels)
+    f_clearArr(nyBoxes, nyLabels)
+
+f_sessionBox(sess, tz, boxColor, lbl, enabled, box[] boxArr, label[] lblArr) =>
+    var box b = na
+    bool inSess = not na(time(timeframe.period, sess, tz))
+    bool sessStart = inSess and not inSess[1]
+    bool sessEnd = not inSess and inSess[1]
+    if enabled
+        if sessStart
+            b := box.new(bar_index, high, bar_index, low, border_color = color.new(boxColor, 60), bgcolor = boxColor, extend = extend.none)
+            array.push(boxArr, b)
+        if inSess and not na(b)
+            box.set_right(b, bar_index)
+            box.set_top(b, math.max(box.get_top(b), high))
+            box.set_bottom(b, math.min(box.get_bottom(b), low))
+        if sessEnd and not na(b)
+            lb = label.new(box.get_left(b), box.get_top(b), lbl, style = label.style_label_down, size = size.tiny, color = color.new(color.white, 100), textcolor = color.gray)
+            array.push(lblArr, lb)
+
+if enableSessions
+    f_sessionBox(asiaSess, sessTZ, asiaColor, "Asia", showAsia, asiaBoxes, asiaLabels)
+    f_sessionBox(londonSess, sessTZ, londonColor, "London", showLondon, londonBoxes, londonLabels)
+    f_sessionBox(nySess, sessTZ, nyColor, "New York", showNY, nyBoxes, nyLabels)
+
+// =================== LIQUIDITY: PDH/PDL, PWH/PWL, SESSION H/L ===================
+[prevDayHigh, prevDayLow] = request.security(syminfo.tickerid, "D", [high[1], low[1]], lookahead = barmerge.lookahead_off)
+[prevWeekHigh, prevWeekLow] = request.security(syminfo.tickerid, "W", [high[1], low[1]], lookahead = barmerge.lookahead_off)
+
+var line pdhLine = na
+var line pdlLine = na
+var line pwhLine = na
+var line pwlLine = na
+var bool pdhSwept = false
+var bool pdlSwept = false
+var bool pwhSwept = false
+var bool pwlSwept = false
+
+newDay = ta.change(time("D")) != 0
+newWeek = ta.change(time("W")) != 0
+if newDay
+    pdhSwept := false
+    pdlSwept := false
+if newWeek
+    pwhSwept := false
+    pwlSwept := false
+
+if showLiquidity and showPDHPDL and not na(prevDayHigh) and newDay
+    line.delete(pdhLine)
+    line.delete(pdlLine)
+    pdhLine := line.new(bar_index, prevDayHigh, bar_index, prevDayHigh, color = liqColor, style = line.style_solid, extend = extend.right)
+    pdlLine := line.new(bar_index, prevDayLow, bar_index, prevDayLow, color = liqColor, style = line.style_solid, extend = extend.right)
+    label.new(bar_index, prevDayHigh, "PDH", style = label.style_label_left, color = color.new(color.white, 100), textcolor = liqColor, size = size.small)
+    label.new(bar_index, prevDayLow, "PDL", style = label.style_label_left, color = color.new(color.white, 100), textcolor = liqColor, size = size.small)
+
+if showLiquidity and showPDHPDL and not na(prevDayHigh)
+    if not pdhSwept and high > prevDayHigh and close < prevDayHigh
+        label.new(bar_index, high, "Swept PDH", style = label.style_label_down, color = color.new(color.white, 100), textcolor = bearColor, size = size.tiny)
+        pdhSwept := true
+    if not pdlSwept and low < prevDayLow and close > prevDayLow
+        label.new(bar_index, low, "Swept PDL", style = label.style_label_up, color = color.new(color.white, 100), textcolor = bullColor, size = size.tiny)
+        pdlSwept := true
+
+if showLiquidity and showPWHPWL and not na(prevWeekHigh) and newWeek
+    line.delete(pwhLine)
+    line.delete(pwlLine)
+    pwhLine := line.new(bar_index, prevWeekHigh, bar_index, prevWeekHigh, color = liqColor, style = line.style_solid, width = 2, extend = extend.right)
+    pwlLine := line.new(bar_index, prevWeekLow, bar_index, prevWeekLow, color = liqColor, style = line.style_solid, width = 2, extend = extend.right)
+    label.new(bar_index, prevWeekHigh, "PWH", style = label.style_label_left, color = color.new(color.white, 100), textcolor = liqColor, size = size.small)
+    label.new(bar_index, prevWeekLow, "PWL", style = label.style_label_left, color = color.new(color.white, 100), textcolor = liqColor, size = size.small)
+
+if showLiquidity and showPWHPWL and not na(prevWeekHigh)
+    if not pwhSwept and high > prevWeekHigh and close < prevWeekHigh
+        label.new(bar_index, high, "Swept PWH", style = label.style_label_down, color = color.new(color.white, 100), textcolor = bearColor, size = size.tiny)
+        pwhSwept := true
+    if not pwlSwept and low < prevWeekLow and close > prevWeekLow
+        label.new(bar_index, low, "Swept PWL", style = label.style_label_up, color = color.new(color.white, 100), textcolor = bullColor, size = size.tiny)
+        pwlSwept := true
+
+// Session H/L with sweep detection
+f_sessionHL(sess, tz, lbl, enabled) =>
+    var float sHigh = na
+    var float sLow = na
+    var bool sweptHigh = false
+    var bool sweptLow = false
+    bool inSess = not na(time(timeframe.period, sess, tz))
+    bool sessStart = inSess and not inSess[1]
+    if enabled
+        if sessStart
+            sHigh := high
+            sLow := low
+            sweptHigh := false
+            sweptLow := false
+        if inSess
+            sHigh := math.max(nz(sHigh, high), high)
+            sLow := math.min(nz(sLow, low), low)
+        if not inSess and not na(sHigh)
+            if not sweptHigh and high > sHigh and close < sHigh
+                label.new(bar_index, high, "Swept " + lbl + " H", style = label.style_label_down, color = color.new(color.white, 100), textcolor = bearColor, size = size.tiny)
+                sweptHigh := true
+            if not sweptLow and low < sLow and close > sLow
+                label.new(bar_index, low, "Swept " + lbl + " L", style = label.style_label_up, color = color.new(color.white, 100), textcolor = bullColor, size = size.tiny)
+                sweptLow := true
+    [sHigh, sLow]
+
+if showLiquidity and showSessionHL
+    f_sessionHL(asiaSess, sessTZ, "Asia", showAsia)
+    f_sessionHL(londonSess, sessTZ, "Ldn", showLondon)
+    f_sessionHL(nySess, sessTZ, "NY", showNY)
+
+// =================== FAIR VALUE GAPS ===================
+bool bullFVG = low > high[2]
+bool bearFVG = high < low[2]
+
+if enableFVG
+    bool showBull = bullFVG and (not fvgBiasAlignedOnly or mBias == 1)
+    bool showBear = bearFVG and (not fvgBiasAlignedOnly or mBias == -1)
+    if showBull
+        box.new(bar_index[2], high[2], bar_index, low, border_width = 0, bgcolor = fvgColor)
+    if showBear
+        box.new(bar_index[2], low[2], bar_index, high, border_width = 0, bgcolor = fvgColor)
+
+// =================== ORDER BLOCKS (extend-until-mitigated) ===================
+atrVal = ta.atr(14)
+bool isDisplacement = math.abs(close - open) > obDispMult * atrVal
+bool dispBull = isDisplacement and close > open and bullFVG
+bool dispBear = isDisplacement and close < open and bearFVG
+
+f_findClusterStart(bool wantBearish) =>
+    int idx = 1
+    bool cont = true
+    int result = 1
+    while cont and idx <= obMaxCluster
+        bool candleIsOpposite = wantBearish ? close[idx] < open[idx] : close[idx] > open[idx]
+        if candleIsOpposite
+            result := idx
+            idx += 1
+        else
+            cont := false
+    result
+
+var box[] obBoxes = array.new<box>()
+var label[] obLabels = array.new<label>()
+var bool[] obIsBull = array.new<bool>()
+var float[] obTrigger = array.new<float>()
+
+if enableOB
+    if dispBull
+        int clusterStart = f_findClusterStart(true)
+        float obHigh = high[1]
+        float obLow = low[1]
+        if not refineOB
+            for i = 1 to clusterStart
+                obHigh := math.max(obHigh, high[i])
+                obLow := math.min(obLow, low[i])
+        bool aligned = not obBiasAlignedOnly or mBias == 1
+        if aligned
+            int rightEdge = obExtendUntilMitigated ? bar_index : bar_index + 20
+            bx = box.new(bar_index[1], obHigh, rightEdge, obLow, border_color = obColor, bgcolor = obColor, border_width = obLineWidth)
+            lb = label.new(bar_index[1], obLow, "+OB", style = label.style_label_up, color = color.new(color.white, 100), textcolor = bullColor, size = size.small)
+            if obExtendUntilMitigated
+                array.push(obBoxes, bx)
+                array.push(obLabels, lb)
+                array.push(obIsBull, true)
+                array.push(obTrigger, obLow)
+
+    if dispBear
+        int clusterStart = f_findClusterStart(false)
+        float obHigh = high[1]
+        float obLow = low[1]
+        if not refineOB
+            for i = 1 to clusterStart
+                obHigh := math.max(obHigh, high[i])
+                obLow := math.min(obLow, low[i])
+        bool aligned = not obBiasAlignedOnly or mBias == -1
+        if aligned
+            int rightEdge = obExtendUntilMitigated ? bar_index : bar_index + 20
+            bx = box.new(bar_index[1], obHigh, rightEdge, obLow, border_color = obColor, bgcolor = obColor, border_width = obLineWidth)
+            lb = label.new(bar_index[1], obHigh, "-OB", style = label.style_label_down, color = color.new(color.white, 100), textcolor = bearColor, size = size.small)
+            if obExtendUntilMitigated
+                array.push(obBoxes, bx)
+                array.push(obLabels, lb)
+                array.push(obIsBull, false)
+                array.push(obTrigger, obHigh)
+
+// each bar: extend active OB boxes to current bar, delete ones price has closed through (mitigated)
+if enableOB and obExtendUntilMitigated and array.size(obBoxes) > 0
+    int idx = array.size(obBoxes) - 1
+    while idx >= 0
+        bx = array.get(obBoxes, idx)
+        isBull = array.get(obIsBull, idx)
+        trig = array.get(obTrigger, idx)
+        bool mitigated = isBull ? close < trig : close > trig
+        if mitigated
+            box.delete(bx)
+            label.delete(array.get(obLabels, idx))
+            array.remove(obBoxes, idx)
+            array.remove(obLabels, idx)
+            array.remove(obIsBull, idx)
+            array.remove(obTrigger, idx)
+        else
+            box.set_right(bx, bar_index)
+        idx -= 1
+
+// =================== FIBONACCI CONFLUENCE BANDS (exploratory) ===================
+var box confBox50 = na
+var box confBox618 = na
+var box confBox786 = na
+
+if enableConf and newMainSwing and (not na(mConfHigh) or not na(mConfLow))
+    swingTop = not na(activeHighLine) ? line.get_price(activeHighLine, bar_index) : na
+    swingBot = not na(activeLowLine) ? line.get_price(activeLowLine, bar_index) : na
+    if not na(swingTop) and not na(swingBot) and swingTop > swingBot
+        rng = swingTop - swingBot
+        bandH = rng * 0.004
+        box.delete(confBox50)
+        box.delete(confBox618)
+        box.delete(confBox786)
+        lvl50 = swingTop - 0.5 * rng
+        lvl618 = swingTop - 0.618 * rng
+        lvl786 = swingTop - 0.786 * rng
+        confBox50 := box.new(bar_index - 1, lvl50 + bandH, bar_index + 30, lvl50 - bandH, border_width = 0, bgcolor = confColor50)
+        confBox618 := box.new(bar_index - 1, lvl618 + bandH, bar_index + 30, lvl618 - bandH, border_width = 0, bgcolor = confColor618)
+        confBox786 := box.new(bar_index - 1, lvl786 + bandH, bar_index + 30, lvl786 - bandH, border_width = 0, bgcolor = confColor786)
+
+// =================== PER-BAR INTRABAR UP/DOWN VOLUME (persisted history) ===================
+// Pulls actual lower-timeframe trade volume every bar and classifies it up/down by the
+// direction between consecutive intrabar closes, then stores the two totals so the
+// volume profile rebuild below can read genuine intrabar-derived splits for any
+// historical bar without re-querying it (request.security_lower_tf only exposes the
+// CURRENT bar's intrabars, so the running history array is what makes this retroactive).
+f_autoLowerTF() =>
+    tfSec = timeframe.in_seconds(timeframe.period)
+    tfSec >= 3600 ? "5" : tfSec >= 180 ? "1" : "1"
+
+vpLowerTF = vpIntrabarTFInput == "" ? f_autoLowerTF() : vpIntrabarTFInput
+canGoLower = timeframe.in_seconds(timeframe.period) > timeframe.in_seconds(vpLowerTF)
+
+var float[] barUpVolHist = array.new<float>()
+var float[] barDownVolHist = array.new<float>()
+
+if enableVP
+    float upSum = 0.0
+    float downSum = 0.0
+    if vpIntrabarPrecision and canGoLower
+        [itClose, itOpen, itVolume] = request.security_lower_tf(syminfo.tickerid, vpLowerTF, [close, open, volume])
+        if array.size(itClose) > 0
+            for idx = 0 to array.size(itClose) - 1
+                float c = array.get(itClose, idx)
+                float v = array.get(itVolume, idx)
+                float o = array.get(itOpen, idx)
+                if c >= o
+                    upSum += v
+                else
+                    downSum += v
+        else
+            if close >= open
+                upSum := volume
+            else
+                downSum := volume
+    else
+        if close >= open
+            upSum := volume
+        else
+            downSum := volume
+    array.push(barUpVolHist, upSum)
+    array.push(barDownVolHist, downSum)
+    if array.size(barUpVolHist) > 5000
+        array.shift(barUpVolHist)
+        array.shift(barDownVolHist)
+
+// =================== TICK-BASED SWING VOLUME PROFILE ===================
+var float vpRangeHigh = na
+var float vpRangeLow = na
+var int   vpStartBar = na
+if newMainSwing
+    vpRangeHigh := na(mConfHigh) ? vpRangeHigh : mConfHigh
+    vpRangeLow  := na(mConfLow)  ? vpRangeLow  : mConfLow
+    vpStartBar  := bar_index
+
+var box[] vpBoxes = array.new<box>()
+var line pocLine = na
+
+f_drawVolumeProfile(line prevPoc) =>
+    line newPoc = prevPoc
+    if enableVP and not na(vpRangeHigh) and not na(vpRangeLow) and vpRangeHigh > vpRangeLow
+        for b in vpBoxes
+            box.delete(b)
+        array.clear(vpBoxes)
+        line.delete(prevPoc)
+        newPoc := na
+        float rng = vpRangeHigh - vpRangeLow
+        float rowHeight = vpTicksPerRow * syminfo.mintick
+        int nRows = int(math.min(vpMaxRows, math.max(5, math.ceil(rng / rowHeight))))
+        rowHeight := rng / nRows
+        float[] upVol = array.new<float>(nRows, 0.0)
+        float[] downVol = array.new<float>(nRows, 0.0)
+        int barsBack = bar_index - vpStartBar
+        int histSize = array.size(barUpVolHist)
+        if barsBack > 0 and barsBack < 4000
+            for i = 0 to barsBack
+                float c = close[i]
+                if c >= vpRangeLow and c <= vpRangeHigh
+                    int rowIdx = int(math.min(nRows - 1, math.floor((c - vpRangeLow) / rowHeight)))
+                    int histIdx = histSize - 1 - i
+                    float vUp = histIdx >= 0 ? array.get(barUpVolHist, histIdx) : (close[i] >= open[i] ? volume[i] : 0.0)
+                    float vDn = histIdx >= 0 ? array.get(barDownVolHist, histIdx) : (close[i] < open[i] ? volume[i] : 0.0)
+                    array.set(upVol, rowIdx, array.get(upVol, rowIdx) + vUp)
+                    array.set(downVol, rowIdx, array.get(downVol, rowIdx) + vDn)
+            float maxVol = 0.0
+            for i = 0 to nRows - 1
+                maxVol := math.max(maxVol, array.get(upVol, i) + array.get(downVol, i))
+            int pocRow = 0
+            float pocVol = 0.0
+            int anchorBar = vpPlacement == "Left" ? vpStartBar : bar_index
+            int dir = vpPlacement == "Left" ? 1 : -1
+            if maxVol > 0
+                for i = 0 to nRows - 1
+                    float up = array.get(upVol, i)
+                    float dn = array.get(downVol, i)
+                    float total = up + dn
+                    if total > pocVol
+                        pocVol := total
+                        pocRow := i
+                    float rowLow = vpRangeLow + i * rowHeight
+                    float rowHigh = rowLow + rowHeight
+                    float barsUp = (up / maxVol) * vpWidthBars
+                    float barsDown = (dn / maxVol) * vpWidthBars
+                    if barsUp > 0
+                        int xUpEnd = anchorBar + dir * math.round(barsUp)
+                        bxu = box.new(anchorBar, rowHigh, xUpEnd, rowLow, border_width = 0, bgcolor = vpUpColor)
+                        array.push(vpBoxes, bxu)
+                    if barsDown > 0
+                        int xDownStart = anchorBar + dir * math.round(barsUp)
+                        int xDownEnd = anchorBar + dir * math.round(barsUp + barsDown)
+                        bxd = box.new(xDownStart, rowHigh, xDownEnd, rowLow, border_width = 0, bgcolor = vpDownColor)
+                        array.push(vpBoxes, bxd)
+                if vpShowPOC
+                    float pocLevel = vpRangeLow + pocRow * rowHeight + rowHeight / 2
+                    newPoc := line.new(vpStartBar, pocLevel, bar_index, pocLevel, color = vpPocColor, style = line.style_dashed, extend = extend.right)
+    newPoc
+
+if barstate.islast
+    pocLine := f_drawVolumeProfile(pocLine)
+
+// =================== MTF DASHBOARD ===================
+f_stageLabel(int bias, int bosStreak) =>
+    bias == 0 ? "—" : bosStreak == 0 ? "Change of Character" : bosStreak == 1 ? "Expansion" : "Continuation"
+
+[h4Bias, h4Event, h4EvP, h4SL, h4CH, h4CHB, h4CL, h4CLB, h4CaH, h4CaHB, h4CaL, h4CaLB, h4Mode, h4Streak] = request.security(syminfo.tickerid, "240", f_engine())
+[m15Bias, m15Event, m15EvP, m15SL, m15CH, m15CHB, m15CL, m15CLB, m15CaH, m15CaHB, m15CaL, m15CaLB, m15Mode, m15Streak] = request.security(syminfo.tickerid, "15", f_engine())
+[m1Bias, m1Event, m1EvP, m1SL, m1CH, m1CHB, m1CL, m1CLB, m1CaH, m1CaHB, m1CaL, m1CaLB, m1Mode, m1Streak] = request.security(syminfo.tickerid, "1", f_engine())
+
+[dClose, dPrevHigh, dPrevLow] = request.security(syminfo.tickerid, "D", [close, high[1], low[1]])
+[wClose, wPrevHigh, wPrevLow, wHigh] = request.security(syminfo.tickerid, "W", [close, high[1], low[1], high])
+
+f_dailyCtx() =>
+    string txt = dClose < dPrevLow ? "Close < Prev D Low" : dClose > dPrevHigh ? "Close > Prev D High" : "Inside Prev D Range"
+    string dir = dClose < dPrevLow ? "Bearish" : dClose > dPrevHigh ? "Bullish" : "Neutral"
+    [dir, txt]
+
+f_weeklyCtx() =>
+    string txt = wHigh > wPrevHigh and wClose < wPrevHigh ? "Swept W High" : wClose < wPrevLow ? "Swept W Low" : wClose > wPrevHigh ? "Close > Prev W High" : "Inside Prev W Range"
+    string dir = (wHigh > wPrevHigh and wClose < wPrevHigh) or wClose < wPrevLow ? "Bearish" : wClose > wPrevHigh ? "Bullish" : "Neutral"
+    [dir, txt]
+
+[dailyDir, dailyCtx] = f_dailyCtx()
+[weeklyDir, weeklyCtx] = f_weeklyCtx()
+
+// Plot H4 swing levels on lower timeframes (ruleset 1.4)
+var line h4HighLine = na
+var line h4LowLine = na
+if plotH4Levels and timeframe.in_seconds(timeframe.period) < timeframe.in_seconds("240")
+    if not na(h4CH)
+        line.delete(h4HighLine)
+        h4HighLine := line.new(bar_index, h4CH, bar_index, h4CH, color = bullColor, style = line.style_dashed, width = 2, extend = extend.right)
+    if not na(h4CL)
+        line.delete(h4LowLine)
+        h4LowLine := line.new(bar_index, h4CL, bar_index, h4CL, color = bearColor, style = line.style_dashed, width = 2, extend = extend.right)
+
+var table dash = na
+if enableDash and barstate.islast
+    table.delete(dash)
+    position = dashPos == "Top Right" ? position.top_right : dashPos == "Top Left" ? position.top_left : dashPos == "Bottom Right" ? position.bottom_right : position.bottom_left
+    dash := table.new(position, 3, 9, border_width = 1)
+    sz = f_dashSize()
+    table.cell(dash, 0, 0, "DIRECTIONAL BIAS", text_color = color.white, bgcolor = color.new(color.black, 20), text_size = sz)
+    table.merge_cells(dash, 0, 0, 2, 0)
+    table.cell(dash, 0, 1, "TF", text_color = color.white, bgcolor = color.new(color.black, 40), text_size = sz)
+    table.cell(dash, 1, 1, "Direction", text_color = color.white, bgcolor = color.new(color.black, 40), text_size = sz)
+    table.cell(dash, 2, 1, "Context", text_color = color.white, bgcolor = color.new(color.black, 40), text_size = sz)
+    table.cell(dash, 0, 2, "Weekly", text_color = color.white, text_size = sz)
+    table.cell(dash, 1, 2, weeklyDir, text_color = weeklyDir == "Bullish" ? bullColor : weeklyDir == "Bearish" ? bearColor : neutralColor, text_size = sz)
+    table.cell(dash, 2, 2, weeklyCtx, text_color = color.white, text_size = sz)
+    table.cell(dash, 0, 3, "Daily", text_color = color.white, text_size = sz)
+    table.cell(dash, 1, 3, dailyDir, text_color = dailyDir == "Bullish" ? bullColor : dailyDir == "Bearish" ? bearColor : neutralColor, text_size = sz)
+    table.cell(dash, 2, 3, dailyCtx, text_color = color.white, text_size = sz)
+
+    table.cell(dash, 0, 4, "MARKET STRUCTURE", text_color = color.white, bgcolor = color.new(color.black, 20), text_size = sz)
+    table.merge_cells(dash, 0, 4, 2, 4)
+    table.cell(dash, 0, 5, "TF", text_color = color.white, bgcolor = color.new(color.black, 40), text_size = sz)
+    table.cell(dash, 1, 5, "Direction", text_color = color.white, bgcolor = color.new(color.black, 40), text_size = sz)
+    table.cell(dash, 2, 5, "Stage", text_color = color.white, bgcolor = color.new(color.black, 40), text_size = sz)
+
+    h4Dir = h4Bias == 1 ? "Bullish" : h4Bias == -1 ? "Bearish" : "Neutral"
+    m15Dir = m15Bias == 1 ? "Bullish" : m15Bias == -1 ? "Bearish" : "Neutral"
+    m1Dir = m1Bias == 1 ? "Bullish" : m1Bias == -1 ? "Bearish" : "Neutral"
+    table.cell(dash, 0, 6, "H4", text_color = color.white, text_size = sz)
+    table.cell(dash, 1, 6, h4Dir, text_color = h4Bias == 1 ? bullColor : h4Bias == -1 ? bearColor : neutralColor, text_size = sz)
+    table.cell(dash, 2, 6, f_stageLabel(h4Bias, h4Streak), text_color = color.white, text_size = sz)
+    table.cell(dash, 0, 7, "15M", text_color = color.white, text_size = sz)
+    table.cell(dash, 1, 7, m15Dir, text_color = m15Bias == 1 ? bullColor : m15Bias == -1 ? bearColor : neutralColor, text_size = sz)
+    table.cell(dash, 2, 7, f_stageLabel(m15Bias, m15Streak), text_color = color.white, text_size = sz)
+    table.cell(dash, 0, 8, "1M", text_color = color.white, text_size = sz)
+    table.cell(dash, 1, 8, m1Dir, text_color = m1Bias == 1 ? bullColor : m1Bias == -1 ? bearColor : neutralColor, text_size = sz)
+    table.cell(dash, 2, 8, f_stageLabel(m1Bias, m1Streak), text_color = color.white, text_size = sz)
