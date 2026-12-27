@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>AI Desk — T58 Quant Engine</title>
+{% include '_head_common.html' %}
+</head>
+<body>
+{% set active_page = 'ai_desk' %}
+{% include '_lucide_sprite.html' %}
+<div class="t58-shell">
+{% include '_sidebar.html' %}
+<div class="t58-main aid">
+  <div class="ds-page-head">
+    <div>
+      <h1>AI Desk</h1>
+      <p>A connected model proposes rules and reviews trades. The app's own engine tests them and decides. Paper only.</p>
+    </div>
+    <div class="ds-row">
+      <button type="button" class="t58-btn danger" id="kill" data-on="{{ 1 if kill else 0 }}">{{ 'Kill switch is ON' if kill else 'Kill switch' }}</button>
+      <button type="button" class="t58-btn primary" id="run">Run the desk</button>
+    </div>
+  </div>
+  <p id="msg" class="aid-msg" role="status" aria-live="polite"></p>
+
+  <div class="aid-flow">
+    <div class="card"><span>1 · Research</span><b>{{ run.results|length if run else 0 }}</b><small>ideas last run</small></div>
+    <div class="card"><span>2 · Quant</span><b>{{ trials|length }}</b><small>recent tries logged</small></div>
+    <div class="card"><span>3 · Skeptic</span><b>{{ run.results|selectattr('skeptic')|list|length if run else 0 }}</b><small>re-checked last run</small></div>
+    <div class="card"><span>4 · Sealed exam</span><b>{{ run.results|selectattr('sealed')|list|length if run else 0 }}</b><small>sat it last run</small></div>
+    <div class="card win"><span>5 · Paper candidates</span><b>{{ passed|length }}</b><small>passed everything</small></div>
+  </div>
+
+  <div class="ds-grid">
+    <div class="card">
+      <h2>Morning brief</h2>
+      {% if run %}
+        {% for line in run.brief %}<p>{{ line }}</p>{% endfor %}
+        {% if run.lesson %}<p class="aid-note"><b>Coach:</b> {{ run.lesson }}</p>{% endif %}
+        <p class="aid-dim">{{ run.at.replace('T', ' ') }} · {{ run.market }} · {{ run.research_note }}</p>
+      {% else %}<p>No run yet. Press <b>Run the desk</b>. It works with no model connected, using a built-in idea list.</p>{% endif %}
+    </div>
+
+    <form class="card" id="settings">
+      <h2>Desk settings</h2>
+      <div class="aid-fields">
+        <label>Market<select name="market">{% for m in markets %}<option {{ 'selected' if m == s.market }}>{{ m }}</option>{% endfor %}</select></label>
+        <label>Ideas per run<input name="ideas" type="number" min="1" max="5" value="{{ s.ideas }}"></label>
+        <label>Account size $<input name="account_size" type="number" min="1" value="{{ s.account_size|int }}"></label>
+        <label>Loss limit $<input name="max_loss" type="number" min="1" value="{{ s.max_loss|int }}"></label>
+        <label>Risk per trade $<input name="risk_per_trade" type="number" min="1" value="{{ s.risk_per_trade|int }}"></label>
+        <label>Nightly run at<input name="nightly_at" type="time" value="{{ s.nightly_at }}"></label>
+      </div>
+      <div class="ds-row">{% for t in timeframes %}<label class="aid-check"><input type="checkbox" name="timeframes" value="{{ t }}" {{ 'checked' if t in s.timeframes }}> {{ t }}</label>{% endfor %}
+        <label class="aid-check"><input type="checkbox" name="nightly" {{ 'checked' if s.nightly }}> Run nightly while T58 is open</label></div>
+      <h2 style="margin-top:16px">Models</h2>
+      <p class="aid-dim">Type <code>auto</code>, <code>none</code>, <code>ollama:llama3.1</code>, <code>claude:</code><i>model</i>, <code>openai:</code><i>model</i>, or <code>compatible:</code><i>model</i> for LM Studio, OpenRouter, Groq and similar. Claude and OpenAI use the keys in Account Settings. A compatible server's key is read from the T58_LLM_API_KEY environment variable.</p>
+      <div class="aid-fields">
+        {% for key, label in [('research_model','Researcher'), ('coach_model','Coach'), ('review_model','Trade reviewer')] %}
+        <label>{{ label }}<span class="ds-row aid-model"><input type="text" name="{{ key }}" value="{{ s[key] }}"><button type="button" class="t58-btn" data-test="{{ key }}">Test</button></span></label>
+        {% endfor %}
+        <label>Compatible server address<input type="text" name="base_url" placeholder="http://127.0.0.1:1234/v1" value="{{ s.base_url }}"></label>
+      </div>
+      <button class="t58-btn primary" type="submit">Save</button>
+    </form>
+  </div>
+
+  <h2>Paper candidates</h2>
+  {% if passed %}<div class="ds-grid">{% for r in passed %}
+    <div class="card win"><h2>{{ r.spec.kind.replace('_', ' ') }} · {{ r.market }} {{ r.timeframe }}</h2>
+      <p>Practice {{ '%+.2f'|format(r.practice.mean_r) }}R over {{ r.practice.trades }} trades (t {{ r.practice.t_stat }}).<br>Sealed {{ '%+.2f'|format(r.sealed.mean_r) }}R over {{ r.sealed.trades }} trades.</p>
+      <p class="aid-dim"><code>{{ r.spec.params|tojson }}</code> · {{ r.spec.direction }}</p>
+      <button type="button" class="t58-btn" data-replay="{{ r.hash }}">Does the reviewer model help? (40 trades)</button>
+      <div class="aid-replay"></div></div>{% endfor %}</div>
+  {% else %}<div class="card"><p>Nothing has passed yet. That is normal: the bar is high on purpose, and it rises with every rule tried.</p></div>{% endif %}
+
+  <h2>AI reviewer on your bots</h2>
+  <div class="card">
+    <p class="aid-dim">The model can only veto an intraday entry the bot was about to take. If it does not answer, the entry is skipped. Monthly swing legs (Gate 27) are not reviewed. Broker accounts are never connected. A replay asks the model once per entry, so it runs slower.</p>
+    {% for b in bots %}<div class="aid-bot"><span><b>{{ b.name }}</b> <small>{{ b.venue }}</small></span>
+      {% if b.venue in ('demo', 'paper', 'signal') %}<span class="ds-row aid-model"><input type="text" value="{{ b.reviewer }}" placeholder="off (e.g. ollama:llama3.1)" data-bot="{{ b.id }}" aria-label="Reviewer model for {{ b.name }}"><button type="button" class="t58-btn" data-save-bot="{{ b.id }}">Save</button></span>
+      {% else %}<span class="aid-dim">not available on this venue</span>{% endif %}</div>{% endfor %}
+  </div>
+
+  <h2>Logbook</h2>
+  <p class="aid-dim">Every try, pass or fail. Practice data ends before {{ sealed_from }}; each rule sits the sealed exam once.</p>
+  <div class="card aid-table"><table>
+    <thead><tr><th>Rule</th><th>TF</th><th>Trades</th><th>Avg R</th><th>t / bar</th><th>Verdict</th><th>Why</th></tr></thead>
+    <tbody>{% for t in trials %}<tr><td>{{ t.kind.replace('_', ' ') }} <small>{{ t.direction }}</small></td><td>{{ t.timeframe }}</td><td>{{ t.trades }}</td><td>{{ t.mean_r }}</td><td>{{ t.t_stat }} / {{ t.luck_bar }}</td>
+      <td><span class="ds-badge {{ 'ok' if t.verdict == 'PASS' else '' }}">{{ t.verdict }}</span></td><td>{{ t.why }}</td></tr>{% else %}<tr><td colspan="7">Empty.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+</div>
+<style>
+.aid h2{margin:20px 0 10px}.aid .card h2{margin-top:0}
+.aid-msg{min-height:20px;color:var(--teal);margin:0 0 8px}
+.aid-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.aid-flow .card span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted)}
+.aid-flow .card b{display:block;font-size:30px;line-height:1.25}
+.aid-dim,.aid small{color:var(--text-muted);font-size:12.5px}
+.aid-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:12px}
+.aid-fields label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--text-muted)}
+.aid-model{flex-wrap:nowrap;gap:6px}.aid-model input{flex:1;min-width:0}
+.aid-check{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px}
+.aid-bot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)}
+.aid-table{overflow:auto;padding:0}
+</style>
+<script>
+(function () {
+  var csrf = "{{ csrf_token() }}", msg = document.getElementById('msg');
+  function say(t) { msg.textContent = t; }
+  function post(action, body) {
+    return fetch('/api/ai-desk/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'T58 did not answer.' }; });
+  }
+  var form = document.getElementById('settings');
+  function values() {
+    var o = {}; new FormData(form).forEach(function (v, k) { if (k !== 'timeframes') o[k] = v; });
+    o.timeframes = Array.from(form.querySelectorAll('[name=timeframes]:checked')).map(function (x) { return x.value; });
+    o.nightly = form.querySelector('[name=nightly]').checked; return o;
+  }
+  form.addEventListener('submit', function (e) { e.preventDefault(); post('settings', values()).then(function (j) { say(j.ok ? 'Saved.' : j.error); }); });
+  function watch() {
+    fetch('/api/ai-desk/status').then(function (r) { return r.json(); }).then(function (j) {
+      if (j.running) { say(j.step + '…'); setTimeout(watch, 1500); } else if (j.error) { say(j.error); document.getElementById('run').disabled = false; } else location.reload();
+    });
+  }
+  document.getElementById('run').addEventListener('click', function () {
+    var b = this; b.disabled = true; say('Saving settings and starting…');
+    post('settings', values()).then(function (j) { if (!j.ok) { say(j.error); b.disabled = false; return; }
+      post('run').then(function (j) { if (j.ok) setTimeout(watch, 500); else { say(j.error); b.disabled = false; } }); });
+  });
+  document.getElementById('kill').addEventListener('click', function () {
+    var b = this, on = b.dataset.on !== '1';
+    post('kill', { on: on }).then(function (j) { if (j.ok) { b.dataset.on = j.on ? '1' : '0'; b.textContent = j.on ? 'Kill switch is ON' : 'Kill switch'; say(j.on ? 'Paper orders are blocked.' : 'Kill switch off.'); } else say(j.error); });
+  });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-test]'), r = e.target.closest('[data-replay]'), s = e.target.closest('[data-save-bot]');
+    if (t) { say('Asking the model…'); post('test-model', { choice: form.elements[t.dataset.test].value, base_url: form.elements.base_url.value }).then(function (j) { say(j.ok ? 'Model answered: ' + j.reply : 'No answer: ' + (j.error || 'check the model name')); }); }
+    if (s) { var i = document.querySelector('[data-bot="' + s.dataset.saveBot + '"]'); post('bot-reviewer', { bot_id: s.dataset.saveBot, choice: i.value }).then(function (j) { say(j.ok ? 'Saved. Restart the bot to apply it.' : j.error); }); }
+    if (r) { var out = r.nextElementSibling; r.disabled = true; out.textContent = 'Reviewing trades…';
+      post('replay', { hash: r.dataset.replay, limit: 40 }).then(function (j) { r.disabled = false;
+        out.textContent = !j.ok ? j.error : j.error ? j.error : 'Take all: ' + j.all_r + 'R. With reviewer: ' + j.reviewed_r + 'R (' + j.taken + ' taken, ' + j.skipped + ' skipped, ' + j.unanswered + ' unanswered). 40 trades is far too few to prove either way.'; }); }
+  });
+  {% if kill %}say('Kill switch is on: paper orders are blocked.');{% endif %}
+  fetch('/api/ai-desk/status').then(function (r) { return r.json(); }).then(function (j) { if (j.running) { document.getElementById('run').disabled = true; watch(); } });
+})();
+</script>
+</body>
+</html>
