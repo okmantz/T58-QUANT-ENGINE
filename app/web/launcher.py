@@ -164,6 +164,18 @@ def _open_qr_image(path) -> None:
         pass
 
 
+def _warm_up() -> None:
+    """Scan the data folder in the background so the first visit to the Data Center does not wait for it."""
+    def work() -> None:
+        try:
+            from app.data.health import compute_data_center
+            compute_data_center()
+        except Exception:  # noqa: BLE001 -- only a head start; the page does its own scan if this fails
+            pass
+
+    threading.Thread(target=work, daemon=True, name="t58-warm-up").start()
+
+
 def main() -> None:
     # Printed and flushed immediately, before importing the (much heavier)
     # Flask app or generating a QR code -- on a slow machine, antivirus-
@@ -259,6 +271,7 @@ def main() -> None:
     from app.web.server import _start_lifecycle  # noqa: WPS433
     _start_lifecycle()
     try:
+        _warm_up()
         app.run(host="0.0.0.0", port=port, debug=False)
     except OSError as exc:
         # Most common real-world case: port 5000 already in use, either by

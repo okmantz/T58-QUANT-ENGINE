@@ -132,3 +132,67 @@ def research_close():
     except ValueError as exc:
         return jsonify({"ok": False, "error": str(exc)}), 400
     return jsonify({"ok": True, "result": res if isinstance(res, dict) else str(res)})
+
+
+# ------------------------------------------------------------------------------------------------------------- AI trading desk
+def _local_only():
+    """Changing models, runs and bot reviewers is for the computer running T58; other devices can only look."""
+    return None if _is_loopback() else (jsonify({"ok": False, "error": "Do this on the computer running T58."}), 403)
+
+
+@desk_bp.route("/ai-desk")
+def ai_desk_page():
+    from app.ai.trading_desk import desk, exam
+    from app.bots import store
+    runs = desk.last_runs(1)
+    bots = [{"id": b["config"]["id"], "name": b["config"]["name"], "venue": b["config"].get("account", {}).get("venue", "demo"),
+             "reviewer": b["config"].get("ai_reviewer", "")} for b in store.list_bots()]
+    return render_template("ai_desk.html", s=desk.settings(), run=runs[0] if runs else None, passed=desk.passed(),
+                           markets=list(exam.MARKETS), timeframes=list(exam.TIMEFRAMES), trials=exam.read_trials()[::-1][:40],
+                           bots=bots, kill=(exam.home() / "KILL").exists(), sealed_from=exam.SEALED_FROM)
+
+
+@desk_bp.route("/api/ai-desk/status")
+def ai_desk_status():
+    from app.ai.trading_desk import desk
+    return jsonify({"ok": True, **desk.STATE})
+
+
+@desk_bp.route("/api/ai-desk/<action>", methods=["POST"])
+def ai_desk_action(action):
+    denied = _local_only()
+    if denied:
+        return denied
+    from app.ai.trading_desk import desk, exam, models, reviewer
+    body = request.get_json(silent=True) or {}
+    try:
+        if action == "settings":
+            return jsonify({"ok": True, "settings": desk.save_settings(body)})
+        if action == "run":
+            return jsonify({"ok": desk.start_run(), "error": "The desk is already running."})
+        if action == "test-model":
+            return jsonify(models.test(str(body.get("choice", "auto")), str(body.get("base_url", ""))))
+        if action == "kill":
+            f = exam.home() / "KILL"
+            if body.get("on"):
+                f.write_text("kill switch\n", encoding="utf-8")
+            else:
+                f.unlink(missing_ok=True)
+            return jsonify({"ok": True, "on": f.exists()})
+        if action == "replay":
+            record = next((r for r in desk.passed() + [x for run in desk.last_runs(20) for x in run["results"]]
+                           if r["hash"] == body.get("hash")), None)
+            if record is None:
+                return jsonify({"ok": False, "error": "That rule is not on record."}), 404
+            return jsonify({"ok": True, **reviewer.replay(record, desk.settings(), limit=max(5, min(100, int(body.get("limit", 40)))))})
+        if action == "bot-reviewer":
+            from app.bots import store
+            choice = str(body.get("choice", "")).strip()[:120]
+            rec = store.update_bot(str(body.get("bot_id", "")), lambda r: r["config"].__setitem__("ai_reviewer", choice))
+            return jsonify({"ok": rec is not None, "error": "" if rec else "Bot not found."})
+    except (ValueError, TypeError, OSError, RuntimeError) as exc:
+        return jsonify({"ok": False, "error": str(exc)}), 400
+    return jsonify({"ok": False, "error": "Unknown action."}), 404
+
+
+desk_bp.record_once(lambda _state: __import__("app.ai.trading_desk.desk", fromlist=["start_scheduler"]).start_scheduler())
