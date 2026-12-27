@@ -449,6 +449,9 @@ def _sim_loop(bot_id: str, start: pd.Timestamp, end: pd.Timestamp, pause: float,
         rules, mx, mm = rules_for_account(cfg.account, objective=cfg.objective)
         eng = BotEngine(cfg, rt, trades, events, venue, sources, rules=rules, max_minis=mx, max_micros=mm)
         eng.entry_filter = entry_filters.EntryFilters(live=False, tables=tables)
+        if cfg.ai_reviewer:                 # a replay reaches here only on the demo account or the sandbox
+            from app.ai.trading_desk.reviewer import attach_to_engine
+            attach_to_engine(eng, cfg.ai_reviewer, bars.get)
         eng.lazy_state = True               # the state is written at each save below, not on every one of the ~350,000 bars
         chunk, i, last_save = 1380, 0, time.monotonic()
         for ts, dbars in _merged_bars(bars):
@@ -940,6 +943,9 @@ def _feed_loop(bot_id: str, adapter, poll_seconds: float, stop: threading.Event)
                 if not row["ok"]:
                     events.append({"t": now_iso(), "kind": "warn", "text": f"Entry filter data: {row['feed']} is {'missing' if row['last'] is None else 'old (last ' + row['last'] + ')'}. "
                                                                       f"No new entries on {', '.join(row['legs'])} until it is current."})
+        if cfg.ai_reviewer and cfg.account.venue in ("demo", "paper", "signal"):      # never a broker or order webhook
+            from app.ai.trading_desk.reviewer import attach_to_engine
+            attach_to_engine(eng, cfg.ai_reviewer, lambda s: _tail_days(windows.get(s), 5))
         eng.ledger = signal_ledger.recorder(cfg.id)
         scored_at, faded = 0.0, set()
         eng.extra_slip = learning.extra_slip if signal else (lambda _s: 0.0)

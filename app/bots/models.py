@@ -78,6 +78,7 @@ class BotConfig:
     size_in_micros: bool = True                    # size in whole micros like the research (False: whole minis first, the older, coarser sizing)
     halt_on_data_outage: bool = False              # False: after the flatten the bot keeps polling and re-arms when data returns; True: it halts (old behaviour)
     created_at: str = field(default_factory=now_iso)
+    ai_reviewer: str = ""                          # "" = off, else a model choice ("ollama:llama3.1"): may veto entries on demo/paper/signal bots, never on a broker
     preset_rev: int = 0                            # shipped presets only: which revision of the preset this copy was seeded from (store._seed)
 
     def governor_cfg(self) -> GovernorConfig:
