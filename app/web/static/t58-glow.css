@@ -1,0 +1,28 @@
+/* T58 glow layer (Dec 2026). Loaded last. Cheap on purpose: only borders, box-shadows, opacity and transform change,
+   no backdrop blur and no always-on animation, so pages stay fast on phones. Follows the chosen accent (--teal-rgb). */
+:root{--glow:rgba(var(--teal-rgb,53,224,176),.55);--glow-soft:rgba(var(--teal-rgb,53,224,176),.24);--glow-line:rgba(var(--teal-rgb,53,224,176),.5)}
+.card,.t58-card,.panel,.tb-card,.ch-card{position:relative;border-radius:16px;border:1px solid var(--glow-soft);
+  background-image:linear-gradient(160deg,rgba(var(--teal-rgb,53,224,176),.11),rgba(var(--teal-rgb,53,224,176),0) 46%);
+  box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 10px 30px rgba(0,0,0,.28),0 0 28px -8px var(--glow);
+  transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.card::before,.t58-card::before,.tb-card::before,.ch-card::before{content:"";position:absolute;left:18px;right:18px;top:-1px;height:1px;
+  background:linear-gradient(90deg,transparent,var(--glow),transparent);opacity:.7;pointer-events:none}
+@media (hover:hover){
+  .card:hover,.t58-card:hover,.tb-card:hover,.ch-card:hover{border-color:var(--glow-line);box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 14px 36px rgba(0,0,0,.34),0 0 34px -8px var(--glow)}
+  a.card:hover,a.t58-card:hover,a.tb-card:hover,a.ch-card:hover{transform:translateY(-3px)}
+}
+.card.win{border-color:var(--glow-line);box-shadow:0 0 36px -10px var(--glow),0 10px 30px rgba(0,0,0,.28)}
+button.primary,.t58-btn.primary,.btn.primary{box-shadow:0 0 18px -6px var(--glow),0 1px 0 rgba(255,255,255,.18) inset}
+button.primary:hover,.t58-btn.primary:hover,.btn.primary:hover{box-shadow:0 0 28px -4px var(--glow),0 1px 0 rgba(255,255,255,.22) inset}
+.t58-nav-item.active{box-shadow:0 0 20px -6px var(--glow) inset,0 0 16px -10px var(--glow)}
+.ds-page-head{border-bottom:0;background:linear-gradient(90deg,var(--glow),var(--glow-soft) 35%,transparent) bottom left/100% 1px no-repeat}
+[data-theme="light"] .card,[data-theme="light"] .t58-card{box-shadow:0 6px 20px rgba(15,30,40,.08),0 0 18px -12px var(--glow)}
+.t58-quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 20px}
+.t58-quick a{display:flex;align-items:center;gap:10px;padding:14px 16px;color:var(--text);text-decoration:none;font-weight:600}
+.t58-quick a svg{width:20px;height:20px;color:var(--teal);filter:drop-shadow(0 0 6px var(--glow))}
+.t58-quick small{display:block;font-weight:400;font-size:12px;color:var(--text-muted)}
+.db-card,.db-kpi{border-color:var(--glow-soft);box-shadow:0 10px 30px rgba(0,0,0,.28),0 0 26px -10px var(--glow)}
+@keyframes t58-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){.t58-quick>a,.aid-flow>.card{animation:t58-rise .35s ease both}
+  .t58-quick>a:nth-child(2),.aid-flow>.card:nth-child(2){animation-delay:.04s}.t58-quick>a:nth-child(3),.aid-flow>.card:nth-child(3){animation-delay:.08s}
+  .t58-quick>a:nth-child(4),.aid-flow>.card:nth-child(4){animation-delay:.12s}.t58-quick>a:nth-child(n+5),.aid-flow>.card:nth-child(n+5){animation-delay:.16s}}
