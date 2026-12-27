@@ -18,7 +18,7 @@
   const link = (path) => (location.protocol === 'file:' ? PAGES : '') + path;
 
   function resourcesView() {
-    return '<h1>Resources</h1><div class="card"><h2>Knowledge base</h2><input id="kb-q" type="search" placeholder="Search 2,900 entries: sweep, MES tick, CPI…"><div id="kb-out"></div></div>' + RESOURCES.map(([group, items]) => `<div class="card"><h2>${group}</h2>${items.map(([name, path, note]) =>
+    return '<h1>Resources</h1><div class="card"><h2>Knowledge base</h2><input id="kb-q" type="search" placeholder="Search 2,900 entries: sweep, MES tick, CPI…"><div id="kb-out"></div></div><div class="card"><h2>Practice</h2><div class="res"><i>APP</i><div><b>Learn to Trade</b><small>Practise trading with no money on the line</small></div><span class="row"><a class="btn sm" href="https://okmantz.github.io/LEARN-TO-TRADE/" target="_blank" rel="noopener">Open</a></span></div></div>' + RESOURCES.map(([group, items]) => `<div class="card"><h2>${group}</h2>${items.map(([name, path, note]) =>
       `<div class="res"><i>${path.endsWith('.pdf') ? 'PDF' : 'PINE'}</i><div><b>${name}</b><small>${note}</small></div>
       <span class="row">${path.endsWith('.pdf') ? `<a class="btn sm" href="${link(path)}" target="_blank" rel="noopener">Open</a>` :
         `<button class="sm" data-act="copy-file" data-v="${path}">Copy</button>`}</span></div>`).join('')}</div>`).join('');

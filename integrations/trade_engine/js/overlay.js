@@ -142,7 +142,7 @@
       line(x1, y(p.entry), right, y(p.entry), C.entry, !live, 1.8);
       line(x1, y(p.stop), right, y(p.stop), C.stop, !live, 1.5);
       line(x1, y(p.target), right, y(p.target), C.tp, !live, 1.5);
-      line(x1, y(p.partial), right, y(p.partial), C.tp, true, 0.9);
+      if (p.partial != null) line(x1, y(p.partial), right, y(p.partial), C.tp, true, 0.9);
       /* entry marker: arrow pointing at the exact price */
       out.push({ k: 'arrow', x: x(from), y: y(p.entry), dir: p.dir, size: 11 * unit, color: live ? (p.dir === 1 ? C.tp : C.stop) : C.gold });
       tag(p.entry, live ? E.verdict + ' ENTRY' : 'WATCH ' + (p.dir === 1 ? 'LONG' : 'SHORT'), live ? (p.dir === 1 ? C.tp : C.stop) : C.entry, 11.5, 5);

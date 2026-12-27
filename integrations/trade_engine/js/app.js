@@ -31,9 +31,9 @@
     if (!scan) return;
     if (scan.kind === 'image') {
       const tf = scan.tf || d.profile.tf;
-      const r = T.vision.read(scan.data, d.crop, d.colors);
-      scan.read = r; scan.error = null; scan.mismatch = null;
       scan.axis = T.axis.read(scan.data, d.crop);
+      const r = T.vision.read(scan.data, d.crop, d.colors, scan.axis && T.vision.plotBox(scan.data, scan.axis.labels));
+      scan.read = r; scan.error = null; scan.mismatch = null;
       if (r.bars.length < 30 || r.quality < 0.6) { scan.error = `Chart unclear: ${r.bars.length} candles read. Use a candlestick chart with 60+ candles, adjust the chart area, or pick the candle colors.`; scan.result = null; return; }
       /* a chart of another market must not set off (or be remembered as) the selected instrument */
       const sc = scaleOf(), recent = Math.abs(Date.now() - scan.end) < 15 * 60e3;
@@ -204,9 +204,11 @@
     if (isDTR()) return dtrCard();
     const p = d.profile, today = T.ny(Date.now()).day, saved = d.bias[p.instrument];
     const age = saved ? Math.round((Date.now() - saved.at) / 60e3) : null;
+    const trend = d.orbTrend[p.instrument], td = T.tradeDay(Date.now());
+    const daily = S.strategy().playbook ? `<p class="mute" style="margin-top:10px">Yesterday's close vs its 20-day average (daily chart)</p>${chips('orbtrend', [[1, 'Above: longs'], [-1, 'Below: shorts'], [0, 'Equal']], trend && trend.day === td ? trend.dir : 'unset')}` : '';
     return `<div class="card"><h2>Before you scan</h2>
       <p class="mute">Instrument</p>${chips('inst', Object.keys(S.INSTRUMENTS).map(k => [k, k]), p.instrument)}
-      <p class="mute" style="margin-top:10px">Timeframe on your chart</p>${chips('tf', TF, p.tf)}
+      <p class="mute" style="margin-top:10px">Timeframe on your chart</p>${chips('tf', TF, p.tf)}${daily}
       <div class="row between" style="margin-top:12px"><span class="mute">M15 bias: ${saved && age < 120 ? `<b class="${saved.dir === 1 ? 'LONG' : 'SHORT'}">${saved.dir === 1 ? 'Bullish' : 'Bearish'}</b> · ${age}m ago` : 'not scanned'}</span>
       <button class="sm ${d.newsOk === today ? 'primary' : ''}" data-act="news">${d.newsOk === today ? '✓ News is clear' : 'News is clear?'}</button></div></div>`;
   }
@@ -234,7 +236,7 @@
       ${row('entry', 'ENTRY', p.entry, '', p.market ? 'price is here' : 'limit order')}
       ${row('sl', 'STOP LOSS', p.stop, 'SHORT', pts(p.entry, p.stop) + ' pts')}
       ${row('tp', 'TAKE PROFIT', p.target, 'LONG', pts(p.target, p.entry) + ' pts · 1:' + p.rr.toFixed(1))}
-      <div class="plan"><div><span>SIZE</span><b>${size ? size.qty + ' ' + esc(d.profile.instrument) : '—'}</b></div><div><span>RISK</span><b>$${size ? Math.round(size.qty * size.per) : 0}</b></div><div><span>${p.beAt == null ? 'CLOSE 50% AT' : 'STOP TO ENTRY AT'}</span><b>${P(p.partial)}</b></div></div>
+      <div class="plan"><div><span>SIZE</span><b>${size ? size.qty + ' ' + esc(d.profile.instrument) : '—'}</b></div><div><span>RISK</span><b>$${size ? Math.round(size.qty * size.per) : 0}</b></div>${p.partial == null ? '<div><span>EXIT</span><b>Target or 16:00</b></div>' : `<div><span>${p.beAt == null ? 'CLOSE 50% AT' : 'STOP TO ENTRY AT'}</span><b>${P(p.partial)}</b></div>`}</div>
       ${size && size.qty === 0 ? `<p class="SHORT" style="margin-top:8px">One contract risks $${Math.round(size.per)}, above your $${Math.round(size.budget)} limit. Skip it or use a micro.</p>` : ''}
       ${p.others && p.others.length ? `<p class="mute" style="margin-top:8px">Further liquidity targets: ${p.others.map(v => P(v)).join(' · ')}</p>` : ''}
       ${p.breakeven == null ? '' : `<p class="mute" style="margin-top:8px">Move stop to breakeven past ${P(p.breakeven)}.</p>`}
@@ -355,7 +357,7 @@
     return `<h1>Strategies</h1>${S.strategies().map(s => { const on = s.id === d.strategyId; return `<div class="card ${on ? 'active' : ''}"><b>${esc(s.name)}</b><p class="mute">${esc(s.desc || 'Custom strategy')}</p>
       <div class="row" style="margin-top:10px"><button class="sm ${on ? 'primary' : ''}" data-act="use" data-v="${esc(s.id)}">${on ? '✓ Active' : 'Use'}</button>
       ${on ? '' : `<button class="sm ${d.watchStrategies.includes(s.id) ? 'watching' : ''}" data-act="watch-st" data-v="${esc(s.id)}">${d.watchStrategies.includes(s.id) ? '🔔 Alerting' : '🔔 Alert me too'}</button>`}
-      ${s.type ? '' : `<button class="sm" data-act="edit" data-v="${esc(s.id)}">${s.builtin ? 'Duplicate' : 'Edit'}</button>`}${s.builtin ? '' : `<button class="sm danger" data-act="del" data-v="${esc(s.id)}">Delete</button>`}</div>${s.type === 'orb' && on ? orbSettings : ''}${s.type === 'dtr' && on ? '<p class="mute" style="margin-top:10px">Set macro and news, then scan one M3 chart on the Scan tab. Full rules are under Resources.</p>' : ''}</div>`; }).join('')}
+      ${s.type ? '' : `<button class="sm" data-act="edit" data-v="${esc(s.id)}">${s.builtin ? 'Duplicate' : 'Edit'}</button>`}${s.builtin ? '' : `<button class="sm danger" data-act="del" data-v="${esc(s.id)}">Delete</button>`}</div>${s.type === 'orb' && !s.playbook && on ? orbSettings : ''}${s.playbook && on ? '<p class="mute" style="margin-top:10px">Set the daily trend on the Scan tab, then scan a 1, 3 or 5-minute NQ/MNQ chart between 09:45 and 11:00 ET.</p>' : ''}${s.type === 'dtr' && on ? '<p class="mute" style="margin-top:10px">Set macro and news, then scan one M3 chart on the Scan tab. Full rules are under Resources.</p>' : ''}</div>`; }).join('')}
       <button class="wide" style="margin-bottom:16px" data-act="new">+ Build a strategy</button>
       <div class="card"><h2>Chart layers</h2><p class="mute" style="margin-bottom:6px">Shown when the chart is set to “All layers”.</p>${Object.entries(names).map(([k, l]) => `<label class="switch">${l}<input type="checkbox" data-on="${k}" ${d.on[k] ? 'checked' : ''}></label>`).join('')}
       <label class="switch">Order blocks: bias-aligned only<input type="checkbox" data-set="obAligned" ${d.obAligned ? 'checked' : ''}></label>
@@ -560,6 +562,7 @@
     'export-csv': () => { const cols = ['at', 'verdict', 'inst', 'tf', 'strategy', 'entry', 'stop', 'target', 'rr', 'result'];
       const q = (v) => { let s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
       download('t58-journal.csv', URL.createObjectURL(new Blob([[cols.join(',')].concat(d.journal.map(x => cols.map(k => q(k === 'at' ? new Date(x.at).toISOString() : x[k])).join(','))).join('\n')], { type: 'text/csv' }))); },
+    orbtrend: (v) => { d.orbTrend[d.profile.instrument] = { day: T.tradeDay(Date.now()), dir: +v }; commit(); process(); render(); },
     'orb-reset': () => { d.orb = { ...T.ORB_DEFAULTS }; commit(); process(); render(); },
     use: (v) => { d.strategyId = v; commit(); process(); render(); },
     new: () => { editing = { id: 'c' + Date.now(), isNew: true, name: 'My strategy', rules: { trigger: 'req', zone: 'req', rr: 'req' }, minRR: 2, from: '02:00', to: '10:00' }; render(); },

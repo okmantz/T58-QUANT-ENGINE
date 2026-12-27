@@ -16,7 +16,7 @@
     priceAlerts: [], trade: null, lastSetup: '', autoTrade: true,
     watches: [], alertLog: [], seenSetups: {}, watchStrategies: [], headsUp: true, lastPrice: {}, lastScan: null,
     email: { on: false, url: '', token: '' }, sound: true,
-    obAligned: true, tfRead: {}, hist: {}, lastSig: {}, push: { on: false, topic: '' }, follow: true, dtr: { entry: 'confirmed', macro: {}, news: {}, h4: {}, m30: {} }
+    obAligned: true, tfRead: {}, hist: {}, lastSig: {}, push: { on: false, topic: '' }, follow: true, dtr: { entry: 'confirmed', macro: {}, news: {}, h4: {}, m30: {} }, orbTrend: {}
   });
   let data;
   function load() { const d = defaults(); try { const s = JSON.parse(localStorage.getItem(KEY) || '{}');
@@ -32,7 +32,7 @@
   function replace(obj) { localStorage.setItem(KEY, JSON.stringify(obj)); return load(); }
   const strategies = () => [...T.PRESETS, ...data.custom];
   /* the ORB window and reward follow the ORB settings for the chosen market */
-  const tune = (s) => { if (s.type !== 'orb') return s; const o = T.orbSettings(data.orb, data.profile.instrument);
+  const tune = (s) => { if (s.type !== 'orb' || s.playbook) return s; const o = T.orbSettings(data.orb, data.profile.instrument);
     return { ...s, from: o.open, minRR: +o.targetR }; };
   const strategy = () => tune(strategies().find(s => s.id === data.strategyId) || T.PRESETS.find(s => s.id === 'm15pro'));
   /* the strategy on screen plus every other one you asked to be alerted on */
@@ -111,7 +111,7 @@
       bias = { dir: saved.dir, source: `M15 scan ${Math.max(0, Math.round((now - saved.at) / 60e3))} min ago` };
     if (tf === '15' && A.main.bias && opts.remember !== false) { d.bias[inst] = { dir: A.main.bias, at: now }; save(); }
     const st = strategy(), remember = opts.remember !== false;
-    const ctx = { tf: opts.demo && st.type === 'dtr' ? '3' : tf, bias, now, orb: d.orb, dtr, inst, remember: remember && !opts.demo,
+    const ctx = { tf: opts.demo && st.type === 'dtr' ? '3' : tf, bias, now, orb: d.orb, orbTrend: opts.demo ? 1 : d.orbTrend && d.orbTrend[inst] && d.orbTrend[inst].day === T.tradeDay(now) ? d.orbTrend[inst].dir : null, dtr, inst, remember: remember && !opts.demo,
       budget: d.profile.account * d.profile.riskPct / 100, pointValue: INSTRUMENTS[inst], cost: cost(inst),
       toPrice: sc ? (v) => sc.b + sc.m * v : null, toBar: sc ? (p) => (p - sc.b) / sc.m : null, timed: bars[0] && bars[0].t != null, news: opts.demo ? 'clear' : newsState(now, d.newsOk) };
     const E = T.evaluate(A, st, ctx);

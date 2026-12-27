@@ -152,7 +152,7 @@
         const r = digit(grid(ink, w, b.x0, b.y0, b.x1, b.y1), b.w / b.h); s += r.d; err = Math.max(err, r.err); n++;
       }
       const v = err < 0.085 && n >= 2 ? parse(s) : null;
-      if (v) labels.push({ v: H - (y0 + (l.y0 + l.y1) / 2 / K), p: v.v, h: l.h / K, decimals: v.decimals, s });
+      if (v) labels.push({ x: l.x0 / K, v: H - (y0 + (l.y0 + l.y1) / 2 / K), p: v.v, h: l.h / K, decimals: v.decimals, s });
     }
     return labels;
   }
@@ -196,6 +196,7 @@
     }
     if (!best) return null;
     const { labels, rough } = best;
+    for (const l of labels) l.x += x0;   /* strip -> image coordinates */
     const f = fit(snap(img, labels));
     return f ? { ...f, labels } : { ...rough, labels };
   }

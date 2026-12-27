@@ -25,6 +25,10 @@
     orbFresh: { name: 'Entry still available', hint: 'Not chased, stopped out or already at target', orb: true },
     orbRisk: { name: 'Stop fits your risk', hint: 'One contract must fit your account risk', orb: true },
     orbCandle: { name: 'Range candle agrees', hint: 'The opening range closed in the breakout direction', orb: true },
+    orbTrend: { name: 'Daily 20-day trend allows this side', hint: 'Yesterday\'s close above the 20-day average: longs only. Below: shorts only', orb: true },
+    orbColor: { name: 'Range candle matches the side', hint: 'Green for longs, red for shorts', orb: true },
+    orbClose: { name: 'First 5-minute close outside, by 11:00', hint: 'Wicks do not count', orb: true },
+    orbChase: { name: 'Not chased', hint: 'Closed no more than half a range past the edge', orb: true },
     orbDay: { name: 'Favourable weekday', hint: 'Wednesday showed the most double breaks', orb: true },
     orbVol: { name: 'Above-average opening volume', hint: 'Needs volume (CSV import)', orb: true },
     dtrMacro: { name: 'Macro direction set', hint: 'Macro chooses the side', dtr: true },
@@ -57,7 +61,10 @@
       minRR: 2, from: '00:00', to: '23:59' },
     { id: 'orb', type: 'orb', name: 'Classic ORB', builtin: true, desc: 'Opening range breakout: trade the first break of the New York open range.',
       rules: { orbRange: 'req', orbBreak: 'req', orbFresh: 'req', orbRisk: 'req', window: 'req', news: 'req', orbCandle: 'bonus', orbDay: 'bonus', orbVol: 'bonus', emacross: 'bonus', trend200: 'bonus', rsi: 'bonus' },
-      minRR: 2, from: '09:30', to: '11:30' }
+      minRR: 2, from: '09:30', to: '11:30' },
+    { id: 'orbpb', type: 'orb', playbook: true, name: 'Classic ORB Playbook (NQ)', builtin: true, desc: 'Your playbook exactly: 15-minute range, daily 20-day trend filter, matching range candle, first 5-minute close outside by 11:00, 0.5R target. Tested on NQ/MNQ only.',
+      rules: { orbRange: 'req', orbTrend: 'req', orbColor: 'req', orbClose: 'req', orbChase: 'req', orbFresh: 'req', orbRisk: 'req', news: 'bonus' },
+      minRR: 0.5, from: '09:30', to: '11:00' }
   ];
   /* Every strategy draws its own indicator on the chart: the parts of the market it reads.
      m15pro is the SMC Structure Suite (tradingview/t58_smc_suite.pine): swing structure with HH/HL/LH/LL,
@@ -208,9 +215,90 @@
     };
   }
 
+  const TICK = { ES: 0.25, NQ: 0.25, GC: 0.1, RTY: 0.1, YM: 1, CL: 0.01 };
+
+  /* The Classic ORB playbook, rule for rule. Only closed candles count, the first close outside decides the
+     day, and there is one entry: the close of that candle. The daily 20-day trend cannot be seen on an
+     intraday screenshot, so you record it before the open (ctx.orbTrend: 1, -1, 0 = equal, null = not set). */
+  function evaluateORBPlaybook(A, S, ctx) {
+    const b = A.bars, n = b.length, last = b[n - 1], tf = +ctx.tf;
+    const rg = ctx.timed ? T.openingRange(b, 9 * 60 + 30, 15) : null, set_ = !!rg && rg.state === 'done';
+    const have = !!rg && rg.high != null, tick = ctx.toBar ? Math.abs(ctx.toBar(TICK[family(ctx.inst)] || 0.25) - ctx.toBar(0)) : 0;
+    const R = {}, set = (k, status, note) => (R[k] = { status, note });
+    set('orbRange', set_ ? 'pass' : rg && (rg.state === 'hidden' || rg.state === 'tf') ? 'fail' : 'wait',
+      !rg ? 'Needs candle times' : tf > 5 ? 'Use a 1, 3 or 5-minute chart' : rg.state === 'before' ? 'Range starts 09:30 ET' :
+      rg.state === 'hidden' ? 'Zoom out until the 09:30 candle is visible' : rg.state === 'forming' ? 'Forming until 09:45 ET' : '09:30–09:45 ET range');
+
+    /* 5-minute candles that have closed after 09:45; the newest chart candle is still forming */
+    let five = [];
+    if (set_ && tf <= 5) {
+      const closed = b.slice(0, -1);
+      const all = tf === 5 ? closed.map((x, i) => ({ ...x, i0: i, i1: i })) : T.dtr.higher(closed, 5);
+      const day = T.ny(last.t).day;
+      five = all.filter(x => { const t = T.ny(x.t); return t.day === day && t.min >= 585 && t.min + 5 <= 660; });
+    }
+    const colour = set_ ? Math.sign(b[rg.end].c - b[rg.start].o) : 0;
+    let brk = null;
+    for (const x of five) {
+      const dir = x.c >= rg.high + tick * 0.5 && x.c > rg.high ? 1 : x.c <= rg.low - tick * 0.5 && x.c < rg.low ? -1 : 0;
+      if (dir) { brk = { ...x, dir }; break; }
+    }
+    const trend = ctx.orbTrend == null ? null : ctx.orbTrend;
+    const side = trend || colour, dir = brk ? brk.dir : side;
+    const word = (d) => d === 1 ? 'long' : 'short';
+    set('orbTrend', trend == null ? 'wait' : trend === 0 ? 'fail' : !dir || dir === trend ? 'pass' : 'fail',
+      trend == null ? 'Set today\'s daily trend under “Before you scan”' : trend === 0 ? 'Close equals the 20-day average: no trade today' : `Today is ${word(trend)}-only`);
+    set('orbColor', !set_ ? 'wait' : !colour ? 'fail' : !dir || colour === dir ? 'pass' : 'fail',
+      !set_ ? '—' : !colour ? 'Range candle is flat: no trade' : `Range candle is ${colour === 1 ? 'green' : 'red'}`);
+    const now = T.ny(ctx.now).min, late = now >= 661;
+    const wrong = !!brk && ((trend && brk.dir !== trend) || (colour && brk.dir !== colour));
+    set('orbClose', brk ? (wrong ? 'fail' : 'pass') : late ? 'fail' : 'wait',
+      brk ? `${wrong ? 'First close outside was on the wrong side: done for today' : 'Closed ' + (brk.dir === 1 ? 'above' : 'below') + ' the range'}` : late ? 'No close outside by 11:00: done for today' : 'Waiting for a 5-minute close outside');
+
+    const width = set_ ? rg.high - rg.low : 0;
+    const planFor = (d, close) => {
+      const stop = d === 1 ? rg.low - tick : rg.high + tick, risk = (close - stop) * d;
+      return risk > 0 ? { dir: d, entry: close, stop, target: close + d * 0.5 * risk, risk, rr: 0.5, partial: null, breakeven: null, beAt: null, market: true } : null;
+    };
+    let plan = null, chased = false, fresh = false, freshNote = 'Enter only as the breakout candle closes';
+    if (brk && !wrong) {
+      const past = (brk.c - (brk.dir === 1 ? rg.high : rg.low)) * brk.dir;
+      chased = past > width * 0.5;
+      plan = planFor(brk.dir, brk.c);
+      const later = five.filter(x => x.t > brk.t).length, run = plan ? (last.c - plan.entry) * brk.dir / plan.risk : 0;
+      /* "I missed the entry candle: no trade" */
+      fresh = !!plan && later === 0 && now < 666 && Math.abs(run) <= 0.15;
+      freshNote = fresh ? 'The breakout candle has just closed' : 'The entry candle has passed: do not enter late';
+    }
+    set('orbChase', brk ? (chased ? 'fail' : 'pass') : 'wait', !brk ? 'Checked at the breakout close' : chased ? 'Closed more than half a range past the edge: skip the day' : 'Within half a range of the edge');
+    set('orbFresh', brk && !wrong ? (fresh ? 'pass' : 'fail') : 'wait', freshNote);
+
+    const risk = plan ? plan.risk : set_ ? width + 2 * tick : 0;
+    const dollars = ctx.toPrice && ctx.pointValue && risk ? Math.abs(ctx.toPrice(risk) - ctx.toPrice(0)) * ctx.pointValue : null;
+    set('orbRisk', !set_ ? 'wait' : dollars == null || !ctx.budget ? 'na' : dollars > ctx.budget ? 'fail' : 'pass',
+      dollars == null ? 'Needs a readable price scale' : `One contract risks about $${Math.round(dollars)} of your $${Math.round(ctx.budget || 0)}`);
+    set('news', ctx.news === 'clear' ? 'pass' : ctx.news === 'blocked' ? 'fail' : 'wait',
+      ctx.news === 'clear' ? 'Confirmed clear' : ctx.news === 'blocked' ? 'News day (the playbook test did not filter news)' : 'Optional: the playbook test did not filter news');
+
+    const rules = Object.keys(S.rules).filter(k => R[k] && S.rules[k] !== 'off').map(k => ({ key: k, ...R[k], name: RULES[k].name, required: S.rules[k] === 'req' }));
+    const req = rules.filter(x => x.required), ok = (x) => x.status === 'pass' || (x.key === 'orbRisk' && x.status === 'na');
+    const passed = req.filter(ok).length, failing = req.filter(x => !ok(x));
+    const valid = n >= 30 && !!plan && !failing.length;
+    const bonus = rules.filter(x => !x.required && x.status === 'pass').length;
+    const nq = family(ctx.inst) === 'NQ';
+    return {
+      verdict: valid ? (plan.dir === 1 ? 'LONG' : 'SHORT') : 'WAIT', grade: valid ? (nq ? 'A' : 'C') : null,
+      dir: brk ? brk.dir : 0, rules, passed, total: req.length, bonus, plan: valid ? plan : null,
+      tag: brk ? 'ORB ' + (brk.dir === 1 ? 'up' : 'down') : null, phase: T.phase(A.main), candles: n,
+      orb: have ? { high: rg.high, low: rg.low, start: rg.start, end: rg.end, brk: brk && brk.i1, forming: rg.state === 'forming', minutes: 15, levels: null, confirm: 'close' } : null,
+      reason: (valid ? 'All playbook rules pass. Enter at market with stop and target together, then hands off until 16:00.' :
+        failing.length ? failing[0].name + ': ' + failing[0].note + '.' : 'Wait.') + (nq ? '' : ' Note: this playbook is for NQ/MNQ; ES and gold averaged almost nothing in testing.')
+    };
+  }
+
   /* ctx: {tf, bias:{dir,source}|null, now, news:'clear'|'blocked'|'unconfirmed', timed:boolean} */
   function evaluate(A, S, ctx) {
-    if (S.type === 'orb') return evaluateORB(A, S, ctx);
+    if (S.type === 'orb') return (S.playbook ? evaluateORBPlaybook : evaluateORB)(A, S, ctx);
     if (S.type === 'dtr') return T.dtr.evaluate(A, S, ctx);
     const b = A.bars, n = b.length, last = b[n - 1], a = A.atr[n - 1] || (last.h - last.l) || 1;
     const usesBias = !!S.rules.bias;
