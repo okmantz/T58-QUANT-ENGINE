@@ -25,10 +25,11 @@ function scan(dataUrl, o) {
       const c = document.createElement('canvas');
       c.width = img.width; c.height = img.height;
       const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
-      const data = g.getImageData(0, 0, c.width, c.height), r = T58.vision.read(data, d.crop, d.colors);
+      const data = g.getImageData(0, 0, c.width, c.height), axis = T58.axis.read(data, d.crop);
+      const r = T58.vision.read(data, d.crop, d.colors, axis && T58.vision.plotBox(data, axis.labels));
       if (r.bars.length < 30 || r.quality < 0.6) return fail('Chart unclear: ' + r.bars.length + ' candles read. Show a candlestick chart with 60+ candles, or tap Area and box the chart.');
       /* prefer the price axis on screen now; taps are the fallback (they go stale if the chart moves) */
-      let scale = T58.axis.read(data, d.crop), manual = false;
+      let scale = axis, manual = false;
       if (!scale && o.cal && o.cal.length === 2) {
         const v = o.cal.map(q => ({ v: img.height - q.y, p: q.p })), m = (v[1].p - v[0].p) / (v[1].v - v[0].v);
         if (m > 0 && Number.isFinite(m)) { scale = { m, b: v[0].p - v[0].v * m, decimals: 2 }; manual = true; }
