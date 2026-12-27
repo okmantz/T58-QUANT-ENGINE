@@ -111,6 +111,28 @@ class OpenAIClient:
             raise LLMUnavailable(f"OpenAI request failed: {exc}") from exc
 
 
+class CompatibleClient:
+    """Any server that speaks the OpenAI chat-completions shape: LM Studio, llama.cpp, vLLM, Jan, OpenRouter, Groq, Together...
+    ``base_url`` is the part before /chat/completions (usually ends in /v1). A key, when the service needs one, is read from the
+    T58_LLM_API_KEY environment variable only, so it is never written to a settings file."""
+
+    def __init__(self, base_url: str, model: str, timeout: int = 300):
+        self.base_url, self.model, self.timeout = base_url.rstrip("/"), model, timeout
+
+    def complete(self, prompt: str, *, system: str | None = None) -> str:
+        import os
+        import requests
+        msgs = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": prompt}]
+        key = os.environ.get("T58_LLM_API_KEY", "")
+        try:
+            r = requests.post(self.base_url + "/chat/completions", json={"model": self.model, "messages": msgs, "stream": False},
+                              headers={"Authorization": f"Bearer {key}"} if key else {}, timeout=self.timeout, allow_redirects=False)
+            r.raise_for_status()
+            return str(r.json()["choices"][0]["message"]["content"])
+        except Exception as exc:  # noqa: BLE001
+            raise LLMUnavailable(f"Model server request failed: {exc}") from exc
+
+
 def stored_keys():
     try:
         from app.accounts.api_keys import load_settings
