@@ -1,0 +1,1 @@
+{"name": "ContextDriveLongBracket_NQ_1m_v1", "symbol": "NQ", "n_grid": 20, "dev_base": {"n": 166, "total": 42.0, "mean": 0.2531, "rdd": 3.5}, "val_base": {"n": 178, "total": 40.2, "mean": 0.226, "rdd": 3.666}, "stop_in_signals": true}

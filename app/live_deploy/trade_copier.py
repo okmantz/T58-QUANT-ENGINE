@@ -66,7 +66,7 @@ _MAX_CLOSE_FAILURES_BEFORE_ALERT = 3
 _FANOUT_TIMEOUT_SECONDS = 90.0
 _MT5 = "MT4/MT5"
 # Platforms whose login can own several accounts and whose adapter needs an explicit pick.
-_MULTI_ACCOUNT_PLATFORMS = ("Tradovate", "TradeLocker", "DXtrade")
+_MULTI_ACCOUNT_PLATFORMS = ("Tradovate", "TradeLocker", "DXtrade", "ProjectX")
 
 LogFn = Callable[[str, str], None]
 
@@ -267,6 +267,12 @@ def validate_group(
             "These connectors send a plain market order. Those accounts are protected only by this app: the strategy's own exit, "
             "the max-drawdown halt, and the kill switch. If the app stops running, nothing closes the position. Set a stop in the platform "
             "yourself or keep size small.")
+
+    view_only = [a.nickname or a.login for _r, a, _s in members
+                 if getattr(adapter_class_for(normalize_platform(a.platform)) or object, "read_only", False)]
+    if view_only:
+        add("read_only", "block", "View-only connection: " + ", ".join(view_only),
+            "T58 cannot send orders through this platform, so it cannot lead or follow in a copier group.")
 
     # -- follower sizing resolvable ------------------------------------------------------------
     for _role, acct, spec in members[1:]:

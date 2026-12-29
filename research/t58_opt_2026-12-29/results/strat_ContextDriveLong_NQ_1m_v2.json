@@ -1,0 +1,1 @@
+{"name": "ContextDriveLong_NQ_1m_v2", "symbol": "NQ", "n_grid": 5, "dev_base": {"n": 177, "total": 38.7, "mean": 0.2185, "rdd": 2.372}, "val_base": {"n": 176, "total": 63.8, "mean": 0.3623, "rdd": 8.28}, "stop_in_signals": true}

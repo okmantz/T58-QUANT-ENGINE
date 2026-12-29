@@ -1,0 +1,1 @@
+{"name": "TimeOfDayMomentum_NQ_1m_v1", "symbol": "NQ", "n_grid": 5, "dev_base": {"n": 1002, "total": 84.2, "mean": 0.084, "rdd": 2.079}, "val_base": {"n": 556, "total": 58.8, "mean": 0.1057, "rdd": 1.972}, "stop_in_signals": true}

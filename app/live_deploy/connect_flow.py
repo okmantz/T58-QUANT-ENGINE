@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from app.live_deploy.broker_registry import SUPPORTED_PLATFORMS, build_adapter
+from app.live_deploy.broker_registry import READ_ONLY_PLATFORMS, SUPPORTED_PLATFORMS, build_adapter
 from app.live_deploy.live_settings import LiveAccount, normalize_platform
 from app.live_deploy import prop_firms
 
@@ -52,7 +52,8 @@ PLATFORM_FIELDS: dict[str, list[dict[str, Any]]] = {
         {"key": "sec", "label": "Sec (API secret)", "kind": "secret", "required": True, "store": "extra"},
         {"key": "is_live", "label": "Environment", "kind": "select", "options": ["false", "true"],
          "option_labels": {"false": "Demo / practice", "true": "Live / funded"}, "default": "false", "required": True, "store": "extra",
-         "help": "Prop-firm evaluation accounts usually run on the DEMO environment; funded (PA/Live) accounts are LIVE."},
+         "help": "Tradovate does not issue API keys for prop-firm evaluation or prop accounts -- only for your own funded Tradovate account "
+                 "(with its paid API add-on). For a prop account at a Tradovate firm, this login will be refused."},
         {"key": "account_id", "label": "Account ID or name (only if this login owns several accounts)", "kind": "text", "required": False, "store": "extra",
          "help": "Leave blank for a single-account login. If you hold several accounts under one login (for example several prop evaluations), "
                  "save each as its own entry here and put that account's ID or name in this box, otherwise every entry trades the login's FIRST account."},
@@ -77,6 +78,14 @@ PLATFORM_FIELDS: dict[str, list[dict[str, Any]]] = {
          "help": "Leave blank for a single-account login. If you hold several accounts under one login (for example several prop evaluations), "
                  "save each as its own entry here and put that account's ID or name in this box, otherwise every entry trades the login's FIRST account."},
     ],
+    "ProjectX": [
+        {"key": "login", "label": "TopstepX user name", "kind": "text", "required": True, "store": "core"},
+        {"key": "api_key", "label": "API key", "kind": "secret", "required": True, "store": "extra",
+         "help": "Create it in TopstepX under Settings -> API (Topstep sells API access as a monthly subscription). This connection is "
+                 "READ ONLY: balances, positions, orders and prices. T58 sends no orders through it."},
+        {"key": "account_id", "label": "Account ID or name (only if this login owns several accounts)", "kind": "text", "required": False, "store": "extra",
+         "help": "Leave blank to use the first account, or use 'Import all accounts on this login' after saving."},
+    ],
 }
 
 # Platforms firms use that this app cannot connect to (yet) -- surfaced
@@ -86,10 +95,9 @@ UNSUPPORTED_PLATFORM_NOTES: dict[str, str] = {
                "If your firm offers Tradovate for the same account, use that instead.",
     "NinjaTrader": "NinjaTrader uses a proprietary desktop plugin model, so it cannot be connected here. "
                    "If your firm offers Tradovate/TradeLocker/MT5 for the same account, use that instead.",
-    "TopStepX / ProjectX": "ProjectX/TopstepX is not connectable yet. If your account can also be routed through "
-                           "Tradovate, use that.",
     "TradingView": "TradingView is a charting front-end, not an order API this app can drive.",
-    "AlphaTrader": "Alpha Futures' own platform has no order API, and Alpha bans automation. Use the Signal desk.",
+    "AlphaTrader": "Alpha Futures publishes no API for its own platform and bans bots and automated trading, so it cannot be connected. "
+                   "Use the Signal desk and place the trades yourself.",
     "WealthCharts": "No connector. For Alpha Futures use the Signal desk and place trades yourself.",
     "Quantower": "No connector. For Alpha Futures use the Signal desk and place trades yourself.",
     "DeepChart": "No connector. For Alpha Futures use the Signal desk and place trades yourself.",
@@ -206,6 +214,8 @@ def account_is_live(account: LiveAccount) -> Optional[bool]:
     plat = normalize_platform(account.platform)
     if plat == "cTrader":
         return str(extra.get("host", "demo")).lower() == "live"
+    if plat == "ProjectX":
+        return None
     if plat in ("Tradovate", "TradeLocker"):
         return str(extra.get("is_live", "false")).lower() in ("true", "1", "yes")
     return None
@@ -230,6 +240,11 @@ def _explain_connection_failure(platform: str, message: str) -> list[str]:
         steps += ["Check the username/login and password for typos (paste them rather than typing).",
                   "Confirm you are using the right environment (demo vs live) -- evaluation accounts and funded accounts use different logins.",
                   "If the platform uses API keys (Tradovate app id/secret/cid/sec, cTrader client id/secret), regenerate them and re-enter."]
+    if plat == "ProjectX" and "rejected" in m:
+        steps += ["The API key is not your password: create one in TopstepX under Settings -> API and paste it.",
+                  "API access is a separate paid subscription at Topstep; without an active one the key is refused."]
+    if plat == "Tradovate" and "rejected" in m:
+        steps += ["If this is a prop-firm account, Tradovate does not allow API access for it, so it cannot be connected here."]
     if any(k in m for k in ("timeout", "timed out", "unreachable", "getaddrinfo", "connection refused", "name or service", "network", "ssl")):
         steps += ["The server could not be reached -- check this computer's internet connection and any VPN/firewall.",
                   "For DXtrade, make sure the base URL is the exact host from your firm's dashboard."]
@@ -296,6 +311,10 @@ def preflight_checklist(
     elif not account.is_usable:
         items.append({"key": "platform", "level": "block", "title": "Account details incomplete",
                       "detail": "Open the account and fill in the missing credentials."})
+    elif plat in READ_ONLY_PLATFORMS:
+        items.append({"key": "platform", "level": "block", "title": f"{plat} is connected for viewing only",
+                      "detail": "Balances, positions and prices sync from this account, but T58 cannot send orders through it. "
+                                "Use the Signal desk and place the trades yourself."})
     else:
         items.append({"key": "platform", "level": "ok", "title": f"{plat} connector available", "detail": ""})
 
@@ -397,3 +416,58 @@ def preflight_checklist(
 
     can_deploy = not any(i["level"] == "block" for i in items)
     return {"items": items, "can_deploy": can_deploy, "needs_ack": needs_ack}
+
+
+# ---------------------------------------------------------------------------
+# One login, many accounts: list them and save each as its own entry
+# ---------------------------------------------------------------------------
+
+def discover_accounts(account: LiveAccount) -> dict:
+    """Sign in once and list every account on the login: {ok, message, accounts: [{id, name, balance}]}. Never raises."""
+    try:
+        probe = LiveAccount(**{**account.__dict__, "extra_credentials": {k: v for k, v in (account.extra_credentials or {}).items()
+                                                                          if k != "account_id"}})
+        adapter = build_adapter(probe)
+        lister = getattr(adapter, "list_accounts", None)
+        if lister is None:
+            return {"ok": False, "message": f"{normalize_platform(account.platform)} has one account per login.", "accounts": []}
+        res = adapter.connect()
+        if not res.ok:
+            return {"ok": False, "message": res.message, "accounts": [], "fix": _explain_connection_failure(account.platform, res.message)}
+        try:
+            rows = lister()
+        finally:
+            adapter.disconnect()
+        return {"ok": True, "message": f"{len(rows)} account(s) on this login.", "accounts": rows}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "message": f"{type(exc).__name__}: {exc}", "accounts": []}
+
+
+def import_discovered(account: LiveAccount, existing: list[LiveAccount], save) -> dict:
+    """Save one entry per account found on ``account``'s login that is not saved yet. ``save`` is live_settings.save_account."""
+    found = discover_accounts(account)
+    if not found["ok"]:
+        return {**found, "added": 0}
+    plat = normalize_platform(account.platform)
+
+    def pick(a: LiveAccount) -> str:
+        return str((a.extra_credentials or {}).get("account_id") or "").strip().lower()
+
+    same_login = [a for a in existing if normalize_platform(a.platform) == plat and a.login == account.login]
+    taken = {pick(a) for a in same_login if pick(a)}
+    unpinned = next((a for a in same_login if not pick(a)), None)      # that entry already means "the first account"
+    added = 0
+    for i, row in enumerate(found["accounts"]):
+        keys = {str(row[k]).lower() for k in ("id", "name", "accNum") if row.get(k) not in (None, "")}
+        if keys & taken:
+            continue
+        extra = dict(account.extra_credentials or {})
+        extra["account_id"] = str(row["id"])
+        if i == 0 and unpinned is not None:
+            save(LiveAccount(**{**unpinned.__dict__, "extra_credentials": {**(unpinned.extra_credentials or {}), "account_id": str(row["id"])}}))
+            continue
+        save(LiveAccount(id=None, nickname=f"{account.firm_name or plat} {row.get('name') or row['id']}", firm_name=account.firm_name,
+                         platform=plat, login=account.login, server=account.server, password=account.password,
+                         terminal_path=account.terminal_path, extra_credentials=extra))
+        added += 1
+    return {**found, "added": added, "message": f"{len(found['accounts'])} account(s) on this login, {added} new one(s) saved."}

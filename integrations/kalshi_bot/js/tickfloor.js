@@ -43,6 +43,14 @@ export function tfSettings(s) { return { ...TF_DEFAULTS, ...(s?.tickFloor || {})
 
 const near = (a, b) => isNum(a) && Math.abs(a - b) < 1e-9;
 
+/** the rule itself on one two-sided quote: which side to buy and at what price, or null when neither side is bid at the floor */
+export function tickFloorSide({ bid, ask }, floor = TF_DEFAULTS.floor) {
+  const price = +(1 - floor).toFixed(4);
+  if (near(bid, floor)) return { side: 'no', price }; // YES bid on the floor → buy NO at 99¢ (it fills against that bid)
+  if (near(ask, 1 - floor)) return { side: 'yes', price }; // NO bid on the floor → buy YES at 99¢
+  return null;
+}
+
 /**
  * Candidates from normalized markets (kalshi.normalizeMarket). A market qualifies when one side's best bid is exactly the floor, the
  * other side can be bought at 1 − floor, the spread is a real one no wider than maxSpread, and it closes within [minHours, maxHours].
@@ -58,10 +66,9 @@ export function findTickFloor(markets, { now = Date.now(), cfg = TF_DEFAULTS, ge
     if (!isNum(m.bid) || !isNum(m.ask) || !(m.ask > m.bid) || m.ask - m.bid > c.maxSpread + 1e-9) continue;
     const hours = (m.closeMs - now) / 3600_000;
     if (!(hours >= c.minHours && hours <= c.maxHours)) continue;
-    let side = null, depth = NaN;
-    if (near(m.bid, c.floor)) { side = 'no'; depth = m.bidSize; } // YES bid on the floor → buy NO at 99¢ (it fills against that bid)
-    else if (near(m.ask, 1 - c.floor)) { side = 'yes'; depth = m.askSize; } // NO bid on the floor → buy YES at 99¢
+    const side = tickFloorSide(m, c.floor)?.side;
     if (!side) continue;
+    const depth = side === 'no' ? m.bidSize : m.askSize;
     const meta = getFeeMeta(m.series) || {};
     const fee1 = feeDollars({ price, count: 100, role: 'taker', ...meta }) / 100;
     const cls = m.cls || (classifyFn ? classifyFn(m) : null);

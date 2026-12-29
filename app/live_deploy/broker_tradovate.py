@@ -248,6 +248,14 @@ class TradovateBrokerAdapter(BrokerAdapter):
         return None, (f"This Tradovate login has no account '{self._account_pick}'. "
                       f"Accounts on the login: {listing}.")
 
+    def list_accounts(self) -> list[dict]:
+        """Every account on this login (call after connect)."""
+        resp = self._session.get(f"{self.base_url}/account/list", timeout=15)
+        rows = resp.json()
+        if not isinstance(rows, list):
+            raise RuntimeError(f"Tradovate account list failed: {rows}")
+        return [{"id": str(a.get("id")), "name": str(a.get("name") or a.get("id")), "balance": None} for a in rows]
+
     def disconnect(self) -> None:
         self.access_token = None
         self.md_access_token = None

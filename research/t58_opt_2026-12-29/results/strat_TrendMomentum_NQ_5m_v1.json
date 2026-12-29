@@ -1,0 +1,1 @@
+{"name": "TrendMomentum_NQ_5m_v1", "symbol": "NQ", "n_grid": 20, "dev_base": {"n": 345, "total": 31.6, "mean": 0.0917, "rdd": 3.782}, "val_base": {"n": 212, "total": 1.1, "mean": 0.0052, "rdd": 0.11}, "stop_in_signals": true}

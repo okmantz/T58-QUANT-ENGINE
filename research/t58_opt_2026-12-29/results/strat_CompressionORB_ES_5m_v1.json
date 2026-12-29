@@ -1,0 +1,1 @@
+{"name": "CompressionORB_ES_5m_v1", "symbol": "ES", "n_grid": 20, "dev_base": {"n": 278, "total": -12.7, "mean": -0.0458, "rdd": -0.526}, "val_base": {"n": 212, "total": 11.0, "mean": 0.052, "rdd": 1.086}, "stop_in_signals": true}

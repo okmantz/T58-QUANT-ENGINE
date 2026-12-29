@@ -263,6 +263,8 @@ class BrokerVenue(Venue):
     # ---------------------------------------------------------------------------------------------------------------------------------- open
     def open(self, pos: OpenPos, *, symbol_hint: str = "") -> tuple[bool, Optional[float], str, str]:
         self.last_open = {}
+        if getattr(self.adapter, "read_only", False):
+            return False, None, "", f"{self.adapter.platform_name} is connected for viewing only; the bot cannot trade through it"
         qty, why = self.broker_qty(pos)
         if qty < 1:
             return False, None, "", why

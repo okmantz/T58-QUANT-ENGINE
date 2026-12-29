@@ -15,10 +15,14 @@ PLATFORM_CTRADER = "cTrader"
 PLATFORM_TRADOVATE = "Tradovate"
 PLATFORM_TRADELOCKER = "TradeLocker"
 PLATFORM_DXTRADE = "DXtrade"
+PLATFORM_PROJECTX = "ProjectX"
 
 SUPPORTED_PLATFORMS = [
-    PLATFORM_MT4_MT5, PLATFORM_CTRADER, PLATFORM_TRADOVATE, PLATFORM_TRADELOCKER, PLATFORM_DXTRADE,
+    PLATFORM_MT4_MT5, PLATFORM_CTRADER, PLATFORM_TRADOVATE, PLATFORM_TRADELOCKER, PLATFORM_DXTRADE, PLATFORM_PROJECTX,
 ]
+
+# Connectors that only read (balance, positions, orders, bars). Nothing can be deployed, copied or traded through them.
+READ_ONLY_PLATFORMS = (PLATFORM_PROJECTX,)
 
 
 def adapter_class_for(platform: str):
@@ -42,6 +46,9 @@ def adapter_class_for(platform: str):
         if platform == PLATFORM_DXTRADE:
             from app.live_deploy.broker_dxtrade import DXtradeBrokerAdapter
             return DXtradeBrokerAdapter
+        if platform == PLATFORM_PROJECTX:
+            from app.live_deploy.broker_projectx import ProjectXBrokerAdapter
+            return ProjectXBrokerAdapter
     except Exception:  # noqa: BLE001 -- a missing optional dependency means "not available here"
         return None
     return None
@@ -146,6 +153,12 @@ def _build_adapter(account: LiveAccount) -> BrokerAdapter:
             domain=extra.get("domain", "default"),
             account_id=(str(extra.get("account_id") or "").strip() or None),
         )
+
+    if platform == PLATFORM_PROJECTX:
+        from app.live_deploy.broker_projectx import ProjectXBrokerAdapter
+        _require(extra, ["api_key"], platform)
+        return ProjectXBrokerAdapter(username=account.login, api_key=extra["api_key"],
+                                     account_id=(str(extra.get("account_id") or "").strip() or None))
 
     raise ValueError(f"Unsupported platform '{platform}'. Supported: {SUPPORTED_PLATFORMS}.")
 

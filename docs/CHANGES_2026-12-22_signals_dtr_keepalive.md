@@ -5,7 +5,7 @@
 - The Signal Desk shows which strategies are not signalling yet and why.
 
 ## DTR strategy (practice / paper only)
-- `strategies/python/DTR_NQ_3m_v1.py` and `strategies/pinescript/T58_DTR_NQ_3m_v1.pine`; engine support for a strategy's own break-even rule (BREAKEVEN_AT).
+- `strategies/python/DTR_NQ_3m_v1.py` and `strategies/pinescript/T58DTR_NQ_3m_v1.pine`; engine support for a strategy's own break-even rule (BREAKEVEN_AT).
 - `python research/dtr/backtest.py NQ` (Python version, NQ 2020-01 to 2026-02, after costs, per 1 MNQ): held-out 70% 1,137 trades, 23% wins, -0.08R a trade,
   -$2,495; at 2x cost -0.17R. It FAILS the gate. Do not buy an evaluation for it.
 - Kill rule if you paper-forward it: not positive after costs at 50 trades = drop it; do not tune on the same data.

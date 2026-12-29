@@ -1,0 +1,1 @@
+{"name": "ORB15Compression_NQ_1m_v1", "symbol": "NQ", "n_grid": 20, "dev_base": {"n": 238, "total": 43.5, "mean": 0.1827, "rdd": 4.292}, "val_base": {"n": 136, "total": 18.0, "mean": 0.1326, "rdd": 1.601}, "stop_in_signals": true}

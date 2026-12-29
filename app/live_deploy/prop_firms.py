@@ -31,7 +31,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-_CONNECTABLE_PLATFORMS = {"MT4", "MT5", "cTrader", "DXtrade", "TradeLocker", "Tradovate"}
+_CONNECTABLE_PLATFORMS = {"MT4", "MT5", "cTrader", "DXtrade", "TradeLocker", "Tradovate", "TopStepX / ProjectX"}
 
 
 @dataclass
@@ -106,8 +106,9 @@ PROP_FIRMS: list[PropFirm] = [
     ),
     PropFirm(
         "Topstep", ["TopStepX / ProjectX", "NinjaTrader", "Tradovate", "Rithmic"], "Futures",
-        "!! Tradovate gives prop accounts no API access, and Topstep allows automation through its TopstepX API, "
-        "which T58 has no connector for. Use the Signal desk.",
+        "TopstepX connects here with your user name and API key (a paid Topstep API subscription) for VIEWING ONLY: balances, "
+        "positions, orders and prices. T58 sends it no orders, so use the Signal desk to place trades. Tradovate gives prop accounts "
+        "no API access. Topstep does not allow API use from a VPS and does not offer it on Live Funded accounts -- check its current rules.",
     ),
     PropFirm(
         "MyFundedFutures", ["Tradovate", "Rithmic", "NinjaTrader"], "Futures",
@@ -116,7 +117,7 @@ PROP_FIRMS: list[PropFirm] = [
         "assuming any given automation is still allowed. Rithmic/NinjaTrader accounts are still NOT connectable.",
     ),
     PropFirm(
-        "Other / not listed", ["MT4", "MT5", "cTrader", "Tradovate", "TradeLocker", "DXtrade", "Other"], "Unknown",
+        "Other / not listed", ["MT4", "MT5", "cTrader", "Tradovate", "TradeLocker", "DXtrade", "TopStepX / ProjectX", "Other"], "Unknown",
         "Pick this and select the matching platform if your firm isn't listed here -- the "
         "connection works the same way regardless of firm name as long as the platform matches. "
         "If your firm uses Rithmic or NinjaTrader specifically, it isn't connectable yet.",

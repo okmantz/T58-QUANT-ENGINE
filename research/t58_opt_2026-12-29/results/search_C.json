@@ -1,0 +1,119 @@
+{
+ "obj": "C",
+ "tried": 239,
+ "base": {
+  "legs": {
+   "CDL_NQ": 0.392,
+   "ORB15C_NQ": 0.642,
+   "CDLB_NQ": 0.47,
+   "OD_NQ": 0.564,
+   "IR_NQ": 2.0
+  },
+  "filt": {},
+  "risk": 1000,
+  "day_stop": null,
+  "day_lock": null,
+  "max_open": 50
+ },
+ "winner": {
+  "legs": {
+   "ORB15C_NQ": 1.0,
+   "CDLB_NQ": 0.47,
+   "OD_NQ": 0.564,
+   "IR_NQ": 2.0
+  },
+  "filt": {},
+  "risk": 1000,
+  "day_stop": null,
+  "day_lock": null,
+  "max_open": 50
+ },
+ "steps": [
+  [
+   "ORB15C_NQ weight 0.642->1.0",
+   {
+    "net": 159577,
+    "mdd": 5553,
+    "calmar": 7.242,
+    "sharpe": 2.841
+   },
+   {
+    "net": 150928,
+    "mdd": 5618,
+    "calmar": 6.771,
+    "sharpe": 2.696
+   }
+  ],
+  [
+   "CDL_NQ weight 0.392->0",
+   {
+    "net": 165926,
+    "mdd": 5522,
+    "calmar": 7.572,
+    "sharpe": 2.873
+   },
+   {
+    "net": 157063,
+    "mdd": 5587,
+    "calmar": 7.084,
+    "sharpe": 2.728
+   }
+  ]
+ ],
+ "dev": {
+  "base": {
+   "net": 142049,
+   "mdd": 6910,
+   "calmar": 5.18,
+   "sharpe": 2.855
+  },
+  "winner": {
+   "net": 165926,
+   "mdd": 5522,
+   "calmar": 7.572,
+   "sharpe": 2.873
+  }
+ },
+ "dev_stress": {
+  "base": {
+   "net": 134069,
+   "mdd": 7028,
+   "calmar": 4.807,
+   "sharpe": 2.705
+  },
+  "winner": {
+   "net": 157063,
+   "mdd": 5587,
+   "calmar": 7.084,
+   "sharpe": 2.728
+  }
+ },
+ "val": {
+  "base": {
+   "net": 83533,
+   "mdd": 9335,
+   "calmar": 3.998,
+   "sharpe": 2.983
+  },
+  "winner": {
+   "net": 93206,
+   "mdd": 10165,
+   "calmar": 4.097,
+   "sharpe": 2.825
+  }
+ },
+ "val_stress": {
+  "base": {
+   "net": 79144,
+   "mdd": 9612,
+   "calmar": 3.679,
+   "sharpe": 2.832
+  },
+  "winner": {
+   "net": 88394,
+   "mdd": 10484,
+   "calmar": 3.767,
+   "sharpe": 2.684
+  }
+ }
+}

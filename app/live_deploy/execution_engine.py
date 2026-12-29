@@ -275,6 +275,10 @@ class LiveExecutionSession:
     def start(self) -> tuple[bool, str]:
         if self.status.running:
             return False, "Already running."
+        if getattr(self.broker, "read_only", False):
+            why = f"{self.broker.platform_name} is connected for viewing only: T58 cannot send orders through it."
+            self._log("error", why)
+            return False, why
         conn = self.broker.connect()
         if not conn.ok:
             self._log("error", conn.message)

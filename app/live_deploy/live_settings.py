@@ -38,7 +38,9 @@ def normalize_platform(platform: str) -> str:
     if p.upper() in ("MT4", "MT5", "MT4/MT5", "MT5/MT4", "METATRADER", "METATRADER 4", "METATRADER 5"):
         return "MT4/MT5"
     low = p.lower()
-    for canon in ("cTrader", "Tradovate", "TradeLocker", "DXtrade"):
+    if low in ("topstepx", "topstep x", "topstepx / projectx", "projectx"):
+        return "ProjectX"
+    for canon in ("cTrader", "Tradovate", "TradeLocker", "DXtrade", "ProjectX"):
         if low == canon.lower():
             return canon
     return p
@@ -73,7 +75,7 @@ class LiveAccount:
 
 # Extra-credential keys treated as secrets (keyring-backed like `password`, never written to
 # the plain accounts JSON file). Everything else in extra_credentials is written in plain JSON.
-_SECRET_EXTRA_KEYS = {"client_secret", "refresh_token", "app_secret", "sec", "access_token"}
+_SECRET_EXTRA_KEYS = {"api_key", "client_secret", "refresh_token", "app_secret", "sec", "access_token"}
 
 
 def _config_dir() -> Path:

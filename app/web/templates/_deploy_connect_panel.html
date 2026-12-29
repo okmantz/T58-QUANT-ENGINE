@@ -25,6 +25,8 @@
 <div class="dc-card" id="dc-saved">
   <h2>Your connected prop-firm accounts</h2>
   <div id="dc-saved-list"><div class="dc-help">Loading…</div></div>
+  <button type="button" class="dc-btn secondary" id="dc-sync">Sync all now</button>
+  <p class="dc-help" id="dc-sync-note">Balances, positions and working orders are read from each platform when this page opens, then every 30 seconds while it is on screen. Reading only: syncing never sends an order.</p>
 </div>
 
 <div class="dc-card" id="dc-form-card">
@@ -125,10 +127,41 @@
         (a.live === true ? 'LIVE' : a.live === false ? 'demo/practice' : 'environment: check platform') + ' &middot; ' + (a.usable ? 'complete' : 'incomplete') + '</div>' +
         '<button type="button" class="dc-btn secondary" data-act="test" data-id="' + esc(a.id) + '">Test</button>' +
         '<button type="button" class="dc-btn secondary" data-act="edit" data-id="' + esc(a.id) + '">Edit</button>' +
+        ((a.platform === 'Tradovate' || a.platform === 'TradeLocker' || a.platform === 'DXtrade' || a.platform === 'ProjectX') ? '<button type="button" class="dc-btn secondary" data-act="import" data-id="' + esc(a.id) + '">Import all accounts on this login</button>' : '') +
         '<button type="button" class="dc-btn danger" data-act="del" data-id="' + esc(a.id) + '">Remove</button>' +
-        '<div class="dc-result" id="dcr-' + esc(a.id) + '"></div></div>';
+        '<div class="dc-live" id="dcl-' + esc(a.id) + '"></div><div class="dc-result" id="dcr-' + esc(a.id) + '"></div></div>';
     }).join('');
+    paintLive();
   }
+
+  var live = {}, syncing = false;
+  function num(v) { return v == null ? '--' : Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function paintLive() {
+    Object.keys(live).forEach(function (id) {
+      var box = $('dcl-' + id), r = live[id]; if (!box) return;
+      var at = r.synced_at ? new Date(r.synced_at * 1000).toLocaleTimeString() : '';
+      if (!r.ok) { box.innerHTML = '<div class="dc-note warn">' + esc(r.message) + (at ? ' (' + at + ')' : '') + '</div>'; return; }
+      var html = '<div class="dc-note good"><b>Balance ' + num(r.balance) + '</b> &middot; equity ' + num(r.equity) + ' ' + esc(r.currency || '') +
+        ' &middot; ' + r.positions.length + ' open position(s), ' + r.orders.length + ' working order(s) &middot; synced ' + at;
+      r.positions.forEach(function (p) {
+        html += '<br>' + esc(p.side.toUpperCase()) + ' ' + esc(p.volume) + ' ' + esc(p.symbol) + ' @ ' + esc(p.open_price) + (p.sl ? ' &middot; stop ' + esc(p.sl) : '');
+      });
+      r.orders.forEach(function (o) {
+        html += '<br>Order: ' + esc(o.side) + ' ' + esc(o.volume) + ' ' + esc(o.symbol) + ' ' + esc(o.type) + ' ' + esc(o.stop_price || o.price || '');
+      });
+      box.innerHTML = html + '</div>';
+    });
+  }
+  function sync(force) {
+    if (syncing || !cat || !(cat.accounts || []).length) return;
+    syncing = true;
+    fetch('/deploy-live/accounts/sync.json' + (force ? '?force=1' : '')).then(function (r) { return r.json(); }).then(function (res) {
+      if (!res.ok) { $('dc-sync-note').textContent = res.error || 'Sync is not available.'; return; }
+      live = {}; (res.accounts || []).forEach(function (r) { live[r.id] = r; }); paintLive();
+    }).catch(function () { $('dc-sync-note').textContent = 'Sync failed: the app did not answer.'; }).then(function () { syncing = false; });
+  }
+  $('dc-sync').addEventListener('click', function () { sync(true); });
+  setInterval(function () { if (!document.hidden) sync(false); }, 30000);
 
   function load() {
     return fetch('/deploy-live/connect.json').then(function (r) { return r.json(); }).then(function (c) {
@@ -136,6 +169,7 @@
       $('dc-firm').innerHTML = (c.firms || []).map(function (f) { return '<option>' + esc(f.name) + '</option>'; }).join('');
       renderFirmNote(); renderSaved();
       if (window.onDeployAccountsChanged) window.onDeployAccountsChanged(c.accounts || []);
+      sync(false);
     });
   }
 
@@ -166,6 +200,12 @@
       post('/deploy-live/connect/test', { account_id: id }).then(function (res) {
         if (res.ok) box.innerHTML = '<div class="dc-note good">Connected. ' + esc(res.message || '') + (res.balance != null ? ' Balance ' + Number(res.balance).toFixed(2) : '') + '</div>';
         else box.innerHTML = '<div class="dc-note bad"><b>Could not connect:</b> ' + esc(res.message || res.error) + '<ol class="dc-steps">' + (res.fix || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></div>';
+      });
+    } else if (act === 'import') {
+      var ib = $('dcr-' + id); ib.innerHTML = '<div class="dc-note">Reading the accounts on this login…</div>';
+      post('/deploy-live/connect/import', { account_id: id }).then(function (res) {
+        note(res.ok ? 'good' : 'bad', esc(res.message || res.error || 'Could not import.'));
+        load();
       });
     } else if (act === 'edit' && acct) {
       editingId = id; $('dc-editing-tag').textContent = '(editing)';

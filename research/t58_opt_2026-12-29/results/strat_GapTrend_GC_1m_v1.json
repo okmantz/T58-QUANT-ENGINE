@@ -1,0 +1,1 @@
+{"name": "GapTrend_GC_1m_v1", "symbol": "GC", "n_grid": 20, "dev_base": {"n": 207, "total": -14.4, "mean": -0.0697, "rdd": -0.945}, "val_base": {"n": 213, "total": 6.2, "mean": 0.0292, "rdd": 0.328}, "stop_in_signals": true}

@@ -178,6 +178,13 @@ class TradeLockerBrokerAdapter(BrokerAdapter):
             currency=summary.get("currency") or self.currency,
         )
 
+    def list_accounts(self) -> list[dict]:
+        """Every account on this login (call after connect)."""
+        r = self._session.get(f"{self.base_url}/auth/jwt/all-accounts", headers=self._hdrs(acc_num=False), timeout=15).json()
+        rows = r.get("accounts", []) if isinstance(r, dict) else r
+        return [{"id": str(a.get("id")), "name": str(a.get("name") or a.get("id")), "accNum": a.get("accNum"),
+                 "balance": a.get("accountBalance")} for a in rows]
+
     def disconnect(self) -> None:
         self.access_token = None
         self.refresh_token = None

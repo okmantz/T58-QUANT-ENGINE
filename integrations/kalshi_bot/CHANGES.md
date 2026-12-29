@@ -1,3 +1,11 @@
+# v6.14.1
+
+**One bug fixed. No change to the strategy, sizing or risk limits. Not tested against live Kalshi.**
+
+- `node cli/winrate.mjs` crashed on start: js/winrate.js imported `tickFloorSide`, which js/tickfloor.js did not export. The function now exists and the live rule uses it too, so the report and the bot cannot disagree. New tests/engine32.mjs.
+- `npm run check` now also fails on any import of a name or file that does not exist.
+- The same change must be copied to the KALSHI-TRADING-BOT repository or a re-vendor will undo it.
+
 # v6.14.0
 
 **Hard $5 cash floor, overnight weather connected (paper first), filler bets off real money. Not tested against live Kalshi.**

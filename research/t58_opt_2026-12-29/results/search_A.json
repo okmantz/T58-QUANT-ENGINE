@@ -1,0 +1,157 @@
+{
+ "obj": "A",
+ "tried": 263,
+ "base": {
+  "legs": {
+   "CDL_NQ": 1,
+   "ORB15C_NQ": 1,
+   "ORB15C_ES": 1,
+   "IR_NQ": 1,
+   "OD_NQ": 1,
+   "PDLB_GC": 0.25,
+   "TOD10_NQ": 0.25
+  },
+  "filt": {},
+  "risk": 450,
+  "day_stop": 450,
+  "day_lock": null,
+  "max_open": 2
+ },
+ "winner": {
+  "legs": {
+   "CDL_NQ": 1,
+   "ORB15C_NQ": 1,
+   "ORB15C_ES": 1,
+   "IR_NQ": 1,
+   "OD_NQ": 1,
+   "PDLB_GC": 0.25,
+   "TOD10_NQ": 0.25,
+   "CDL_ES": 1.0
+  },
+  "filt": {
+   "CDL_ES": "u"
+  },
+  "risk": 450,
+  "day_stop": null,
+  "day_lock": 500,
+  "max_open": 2
+ },
+ "steps": [
+  [
+   "CDL_ES weight 0->1.0",
+   {
+    "p_pass": 0.7247,
+    "T_f": 26.9,
+    "roes": 8.43,
+    "med": 17.0
+   },
+   {
+    "p_pass": 0.704,
+    "T_f": 27.9,
+    "roes": 8.19,
+    "med": 17.0
+   }
+  ],
+  [
+   "day_stop 450->None",
+   {
+    "p_pass": 0.74,
+    "T_f": 25.9,
+    "roes": 8.6,
+    "med": 16.0
+   },
+   {
+    "p_pass": 0.7193,
+    "T_f": 26.9,
+    "roes": 8.36,
+    "med": 17.0
+   }
+  ],
+  [
+   "CDL_ES filter f->u",
+   {
+    "p_pass": 0.744,
+    "T_f": 24.2,
+    "roes": 8.65,
+    "med": 15.0
+   },
+   {
+    "p_pass": 0.7187,
+    "T_f": 25.1,
+    "roes": 8.36,
+    "med": 16.0
+   }
+  ],
+  [
+   "day_lock None->500",
+   {
+    "p_pass": 0.7507,
+    "T_f": 23.5,
+    "roes": 8.73,
+    "med": 15.0
+   },
+   {
+    "p_pass": 0.7327,
+    "T_f": 24.3,
+    "roes": 8.52,
+    "med": 15.0
+   }
+  ]
+ ],
+ "dev": {
+  "base": {
+   "p_pass": 0.7331,
+   "T_f": 31.9,
+   "roes": 8.52,
+   "med": 21.0
+  },
+  "winner": {
+   "p_pass": 0.7529,
+   "T_f": 23.5,
+   "roes": 8.75,
+   "med": 15.0
+  }
+ },
+ "dev_stress": {
+  "base": {
+   "p_pass": 0.7083,
+   "T_f": 33.4,
+   "roes": 8.24,
+   "med": 21.0
+  },
+  "winner": {
+   "p_pass": 0.7329,
+   "T_f": 24.4,
+   "roes": 8.52,
+   "med": 16.0
+  }
+ },
+ "val": {
+  "base": {
+   "p_pass": 0.6623,
+   "T_f": 29.8,
+   "roes": 7.7,
+   "med": 17.0
+  },
+  "winner": {
+   "p_pass": 0.6417,
+   "T_f": 21.8,
+   "roes": 7.46,
+   "med": 12.0
+  }
+ },
+ "val_stress": {
+  "base": {
+   "p_pass": 0.6494,
+   "T_f": 30.5,
+   "roes": 7.55,
+   "med": 17.0
+  },
+  "winner": {
+   "p_pass": 0.6079,
+   "T_f": 22.9,
+   "roes": 7.07,
+   "med": 12.0
+  }
+ }
+}

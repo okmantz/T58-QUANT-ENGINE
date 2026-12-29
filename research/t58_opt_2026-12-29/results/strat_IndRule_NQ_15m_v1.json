@@ -1,0 +1,1 @@
+{"name": "IndRule_NQ_15m_v1", "symbol": "NQ", "n_grid": 20, "dev_base": {"n": 134, "total": 41.5, "mean": 0.3096, "rdd": 13.342}, "val_base": {"n": 68, "total": 12.4, "mean": 0.1826, "rdd": 2.465}, "stop_in_signals": true}

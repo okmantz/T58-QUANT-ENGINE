@@ -80,6 +80,16 @@ class DXtradeBrokerAdapter(BrokerAdapter):
             balance=summary.get("balance"), equity=summary.get("equity"), currency=summary.get("currency"),
         )
 
+    def list_accounts(self) -> list[dict]:
+        """Every account on this login (call after connect)."""
+        r = self._request("get", "/accounts", timeout=15).json()
+        rows = r.get("accounts", r) if isinstance(r, dict) else r
+        out = []
+        for a in rows:
+            code = str(a.get("account") or a.get("id"))
+            out.append({"id": code, "name": str(a.get("name") or code), "balance": a.get("balance")})
+        return out
+
     def _request(self, method: str, path: str, **kw):
         """One authenticated call. A DXtrade session token expires: on a 401 / 403 log in again once and repeat, so a bot does not go blind mid-day."""
         url = f"{self.base_url}{path}"

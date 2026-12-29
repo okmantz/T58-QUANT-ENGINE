@@ -3,9 +3,10 @@ NQ1! VWAP pullback in the daily trend (T58 factory leg VWPB_NQ)
 
 Hypothesis: With the prior close above (below) its 20-day mean and price above (below) RTH VWAP at 10:00 ET, the first touch of VWAP that closes back on the trend side before 15:00 resumes the trend.
 
-Rules (New York clock, 1m bars): Stop: 0.35 ATR14. Target 2R. Flat at the 15:55 ET open.
+Rules (New York clock, 1m bars): Stop: 0.2975 ATR14. Target 0.70 ATR14 (2.35R). Flat at the 15:55 ET open.
 Entry: the repo engine fills at the open of the bar after the signal bar. One trade per session.
-Ported from code/factory.py (T58 final bots, 2026-11). Verified against the factory book by code/verify_ports.py.
+Ported from code/factory.py (T58 final bots, 2026-11). The port was verified against the factory book by code/verify_ports.py
+at the original 0.35 ATR stop and 2R target; the 2026-12-29 stop change is not in that book (research/t58_opt_2026-12-29).
 """
 
 import numpy as np
@@ -74,8 +75,8 @@ def _out(df, sig, slp, tpp):
 STRATEGY_NAME = 'NQ VWAP pullback (T58)'
 TREND_AT = 600
 LAST_SIGNAL = 900
-TGT_R = 2.0
-STOP_ATR = 0.35
+STOP_ATR = 0.2975                          # 2026-12-29: was 0.35; the target distance (0.70 ATR14) is unchanged
+TGT_R = 0.70 / STOP_ATR                    # = 2.35R (was 2R)
 
 
 def generate_signals(df):

@@ -11614,7 +11614,53 @@ def deploy_live_connect_delete():
     if not aid:
         return jsonify({"ok": False, "error": "No account given."}), 400
     delete_account(aid)
+    from app.live_deploy.account_sync import SYNC
+    SYNC.forget(aid)
     return jsonify({"ok": True})
+
+
+@app.route("/deploy-live/connect/import", methods=["POST"])
+def deploy_live_connect_import():
+    """Sign in with one saved account and save every other account on that login."""
+    guard = _connect_guard() or _demo_mode_block()
+    if guard:
+        return guard
+    from app.live_deploy import connect_flow
+    from app.live_deploy.live_settings import load_accounts, save_account
+    aid = ((request.get_json(silent=True) or {}).get("account_id") or "").strip()
+    accounts = load_accounts()
+    acct = next((a for a in accounts if a.id == aid), None)
+    if acct is None:
+        return jsonify({"ok": False, "message": "Pick a saved account first."}), 400
+    return jsonify(connect_flow.import_discovered(acct, accounts, save_account))
+
+
+def _mt5_terminal_busy() -> bool:
+    with _LIVE_DEPLOY_LOCK:
+        live = _LIVE_DEPLOY_SESSION["session"]
+    for sess in (live, _FORWARD_TEST_SESSION.get("session")):
+        if sess is not None and getattr(sess.status, "running", False):
+            return True
+    try:
+        from app.bots import runner as _bots
+        from app.bots import store as _bot_store
+        if any(_bots.is_running(b["id"]) for b in _bot_store.list_bots()):
+            return True
+    except Exception:  # noqa: BLE001 -- unknown state: do not touch the terminal
+        return True
+    return False
+
+
+@app.route("/deploy-live/accounts/sync.json")
+def deploy_live_accounts_sync():
+    """Balance, equity, open positions and working orders of every saved account, read from the platforms. Read only."""
+    guard = _connect_guard() or _demo_mode_block()
+    if guard:
+        return guard
+    from app.live_deploy.account_sync import SYNC
+    from app.live_deploy.live_settings import load_accounts
+    rows = SYNC.sync_all(load_accounts(), terminal_busy=_mt5_terminal_busy(), force=request.args.get("force") == "1")
+    return jsonify({"ok": True, "accounts": rows})
 
 
 @app.route("/deploy-live/enable", methods=["POST"])
